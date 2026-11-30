@@ -1814,6 +1814,10 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--brand); f
 .liq-why.on { color: var(--ink); border-left: 3px solid var(--attn); padding-left: 10px; }
 .liq-why input { width: 100%; }
 .liq-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* From the Excel liquidador: usual amounts and the margin scale as a suggestion */
+.liq-usual { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.liq-usual .src { flex: 1 1 260px; }
+.liq-total > div.liq-scale { align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 @media (max-width: 720px) {
   .liq-grid { grid-template-columns: minmax(0, 1fr) 120px; }
   .liq-th:nth-child(3) { display: none; }
@@ -3295,3 +3299,53 @@ a.co-opt:hover { border-color: var(--brand); }
 .wl-contact > summary { cursor: pointer; display: inline-block; }
 .wl-contact-f { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 8px 0 4px; }
 .wl-contact-f label { flex: 1 1 200px; min-width: 0; }
+
+/* Cost settlement: "Calcular impuestos con IA" (duties and taxes looked up by the AI; the person picks an option). */
+.duty { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 90px; min-width: 0; }
+.duty-h { display: flex; flex-direction: column; gap: 2px; }
+.duty-h b { font-size: 14px; }
+.duty-q { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 8px 10px; }
+.duty-q label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+.duty-q select, .duty-q input { width: 100%; min-width: 0; }
+.duty-apps { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 6px 14px; background: var(--surface); min-width: 0; }
+.duty-apps legend { font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
+.duty .duty-apps label { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; color: var(--ink); }
+.duty-apps label.fixed { cursor: default; }
+.duty-apps input { margin-top: 3px; flex: none; width: auto; }
+.duty-apps span { display: flex; flex-direction: column; }
+.duty-apps small { font-size: 11px; color: var(--ink-2); }
+.duty-go { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.duty-go .src { flex: 1 1 260px; }
+.duty-res { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.duty-meta { display: flex; flex-direction: column; gap: 2px; }
+.duty-sum { margin: 0; font-size: 13px; }
+.duty-pieces { margin: 0; padding-left: 18px; font-size: 12px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+.duty-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+.duty-opt { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.duty-opt.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+.duty-opt-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.duty-opt-h b { font-size: 14px; }
+.duty-opt-h .grow { flex: 1 1 0; }
+.duty-total { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.duty-conf { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.duty-conf.high { background: var(--ok-soft); color: var(--ok); }
+.duty-conf.medium { background: var(--attn-soft); color: var(--attn); }
+.duty-conf.low { background: var(--risk-soft); color: var(--risk); }
+.duty-lines { width: 100%; border-collapse: collapse; font-size: 12px; }
+.duty-lines td { padding: 4px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.duty-lines td + td { padding-left: 10px; }
+.duty-lines td.r { text-align: right; white-space: nowrap; }
+.duty-lines small { display: block; font-size: 11px; color: var(--ink-2); white-space: normal; }
+.duty-why { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; font-size: 12px; }
+.duty-why dt { color: var(--ink-2); font-weight: 600; }
+.duty-why dd { margin: 0; overflow-wrap: anywhere; }
+.duty-why dd small { display: block; font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+.duty-src + .duty-src::before { content: " · "; }
+.duty-opt-f { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+.duty .note ul, .duty-res > .src ul { margin: 4px 0 0; padding-left: 18px; }
+.duty .note.attn { flex-direction: column; gap: 2px; }
+input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
+@media (max-width: 720px) {
+  .duty-why { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .duty-why dd { margin-bottom: 4px; }
+}

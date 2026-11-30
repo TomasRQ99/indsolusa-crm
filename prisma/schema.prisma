@@ -191,31 +191,31 @@ model MailSignature {
 }
 
 model Account {
-  id         String    @id @default(cuid())
-  projects   Project[]
-  name       String
+  id             String    @id @default(cuid())
+  projects       Project[]
+  name           String
   /// Our own company as the holder of stock purchases; never a customer.
-  internal   Boolean   @default(false)
-  industry   String?
-  website    String?
-  phone      String?
-  address    String?
+  internal       Boolean   @default(false)
+  industry       String?
+  website        String?
+  phone          String?
+  address        String?
   // Where the company is. country = ISO code ("CO", "US"); region = departamento / state.
-  country    String?
-  region     String?
-  city       String?
-  postalCode String?
+  country        String?
+  region         String?
+  city           String?
+  postalCode     String?
   // The address above is the billing one. Where the goods go: the same address (shipSame), or the ship* columns.
-  shipSame       Boolean @default(true)
+  shipSame       Boolean   @default(true)
   shipAddress    String?
   shipCountry    String?
   shipRegion     String?
   shipCity       String?
   shipPostalCode String?
-  ownerId    String
-  owner      User      @relation(fields: [ownerId], references: [id])
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  ownerId        String
+  owner          User      @relation(fields: [ownerId], references: [id])
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   // Commercial and billing terms
   taxId                 String?
@@ -459,6 +459,7 @@ model Deal {
   // Comercial C4 · Sourcing & Supply
   sourcingSearches      SourcingSearch[]
   webHunts              WebHunt[]
+  dutyChecks            DutyCheck[]
   webLeads              WebLead[]
   supplyOptions         SupplyOption[]
   supplyBases           SupplyBasis[]
@@ -6245,6 +6246,39 @@ model SalesBudgetSite {
 
 /// A piece description already translated for an email (key = language + hash of the original text),
 /// kept so the AI is asked once per text and language.
+/// "Calcular con IA" beside Impuestos on the cost sheet (owner, 2026-11-30): the AI looks up the duties and taxes
+/// for the pieces of a Need between two countries and hands back options; a person picks one. An estimate, never a
+/// customs ruling. Amounts are not stored: they are worked out from the rates and the sheet's values when shown.
+model DutyCheck {
+  id           String    @id @default(cuid())
+  dealId       String
+  deal         Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// the quote whose sheet asked, when it was not the Need's
+  quoteId      String?
+  /// what was asked: {from, madeIn, to, toPlace, apps: string[], pieces: [{n, code, description, qty, usd}], productUsd, freightUsd}
+  input        Json
+  lang         String    @default("ES")
+  /// RUNNING | DONE | FAILED
+  status       String    @default("RUNNING")
+  failCode     String?
+  failNote     String?
+  /// {valuation, valuationNote, pieces, options: [{title, basedOn, conditions, exceptions, kind, sources, charges, confidence}], summary, warnings, questions}
+  result       Json?
+  /// the option a person picked (position in result.options), with the amount it gave that day
+  chosen       Int?
+  chosenAmount Decimal?  @db.Decimal(14, 2)
+  chosenAt     DateTime?
+  chosenBy     String?
+  searches     Int       @default(0)
+  costUsd      Decimal?  @db.Decimal(10, 5)
+  userId       String?
+  userName     String
+  createdAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@index([dealId, createdAt])
+}
+
 model PieceText {
   key       String   @id
   text      String

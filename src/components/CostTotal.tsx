@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ESAGARA_MAX_PCT, priceForEsagara } from "@/lib/cost-lines";
+import { EXPORT_DECLARATION_OVER, EXPORT_DECLARATION_USD, exportDeclarationMissing, scaleEsagara, usualCosts } from "@/lib/liquidador";
 
 // Live result of the cost settlement sheet: adds what is typed (before saving) and shows the total cost, the
 // Eságara the person wants (a % they type and adjust) and the sale price that comes out of both:
@@ -10,8 +11,10 @@ import { ESAGARA_MAX_PCT, priceForEsagara } from "@/lib/cost-lines";
 // appears right there (the server asks for it anyway). Display only: the server recalculates on save.
 
 const OTHER = ["taxCost", "customsCost", "packingCost", "wireCost", "miscCost"];
+// The rows the Excel liquidador opened with an amount in (lib/liquidador.ts).
+const USUAL_ROWS = ["freightCost", "customsCost", "packingCost", "wireCost"] as const;
 
-type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean };
+type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number };
 
 export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, note, askAlways }: {
   /** The price is already committed with the customer: the Eságara is shown as a result, not asked. */
@@ -61,8 +64,9 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
       const real = costs.map((el, n) => ({ c: Number(String(el.value).replace(",", ".")) || 0, on: !!(ids[n]?.value || descs[n]?.value.trim() || Number(el.value) > 0) })).filter((r) => r.on);
       const rows = form.querySelector(".liq-prod") ? real.length : null;
       const costed = real.length > 0 && real.every((r) => r.c > 0);
-      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed };
-      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed ? o : next));
+      const empty = USUAL_ROWS.filter((k) => !(val(k) > 0)).length;
+      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, sup: sup / 100, customs: val("customsCost"), empty };
+      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty ? o : next));
     };
     read();
     form.addEventListener("input", read);
@@ -82,8 +86,37 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
   const moves = fromPct != null && Math.abs(fromPct - sale) > 0.005;
   const low = threshold != null && esPct != null && price > 0 && Math.round(esPct * 100) / 100 < threshold;
   const ask = askAlways || !!note || !!v?.drop;
+  // From the Excel liquidador: its usual amounts, its margin scale (a suggestion) and its export-declaration note.
+  const [usualMsg, setUsualMsg] = useState<string | null>(null);
+  const scale = v && v.cost > 0 ? scaleEsagara(v.cost) : null;
+  const put = (name: string, value: string, onlyEmpty = true) => {
+    const el = box.current?.closest("form")?.elements.namedItem(name) as HTMLInputElement | null;
+    if (!el || (onlyEmpty && (el.type === "number" ? Number(el.value) > 0 : el.value.trim() !== ""))) return false;
+    el.value = value;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  };
+  const fillUsual = () => {
+    const u = usualCosts(v?.sup ?? 0);
+    const names: Record<(typeof USUAL_ROWS)[number], string> = { freightCost: t("Envío", "Shipping"), customsCost: t("Aduana", "Customs"), packingCost: t("Empaque", "Packing"), wireCost: t("Giro", "Bank wire") };
+    const done = USUAL_ROWS.filter((k) => put(k, u[k].toFixed(2))).map((k) => `${names[k]} ${nf(u[k])}`);
+    // On the quote the sheet asks where each amount comes from.
+    if (done.length) { put("freightSrc", t("Valor habitual del liquidador: confirmar con el transportador", "Usual amount of the liquidador: confirm with the carrier")); put("otherSrc", t("Valores habituales del liquidador", "Usual amounts of the liquidador")); }
+    setUsualMsg(done.length
+      ? t(`Se pusieron: ${done.join(" · ")}. Lo que ya tenía un valor no se tocó. Cambia lo que no corresponda a este caso.`, `Filled in: ${done.join(" · ")}. What already had an amount was not touched. Change whatever does not fit this case.`)
+      : t("Esas filas ya tienen un valor: no se cambió nada.", "Those rows already have an amount: nothing was changed."));
+  };
   return (
     <div ref={box} className="liq-end">
+      {!fixed && v && (v.empty > 0 || usualMsg) && (
+        <div className="liq-usual">
+          <button type="button" className="btn secondary sm" onClick={fillUsual}>{t("Poner los valores habituales", "Fill in the usual amounts")}</button>
+          <span className="src">{usualMsg ?? t(`Los del liquidador de Excel, solo en las filas que estén en 0: Envío 200 · Aduana 10 de manejo DHL${(v.sup ?? 0) > EXPORT_DECLARATION_OVER ? ` + ${EXPORT_DECLARATION_USD} de declaración de exportación` : ""} · Empaque 20 · Giro 60 (45 al proveedor + 15 por recibir el pago).`, `Those of the Excel liquidador, only on rows that are at 0: Shipping 200 · Customs 10 DHL handling${(v.sup ?? 0) > EXPORT_DECLARATION_OVER ? ` + ${EXPORT_DECLARATION_USD} export declaration` : ""} · Packing 20 · Bank wire 60 (45 to the supplier + 15 to receive the payment).`)}</span>
+        </div>
+      )}
+      {!fixed && v && exportDeclarationMissing(v.sup, v.customs) && (
+        <p className="note attn" role="status" style={{ margin: 0 }}>{t(`Mercancía mayor a U$${EXPORT_DECLARATION_OVER}: normalmente se cobra la declaración de exportación (U$${EXPORT_DECLARATION_USD}), que va en «Aduana». Es un aviso: puedes guardar así.`, `Goods over U$${EXPORT_DECLARATION_OVER}: the export declaration (U$${EXPORT_DECLARATION_USD}) is normally charged, and it goes under “Customs”. This is a notice: you can save as it is.`)}</p>
+      )}
       <div className="liq-total" role="status">
         <div><span>{t("Costo total", "Total cost")}</span><b className="mono">USD {nf(v?.cost ?? 0)}</b></div>
         {!fixed && (
@@ -93,6 +126,12 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
               <input id="liq-esagaraPct" name="esagaraPct" type="number" min="0" max={ESAGARA_MAX_PCT} step="0.01" inputMode="decimal" defaultValue={pct != null && pct >= 0 && pct <= ESAGARA_MAX_PCT ? pct.toFixed(2) : ""} placeholder={threshold != null ? String(threshold) : "30"} aria-describedby="liq-es-how" />
               <span aria-hidden>%</span>
             </span>
+          </div>
+        )}
+        {!fixed && scale && (
+          <div className="liq-scale">
+            <span className="src">{t(`Escala del liquidador para este costo: ${scale.rule} = USD ${nf(scale.margin)}, que es una Eságara de ${nf(scale.pct)} %.`, `Liquidador scale for this cost: ${scale.rule} = USD ${nf(scale.margin)}, which is an Eságara of ${nf(scale.pct)} %.`)}</span>
+            {v?.pct !== scale.pct && <button type="button" className="link small" onClick={() => put("esagaraPct", scale.pct.toFixed(2), false)}>{t("Usar esta Eságara", "Use this Eságara")}</button>}
           </div>
         )}
         {v && (

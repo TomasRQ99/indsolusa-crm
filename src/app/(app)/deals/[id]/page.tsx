@@ -49,6 +49,8 @@ import { CostFxFields } from "@/components/CostFxFields";
 import { stepNeeds } from "@/lib/step-needs";
 import { COST_LINES, costDetail, esagaraPctOf, productsCost, seedUnitCosts } from "@/lib/cost-lines";
 import { ProductRows } from "@/components/ProductRows";
+import { DutyCheck } from "@/components/DutyCheck";
+import { dutyBlock } from "@/lib/duty-check";
 import { quoteAdjustPending } from "@/lib/quote-reminder";
 import type { NeedContext } from "@/lib/need-handoff";
 import MarketContext from "@/components/MarketContext";
@@ -112,6 +114,8 @@ export default async function JourneyPage({
 
   const J = buildJourney(deal, i, user.id, since);
   const editable = canEdit(user, deal.ownerId);
+  // "Calcular impuestos con IA" on the cost sheet: today's saved values and the last check of this Need.
+  const duty = tab === "source" && editable ? await dutyBlock(deal.id) : null;
   const self = `/deals/${deal.id}`;
   const backUrl = tab === "resumen" ? self : `${self}?tab=${tab}`;
 
@@ -839,6 +843,7 @@ export default async function JourneyPage({
                 <input id="dl-freightCost" className="liq-val" name="freightCost" type="number" min="0" step="0.01" defaultValue={Number(deal.freightCost)} />
                 <label htmlFor="dl-transitDays" className="liq-name">{t("Días de transporte", "Transit days")}<small>{t("cuántos días viaja la mercancía; no es un costo", "how many days the goods travel; not a cost")}</small></label>
                 <input id="dl-transitDays" className="liq-val" name="transitDays" type="number" min="0" max="365" step="1" defaultValue={deal.transitDays ?? ""} />
+                {duty && <div className="liq-wide"><DutyCheck lang={user.lang} dealId={deal.id} values={duty.values} last={duty.last} defaults={duty.defaults} saveLabel={t("Guardar fuente", "Save source")} /></div>}
                 {COST_LINES.flatMap((c) => [
                   <label key={`${c.k}-l`} htmlFor={`dl-${c.name}`} className="liq-name">{t(c.es, c.en)}<small>{t(c.hintEs, c.hintEn)}</small></label>,
                   <input key={`${c.k}-v`} id={`dl-${c.name}`} className="liq-val" name={c.name} type="number" min="0" step="0.01" defaultValue={Math.max(0, costDetail(deal)[c.k])} />,

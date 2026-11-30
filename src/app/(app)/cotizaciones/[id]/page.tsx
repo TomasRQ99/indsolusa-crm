@@ -29,6 +29,8 @@ import { marketRate, rateSourceText } from "@/lib/fx-market";
 import { CostFxFields } from "@/components/CostFxFields";
 import { CostTotal } from "@/components/CostTotal";
 import { ProductRows } from "@/components/ProductRows";
+import { DutyCheck } from "@/components/DutyCheck";
+import { dutyBlock } from "@/lib/duty-check";
 import { Info } from "@/components/Info";
 import { OpenOnLand } from "@/components/OpenOnLand";
 import { COST_LINES, costDetail, esagaraPctOf, priceIncludes, productsCost, seedUnitCosts } from "@/lib/cost-lines";
@@ -64,6 +66,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const mkt = foreignCost ? await marketRate(q.costCurrency, { wait: false }) : null;
   const editable = canEdit(user, d.ownerId);
   const draft = q.status === "DRAFT";
+  // "Calcular impuestos con IA" on the cost sheet of a draft: this quote's saved values and the Need's last check.
+  const duty = editable && draft ? await dutyBlock(q.dealId, q.id) : null;
   const docView = await quoteDocView(q, q.deal.sellerKey);
   const poCop = docView.money.currency === "COP";
   const siblings = d.quotes.filter((x) => x.number === q.number);
@@ -377,6 +381,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <input id="lq-transitDays" className="liq-val" name="transitDays" type="number" step="1" min="0" max="365" defaultValue={q.transitDays ?? ""} />
           <span className="liq-src src">{t("días · no es un costo", "days · not a cost")}</span>
 
+          {duty && <div className="liq-wide"><DutyCheck lang={user.lang} dealId={q.dealId} quoteId={q.id} values={duty.values} last={duty.last} defaults={duty.defaults} saveLabel={t("Guardar costos", "Save costs")} /></div>}
           {COST_LINES.flatMap((c, n) => [
             <label key={`${c.k}-l`} htmlFor={`lq-${c.name}`} className="liq-name">{t(c.es, c.en)}<small>{t(c.hintEs, c.hintEn)}, {t("en USD", "in USD")}</small></label>,
             <input key={`${c.k}-v`} id={`lq-${c.name}`} className="liq-val" name={c.name} type="number" step="0.01" min="0" defaultValue={Math.max(0, det[c.k])} />,
