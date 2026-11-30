@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ShippingBlock } from "@/components/AddressFields";
+import { RegionInput, ShippingBlock, regionFor } from "@/components/AddressFields";
+import { addressFormat, matchRegion } from "@/lib/address-formats";
 import { COUNTRIES, DIAL_CODES, countryOf, dvMismatch, looksLikeEmail, splitTaxId, tidyWebsite } from "@/lib/customer-fields";
 
 type Fields = { name?: string; tradeName?: string; taxId?: string; address?: string; city?: string; department?: string; phone?: string; email?: string; ciiu?: string };
@@ -25,6 +26,9 @@ export function NewAccountForm({ action, lang }: { action: (fd: FormData) => voi
   const [sizeErr, setSizeErr] = useState("");
   // Colombia first: most customers are there. Choosing another country also changes the phone code, until the person picks one.
   const [country, setCountry] = useState("CO");
+  // The state box follows the country: its name there and, where we have it, the list to choose from.
+  const [region, setRegion] = useState("");
+  const fmt = addressFormat(country);
   const [dial, setDial] = useState("+57");
   const [dialSet, setDialSet] = useState(false);
   const [cDial, setCDial] = useState("+57");
@@ -39,6 +43,7 @@ export function NewAccountForm({ action, lang }: { action: (fd: FormData) => voi
   const softMail = (v: string) => !!v.trim() && !looksLikeEmail(v);
   const pickCountry = (code: string) => {
     setCountry(code);
+    setRegion((r) => regionFor(code, r));
     const d = countryOf(code)?.dial;
     if (d && !dialSet) setDial(d);
     if (d && !cDialSet) setCDial(d);
@@ -69,6 +74,7 @@ export function NewAccountForm({ action, lang }: { action: (fd: FormData) => voi
       if (k === "taxId") setTaxId(v);
       else if (k === "taxDv") setDv(v);
       else if (k === "billingContact") setBEmail(v);
+      else if (k === "region") setRegion(matchRegion(country, v) ?? v);
       else el.value = v;
       auto.current[k] = { v, rank };
       marked[k] = source;
@@ -157,10 +163,10 @@ export function NewAccountForm({ action, lang }: { action: (fd: FormData) => voi
             {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{es ? c.es : c.en}</option>)}
           </select>
         </label>
-        <label><span className="nac-l">{t("Departamento / Estado", "State / Department")}{tag("region")}</span><input name="region" onInput={clearTag("region")} /></label>
+        <label><span className="nac-l">{fmt.region[es ? 0 : 1]}{tag("region")}</span><RegionInput lang={lang} name="region" country={country} value={region} onChange={(v) => { setRegion(v); clearTag("region")(); }} /></label>
         <label><span className="nac-l">{t("Ciudad", "City")}{tag("city")}</span><input name="city" onInput={clearTag("city")} /></label>
-        <label>{t("Código postal", "Postal code")}<input name="postalCode" maxLength={12} /></label>
-        <label className="wide"><span className="nac-l">{t("Dirección", "Address")}{tag("address")}</span><input name="address" placeholder={t("Calle y número, sin la ciudad", "Street and number, without the city")} onInput={clearTag("address")} /></label>
+        <label>{fmt.postal[es ? 0 : 1]}<input name="postalCode" maxLength={20} placeholder={fmt.postalExample ? `${t("Ej.:", "E.g.:")} ${fmt.postalExample}` : ""} />{fmt.noPostal && <span className="src">{t("Este país no usa código postal: puedes dejarlo vacío.", "This country has no postal codes: you can leave it empty.")}</span>}</label>
+        <label className="wide"><span className="nac-l">{t("Dirección", "Address")}{tag("address")}</span><input name="address" placeholder={fmt.street ? `${t("Ej.:", "E.g.:")} ${fmt.street}` : t("Calle y número, sin la ciudad", "Street and number, without the city")} onInput={clearTag("address")} /></label>
       </div>
 
       <div className="adr nac-ship"><ShippingBlock lang={lang} /></div>

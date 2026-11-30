@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AiNeedButton, type NeedAiFill } from "@/components/AiNeedButton";
 import { AddressFields } from "@/components/AddressFields";
+import { addressFormat } from "@/lib/address-formats";
 import { fullAddress, placeMissing, shipPlace, type Place, type ShipFields } from "@/lib/customer-fields";
 
 // The first step of every order: a customer asks for something. Modelled on the team's own "Nueva Solicitud":
@@ -50,7 +51,7 @@ export function NewNeedForm({ lang, action, accounts, contacts, parts, machines,
   const account = accounts.find((a) => a.id === accountId) ?? null;
   const read: Place = { address: g?.customerAddress, city: g?.customerCity, region: g?.customerRegion, postalCode: g?.customerPostalCode, country: g?.customerCountry };
   const lacks = account ? placeMissing(account) : [];
-  const lackWord = { country: t("el país", "the country"), region: t("el estado, provincia o departamento", "the state, province or department"), city: t("la ciudad", "the city"), address: t("la dirección", "the address") };
+  const lackWord = { country: t("el país", "the country"), region: addressFormat(account?.country).regionThe[lang === "EN" ? 1 : 0], city: t("la ciudad", "the city"), address: t("la dirección", "the address") };
   const ownShip = !!account && account.shipSame === false && shipPlace(account) !== account;
   const addrBox = accountId === NEW ? (
     <div className="nn-new nn-addr" id="direccion-cliente">
