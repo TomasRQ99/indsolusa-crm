@@ -564,6 +564,23 @@
    "expect": "Arriba, «Economía esperada actual» muestra la Eságara recalculada en $ y %. En «PRODUCTOS EN EL DOCUMENTO» cada producto muestra su costo y su precio, y la orden de compra al proveedor sale con el costo de cada producto. Debajo de la hoja, «Hábitos de pago del cliente» muestra el plazo pactado, a cuántos días suele pagar el cliente y cuánto cuesta financiar ese plazo: SOLU lo trae solo. Si escribiste un crédito a favor sin decir de dónde sale, o un costo bajó y no escribiste el motivo, SOLU no guarda nada y te lo pide. La hoja solo se puede escribir mientras la cotización es un borrador; después de presentarla se cambia con «Crear revisión»."
   },
   {
+   "id": "llenar-ia",
+   "m": "comercial",
+   "t": "Llenar la hoja de costos con IA (leer la proforma)",
+   "path": "Necesidad → Cotización → abrir la cotización → Liquidación de costos → «Llenar con IA» (también en Necesidad → Fuente)",
+   "why": "La proforma del proveedor ya trae las piezas, los precios, la moneda y el plazo. En vez de copiarlos a mano, la IA lee el documento y SOLU te propone qué poner en la hoja; tú revisas y aceptas. También lee la cotización de un transportador para llenar el envío y los días.",
+   "steps": [
+    "En la hoja «Liquidación de costos», arriba de las piezas, está el recuadro «Llenar con IA». En «Documento» adjunta la proforma o cotización del proveedor (PDF o foto), o un pantallazo de la cotización del transportador (DHL, FedEx, UPS). Si lo que tienes es un correo, pega su texto en la casilla de al lado. Un Excel o un Word hay que guardarlo antes como PDF.",
+    "Haz clic en [[Leer con IA]]. Suele tardar menos de un minuto.",
+    "Revisa «Lo que SOLU leyó». Cada línea trae número de pieza, descripción, cantidad y precio unitario. Si el documento es un PDF con texto o un correo pegado, SOLU busca cada número y cada precio en el documento: ✓ quiere decir que lo encontró tal cual; ? quiere decir que no lo encontró y hay que compararlo con el original. Las líneas con dudas salen resaltadas. Si es una foto, SOLU avisa que no pudo comprobar nada: compara tú los números.",
+    "Debajo de la tabla SOLU dice cuánto suman las piezas y si coincide con el subtotal del documento. Si no coincide, puede faltar una línea o un descuento.",
+    "Desmarca lo que no quieras usar: una pieza, la moneda del proveedor, «¿De dónde sale el costo?», el envío, el tiempo de entrega o la vigencia.",
+    "Haz clic en [[Usar lo marcado]]. La pieza que ya estaba en la hoja con el mismo número recibe su precio; las demás se agregan como filas nuevas. La moneda, la fuente del costo, el envío y los días de transporte se escriben en sus casillas. El envío solo se escribe si viene en USD.",
+    "Revisa la hoja y haz clic en [[Guardar costos]] (en la Necesidad, «Guardar fuente»). Hasta que guardes, nada queda en la cotización."
+   ],
+   "expect": "La hoja queda con las piezas y sus precios de proveedor, la moneda y de dónde sale el costo, sin haberlos escrito. Si el documento trae el plazo del proveedor o la vigencia de la oferta, SOLU los escribe en sus bloques de la cotización cuando están vacíos, y esos se guardan con el botón de su bloque; el plazo del proveedor no incluye el transporte. La forma de pago y el Incoterm se muestran solo para que los tengas a la vista. El documento no se guarda en SOLU. Si la IA no está conectada o no pudo leer el documento, SOLU lo dice y no cambia nada."
+  },
+  {
    "id": "impuestos-ia",
    "m": "comercial",
    "t": "Calcular impuestos con IA",

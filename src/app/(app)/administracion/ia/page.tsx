@@ -11,6 +11,7 @@ import { testAiConnection } from "./actions";
 const FEATURES: { keys: string[]; es: string; en: string; whereEs: string; whereEn: string; href: string }[] = [
   { keys: ["NEED_DRAFT"], es: "Crear Necesidad con IA", en: "Create Need with AI", whereEs: "COMERCIAL → Necesidades · Nueva Necesidad", whereEn: "COMMERCIAL → Needs · New Need", href: "/deals" },
   { keys: ["PART_WEB"], es: "Buscar en internet", en: "Search the internet", whereEs: "MERCADO → Localizar repuestos", whereEn: "MARKET → Find parts", href: "/localizar" },
+  { keys: ["PROFORMA_READ"], es: "Llenar con IA (leer la proforma del proveedor)", en: "Fill in with AI (read the supplier's proforma)", whereEs: "En la Liquidación de costos, arriba de las piezas", whereEn: "On the Cost settlement, above the pieces", href: "/deals" },
   { keys: ["DUTY_WEB"], es: "Calcular impuestos con IA", en: "Calculate taxes with AI", whereEs: "En la Liquidación de costos, arriba de «Impuestos»", whereEn: "On the Cost settlement, above “Taxes”", href: "/deals" },
   { keys: ["PART_PHOTO"], es: "Buscar por foto", en: "Search by photo", whereEs: "MERCADO → Localizar repuestos", whereEn: "MARKET → Find parts", href: "/localizar" },
   { keys: ["mail-progress", "mail-offer", "mail-rewrite", "mail-translate"], es: "Redactar y reescribir con IA (correos de una Necesidad)", en: "Draft and rewrite with AI (emails of a Need)", whereEs: "En el correo, bloque «Reescribir con IA»", whereEn: "On the email, “Rewrite with AI” block", href: "/cotizaciones" },

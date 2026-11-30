@@ -318,6 +318,20 @@
   ],
   "expect": "At the top, “Current expected economics” shows the recalculated Eságara in $ and %. Under “PRODUCTS ON THE DOCUMENT” each product shows its cost and its price, and the purchase order to the supplier comes out with the cost of each product. Under the sheet, “Customer payment habits” shows the agreed terms, in how many days the customer usually pays and what financing those days costs: SOLU brings it by itself. If you typed a credit in our favor without saying where it comes from, or a cost went down and you did not write the reason, SOLU saves nothing and asks you for it. The sheet can only be edited while the quote is a draft; after presenting it, changes are made with “Create revision”."
  },
+ "llenar-ia": {
+  "t": "Fill in the cost sheet with AI (read the proforma)",
+  "why": "The supplier's proforma already has the pieces, the prices, the currency and the lead time. Instead of copying them by hand, the AI reads the document and SOLU proposes what to put on the sheet; you check and accept. It also reads a carrier's quote to fill in shipping and days.",
+  "steps": [
+   "On the “Cost settlement” sheet, above the pieces, there is the box “Fill in with AI”. Under “Document” attach the supplier's proforma or quote (PDF or photo), or a screenshot of the carrier's quote (DHL, FedEx, UPS). If what you have is an email, paste its text in the box beside it. An Excel or Word file has to be saved as PDF first.",
+   "Click [[Leer con IA]]. It usually takes under a minute.",
+   "Check “What SOLU read”. Each line has part number, description, quantity and unit price. If the document is a PDF with text or a pasted email, SOLU looks for each number and each price in the document: ✓ means it found it as is; ? means it did not find it and it has to be compared with the original. Lines with doubts are highlighted. If it is a photo, SOLU says it could not check anything: compare the numbers yourself.",
+   "Under the table SOLU says what the pieces add up to and whether it matches the document's subtotal. If it does not match, a line or a discount may be missing.",
+   "Untick what you do not want to use: a piece, the supplier's currency, “Where is the cost from?”, shipping, the lead time or the validity.",
+   "Click [[Usar lo marcado]]. A piece already on the sheet with the same number gets its price; the others are added as new rows. The currency, the cost's source, shipping and transit days are written in their boxes. Shipping is only written when it comes in USD.",
+   "Check the sheet and click [[Guardar costos]] (on the Need, “Save source”). Until you save, nothing is kept on the quote."
+  ],
+  "expect": "The sheet has the pieces with their supplier prices, the currency and where the cost comes from, without typing them. If the document gives the supplier's lead time or the offer's validity, SOLU writes them in their blocks of the quote when they are empty, and those are saved with their block's button; the supplier's lead time does not include transport. Payment terms and the Incoterm are shown for your reference only. The document is not stored in SOLU. If the AI is not connected or could not read the document, SOLU says so and changes nothing."
+ },
  "impuestos-ia": {
   "t": "Calculate taxes with AI",
   "why": "The duty depends on what the piece is, where it was made and which country it enters. Instead of looking it up by hand, the AI searches the internet and gives you options with their rate, what they are based on and their exceptions; you pick one and the amount goes into “Taxes”. It is an estimate for quoting: customs has the last word.",

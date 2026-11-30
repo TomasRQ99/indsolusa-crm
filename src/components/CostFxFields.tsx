@@ -51,6 +51,16 @@ export function CostFxFields({ lang, currency: c0, rate: r0, source: s0 }: { lan
   }, [currency, foreign]);
 
   const pick = (code: string) => { fill.current = true; setRate(""); setSource(""); setCurrency(code); };
+  // "Llenar con IA": the currency read from the supplier's proforma (only one this list knows).
+  useEffect(() => {
+    const onCur = (e: Event) => {
+      const d = (e as CustomEvent<{ form: HTMLFormElement; code: string }>).detail;
+      if (!d || d.form !== box.current?.closest("form") || !CURRENCIES.some((c) => c.code === d.code)) return;
+      setCurrency((now) => { if (now !== d.code) { fill.current = true; setRate(""); setSource(""); } return d.code; });
+    };
+    window.addEventListener("solu:currency", onCur);
+    return () => window.removeEventListener("solu:currency", onCur);
+  }, []);
   const useMarket = () => { if (market && typeof market === "object") { setRate(rateText(market.usdPerUnit)); setSource(market.sourceText); } };
 
   const m = market && typeof market === "object" ? market : null;

@@ -89,7 +89,7 @@ export function optionAmounts(o: { charges: DutyCharge[] }, valuation: Valuation
 }
 
 /** Official customs and government sites: a rate read there weighs more than one read on a blog. */
-const OFFICIAL = /(^|\.)(gov|gob|gouv|go|govt|gc)(\.[a-z]{2,3})?$|(^|\.)(europa\.eu|wto\.org|wcoomd\.org|canada\.ca|admin\.ch|bund\.de|usitc\.gov)$/i;
+const OFFICIAL = /(^|\.)gov(\.[a-z]{2})?$|(^|\.)(gob|gouv|go|govt|gc)\.[a-z]{2}$|(^|\.)(europa\.eu|wto\.org|wcoomd\.org|canada\.ca|admin\.ch|bund\.de)$/i;
 export const officialHost = (host: string) => OFFICIAL.test(host.replace(/^www\./, ""));
 
 /** The confidence of one option, by rule, never the AI's opinion of itself. HIGH: a government or customs page

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ESAGARA_MAX_PCT, priceForEsagara } from "@/lib/cost-lines";
 import { improvePieceText } from "@/app/(app)/deals/piece-ai";
+import { PIECES_EVENT, type PiecesEvent } from "@/components/SheetAiFill";
 
 // The products of the cost settlement sheet, one row each (owner, 2026-11-27): how many products the quote has is
 // always in sight, another one is added right here, and each keeps what the supplier charges for it. The rows are
@@ -86,6 +87,31 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
     const iv = window.setInterval(read, 1000);
     return () => { form.removeEventListener("input", read); form.removeEventListener("change", read); window.clearInterval(iv); };
   }, []);
+
+  // "Llenar con IA": the pieces read from the supplier's proforma arrive here. A piece already on the sheet with the
+  // same part number takes its price; one lone row without a number is taken as the one lone piece of the document;
+  // the rest are added as new rows (never once the products are with the customer).
+  useEffect(() => {
+    const flat = (s: string) => s.toLowerCase().replace(/[\s\-._/]+/g, "");
+    const onPieces = (e: Event) => {
+      const d = (e as CustomEvent<PiecesEvent>).detail;
+      if (!d || d.form !== box.current?.closest("form")) return;
+      setRows((rs) => {
+        const next = rs.filter((r) => r.id || r.desc.trim() || r.code.trim() || numOf(r.cost) > 0).map((r) => ({ ...r }));
+        const cost = (v: number) => (v > 0 ? String(Math.round(v * 100) / 100) : "");
+        for (const p of d.pieces) {
+          const hit = (p.code && next.find((r) => r.code.trim() && flat(r.code) === flat(p.code)))
+            || (d.pieces.length === 1 && next.length === 1 && !(numOf(next[0].cost) > 0) && (!next[0].code.trim() || !p.code) ? next[0] : null);
+          if (hit) { if (p.cost > 0) hit.cost = cost(p.cost); if (!hit.code.trim() && p.code) hit.code = p.code.slice(0, 60); if (!hit.desc.trim()) hit.desc = p.desc.slice(0, 300); continue; }
+          if (fixed) continue;
+          next.push({ key: `a${seq.current++}`, id: "", qty: String(Math.max(1, Math.round(p.qty) || 1)), code: p.code.slice(0, 60), desc: p.desc.slice(0, 300), cost: cost(p.cost), price: 0, locked: false });
+        }
+        return next.length ? next : rs;
+      });
+    };
+    window.addEventListener(PIECES_EVENT, onPieces);
+    return () => window.removeEventListener(PIECES_EVENT, onPieces);
+  }, [fixed]);
 
   const set = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const add = () => {

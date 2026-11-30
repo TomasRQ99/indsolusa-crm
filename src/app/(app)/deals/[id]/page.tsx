@@ -50,6 +50,7 @@ import { stepNeeds } from "@/lib/step-needs";
 import { COST_LINES, costDetail, esagaraPctOf, productsCost, seedUnitCosts } from "@/lib/cost-lines";
 import { ProductRows } from "@/components/ProductRows";
 import { DutyCheck } from "@/components/DutyCheck";
+import { SheetAiFill } from "@/components/SheetAiFill";
 import { dutyBlock } from "@/lib/duty-check";
 import { quoteAdjustPending } from "@/lib/quote-reminder";
 import type { NeedContext } from "@/lib/need-handoff";
@@ -828,6 +829,7 @@ export default async function JourneyPage({
                 const legacy = deal.items.length === 0 ? (deal.costCurrency !== "USD" && deal.supplierCostNative != null ? Number(deal.supplierCostNative) : Number(deal.supplierCost)) : 0;
                 return (
                   <>
+                    {!(deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST") && <div className="liq-wide"><SheetAiFill lang={user.lang} dealId={deal.id} saveLabel={t("Guardar fuente", "Save source")} /></div>}
                     <ProductRows lang={user.lang} what="need" items={legacy > 0 ? [{ id: "", qty: 1, code: null, description: deal.title, unitCost: legacy, unitPrice: Number(deal.amount) }] : rows} seeded={seed.seeded} fixed={!!deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST"} />
                     <div className="liq-grid two">
                       <span className="liq-th">{t("Concepto", "Item")}</span><span className="liq-th r">{t("Valor USD", "Amount USD")}</span>

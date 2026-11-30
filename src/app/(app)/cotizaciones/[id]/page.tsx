@@ -30,6 +30,7 @@ import { CostFxFields } from "@/components/CostFxFields";
 import { CostTotal } from "@/components/CostTotal";
 import { ProductRows } from "@/components/ProductRows";
 import { DutyCheck } from "@/components/DutyCheck";
+import { SheetAiFill } from "@/components/SheetAiFill";
 import { dutyBlock } from "@/lib/duty-check";
 import { Info } from "@/components/Info";
 import { OpenOnLand } from "@/components/OpenOnLand";
@@ -364,6 +365,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <b>{t("Liquidación de costos", "Cost settlement")}</b>
           <span className="src">{t("Primero los productos, uno por fila, con lo que cobra el proveedor por cada uno; después los costos de traerlos, cada uno en su fila (lo que no aplique se deja en 0). Abajo escribes la Eságara que quieres ganar y SOLU calcula el precio de venta mientras escribes.", "First the products, one per row, with what the supplier charges for each; then the costs of bringing them, each on its row (leave at 0 what doesn't apply). Below you type the Eságara you want to earn and SOLU calculates the sale price as you type.")}</span>
         </div>
+        <div className="liq-wide"><SheetAiFill lang={user.lang} dealId={q.dealId} saveLabel={t("Guardar costos", "Save costs")} /></div>
         <ProductRows lang={user.lang} what="quote" items={prodRows} seeded={prodSeed.seeded} />
         <div className="liq-grid">
           <span className="liq-th">{t("Concepto", "Item")}</span><span className="liq-th r">{t("Valor", "Amount")}</span><span className="liq-th">{t("¿De dónde sale?", "Where is it from?")}</span>
