@@ -96,6 +96,21 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
     el.dispatchEvent(new Event("input", { bubbles: true }));
     return true;
   };
+  // Owner, 2026-11-30: the scale fills the Eságara by itself on a sheet that has no price yet, and the box stays
+  // the person's to change. It follows the cost while nobody has typed over it; once typed (or cleared), it is left alone.
+  const auto = useRef<string | null>(null);
+  const scalePct = scale?.pct ?? null;
+  useEffect(() => {
+    if (fixed || pct != null || scalePct == null) return;
+    const el = box.current?.closest("form")?.elements.namedItem("esagaraPct") as HTMLInputElement | null;
+    if (!el) return;
+    const next = scalePct.toFixed(2);
+    const mine = el.value.trim() === "" ? auto.current === null : el.value === auto.current;
+    if (!mine || el.value === next) return;
+    el.value = next;
+    auto.current = next;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [scalePct, fixed, pct]);
   const fillUsual = () => {
     const u = usualCosts(v?.sup ?? 0);
     const names: Record<(typeof USUAL_ROWS)[number], string> = { freightCost: t("Envío", "Shipping"), customsCost: t("Aduana", "Customs"), packingCost: t("Empaque", "Packing"), wireCost: t("Giro", "Bank wire") };
@@ -130,7 +145,7 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
         )}
         {!fixed && scale && (
           <div className="liq-scale">
-            <span className="src">{t(`Escala del liquidador para este costo: ${scale.rule} = USD ${nf(scale.margin)}, que es una Eságara de ${nf(scale.pct)} %.`, `Liquidador scale for this cost: ${scale.rule} = USD ${nf(scale.margin)}, which is an Eságara of ${nf(scale.pct)} %.`)}</span>
+            <span className="src">{t(`Escala del liquidador para este costo: ${scale.rule} = USD ${nf(scale.margin)}, que es una Eságara de ${nf(scale.pct)} %.${pct == null ? " SOLU la pone sola mientras no escribas otra: cámbiala cuando quieras." : ""}`, `Liquidador scale for this cost: ${scale.rule} = USD ${nf(scale.margin)}, which is an Eságara of ${nf(scale.pct)} %.${pct == null ? " SOLU fills it in by itself until you type another: change it whenever you want." : ""}`)}</span>
             {v?.pct !== scale.pct && <button type="button" className="link small" onClick={() => put("esagaraPct", scale.pct.toFixed(2), false)}>{t("Usar esta Eságara", "Use this Eságara")}</button>}
           </div>
         )}

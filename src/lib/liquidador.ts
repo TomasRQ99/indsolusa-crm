@@ -4,8 +4,10 @@
 // Taken: the usual amounts the Excel opened with, its sliding margin scale (as a SUGGESTION for the Eságara: the
 // person still decides), and its note about the export declaration (shown, never enforced). The owner confirmed for
 // the scale: no upper limit and no gaps between brackets (the Excel's zeros there were mistakes).
-// Not taken yet: the Excel added a financing cost (0.03333 % per day × days) INSIDE the cost. SOLU shows financing
-// beside the Eságara instead (decision 2026-11-10); moving it into the cost changes every price, so it is asked first.
+// Not taken, by the owner's decision (2026-11-30, "no financing"): the Excel added a financing cost (0.03333 % per
+// day × days) INSIDE the cost. SOLU keeps showing financing beside the Eságara (decision 2026-11-10).
+// Same day: "esagara should be modifiable": on a sheet with no price yet the scale fills the Eságara box by itself,
+// and the person changes it freely (CostTotal.tsx).
 
 /** [upper bound (exclusive), percent of the subtotal, fixed USD]. */
 export const MARGIN_SCALE: readonly [number, number, number][] = [
