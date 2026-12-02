@@ -74,9 +74,17 @@ export function understand(input: UnderstandInput): Understood[] {
   }
   let qty: number | null = null;
   if (product) {
-    const before = text.slice(Math.max(0, productIdx - 14), productIdx).toLowerCase();
-    const raw = /(?:^|\s)(\d{1,4}|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce)\s+$/.exec(before)?.[1];
-    if (raw) qty = /^\d+$/.test(raw) ? Number(raw) : WORD_NUM[raw] ?? null;
+    // The product can be named more than once ("se paró por el variador. Necesitamos 2 variadores"): the quantity is
+    // read at whichever mention carries one, the first such mention winning.
+    let qtyAt = productIdx;
+    const every = new RegExp(product.re.source, product.re.flags.includes("g") ? product.re.flags : product.re.flags + "g");
+    for (let m = every.exec(text); m && !qty; m = every.exec(text)) {
+      const before = text.slice(Math.max(0, m.index - 14), m.index).toLowerCase();
+      const raw = /(?:^|\s)(\d{1,4}|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce)\s+$/.exec(before)?.[1];
+      // The mention with the quantity is the request itself ("2 variadores"): the product keeps that wording.
+      if (raw) { qty = /^\d+$/.test(raw) ? Number(raw) : WORD_NUM[raw] ?? null; if (qty) { qtyAt = productIdx = m.index; productLen = m[0].length; } }
+      if (m[0].length === 0) every.lastIndex++;
+    }
     out.push({
       field: "product",
       // A fact keeps the customer's own word ("variadores"), not SOLU's longer name for it.
@@ -84,7 +92,7 @@ export function understand(input: UnderstandInput): Understood[] {
       basis: "FACT",
       evidence: quote(text, productIdx, productLen),
     });
-    if (qty) out.push({ field: "qty", value: String(qty), basis: "FACT", evidence: quote(text, Math.max(0, productIdx - 6), productLen + 6) });
+    if (qty) out.push({ field: "qty", value: String(qty), basis: "FACT", evidence: quote(text, Math.max(0, qtyAt - 6), productLen + 6) });
   }
 
   // ---- Reference: a model code written in the message is a fact; a photo is not read by SOLU ----
@@ -113,10 +121,11 @@ export function understand(input: UnderstandInput): Understood[] {
 
   // ---- Date: explicit words are facts; an urgency without a date is an inference ----
   let dateFound = false;
-  const tests: { re: RegExp; at: (m: RegExpExecArray) => Date | null }[] = [
-    { re: /\bhoy\b/i, at: () => now },
-    { re: /\bpasado mañana\b/i, at: () => addDays(now, 2) },
-    { re: /\bmañana\b/i, at: () => addDays(now, 1) },
+  // "¿Nos cotizan hoy?" says when they want OUR answer, not when they need the goods: those words are blanked out
+  // (same length, so positions still match the message) before "hoy" and "mañana" are looked for.
+  const need = text.replace(/\b(cotiz\w+|confirm\w+|respond\w+|avis\w+|contest\w+|env[ií]\w+ (?:la |el )?(?:cotizaci[oó]n|precio|oferta))\b[^.?!\n]{0,30}?\b(hoy|mañana)\b/gi, (m) => " ".repeat(m.length));
+  // A named day ("para el viernes", "el 15", "12/01") is the date they need it, so it is read before "hoy"/"mañana".
+  const tests: { re: RegExp; at: (m: RegExpExecArray) => Date | null; on?: string }[] = [
     {
       re: /\b(el |este |próximo |para el )?(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado)\b/i,
       at: (m) => {
@@ -145,9 +154,12 @@ export function understand(input: UnderstandInput): Understood[] {
         return isNaN(d.getTime()) ? null : d;
       },
     },
+    { re: /\bpasado mañana\b/i, at: () => addDays(now, 2), on: need },
+    { re: /\bhoy\b/i, at: () => now, on: need },
+    { re: /\bmañana\b/i, at: () => addDays(now, 1), on: need },
   ];
   for (const tst of tests) {
-    const m = tst.re.exec(text);
+    const m = tst.re.exec(tst.on ?? text);
     if (!m) continue;
     const d = tst.at(m);
     if (!d) continue;
