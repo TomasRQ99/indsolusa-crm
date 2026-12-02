@@ -214,26 +214,28 @@
    "m": "midia",
    "t": "Correo desde la dirección de la empresa",
    "path": "MI DÍA → Correo",
-   "why": "Envía correos desde sales@indsolusa.com con las plantillas de la empresa, en español o inglés, sin salir de SOLU.",
+   "why": "Escribe un correo a un contacto desde sales@indsolusa.com sin salir de SOLU, y mira todo lo que se ha enviado desde SOLU.",
    "steps": [
-    "Abre la pestaña [[Correo]].",
-    "Elige una plantilla (cotización a proveedor, seguimiento, negociación, entrega, oferta o cobro) y el idioma.",
-    "Elige el contacto, revisa el texto y envía. Si el tono suena brusco, SOLU te avisa, pero no te bloquea."
+    "Abre [[MI DÍA]] y la pestaña [[Correo]].",
+    "En «Nuevo correo», elige el contacto en «Para» y escribe el «Asunto» y el «Mensaje».",
+    "Haz clic en [[Enviar correo]]. Debajo del mensaje aparece «Enviado a» con la dirección.",
+    "A la derecha, en «Enviados desde SOLU», está lo enviado: el asunto, para quién, el cliente, quién lo envió y la fecha. El nombre del cliente abre su ficha."
    ],
-   "expect": "El correo llega desde sales@indsolusa.com. Pruébalo primero con tu propia dirección. La revisión del dominio (SPF, DKIM y DMARC) debe verse en orden. En cada correo de plantilla puedes escribir varios destinatarios en «Para», y copias en «CC» y «CCO», separados por coma. El correo que envía una cotización lleva marcado el PDF de la cotización como adjunto (se puede desmarcar). En los correos «Avance de su solicitud» y «Oferta al cliente» hay un bloque «REDACTAR CON IA»: cuando la IA está conectada, escribe un borrador personalizado con los datos de la Necesidad, sin nombrar al proveedor ni mencionar costos, y tú lo revisas antes de enviar. Quien tiene un buzón propio conectado ve además la lista «Enviar desde»: puede enviar desde el correo de la empresa o desde su buzón. Desde su buzón, la respuesta del cliente llega a su propio correo y SOLU no la empareja sola en «Respuestas»."
+   "expect": "El correo sale desde sales@indsolusa.com y queda en «Enviados desde SOLU». En «Para» solo aparecen los contactos que tienen correo guardado; si falta alguien, agrégale el correo en MERCADO → Contactos. Aquí se escribe un correo libre, sin plantilla. Los correos de plantilla (recibimos su solicitud, avance de su solicitud, oferta al cliente, cobro, solicitud de cotización a proveedores) se abren desde su registro, por ejemplo desde la Necesidad o con «Enviar al cliente por correo» en la cotización, y ya vienen escritos. En cada correo de plantilla puedes escribir varios destinatarios en «Para», y copias en «CC» y «CCO», separados por coma. El correo que envía una cotización lleva marcado el PDF de la cotización como adjunto (se puede desmarcar). En los correos «Avance de su solicitud» y «Oferta al cliente» hay un bloque «REDACTAR CON IA»: cuando la IA está conectada, escribe un borrador personalizado con los datos de la Necesidad, sin nombrar al proveedor ni mencionar costos, y tú lo revisas antes de enviar. Quien tiene un buzón propio conectado ve además la lista «Enviar desde»: puede enviar desde el correo de la empresa o desde su buzón. Desde su buzón, la respuesta del cliente llega a su propio correo y SOLU no la empareja sola en «Respuestas»."
   },
   {
    "id": "respuestas",
    "m": "midia",
    "t": "Respuestas a lo que enviamos",
    "path": "MI DÍA → Respuestas",
-   "why": "Las respuestas a las solicitudes que enviamos desde SOLU se emparejan solas con su solicitud. Nadie tiene que buscarlas en el buzón.",
+   "why": "Saber qué correos enviados desde SOLU ya tienen respuesta y cuáles siguen esperando. SOLU empareja cada respuesta con su correo: nadie tiene que buscarla en el buzón.",
    "steps": [
-    "Envía una solicitud de cotización desde Localizar repuestos (ver Mercado).",
-    "Abre [[Respuestas]] y busca la solicitud: cada proveedor muestra si respondió y cuándo.",
-    "Abre una respuesta y pasa el precio y el plazo a la fuente de la Necesidad."
+    "Abre [[MI DÍA]] y la pestaña [[Respuestas]]. Arriba ves cuántos correos se enviaron en los últimos 90 días, cuántos tienen respuesta, el tiempo típico de respuesta y los rebotados.",
+    "«POR PLANTILLA» y «POR PROVEEDOR» muestran lo mismo, separado por tipo de correo y por proveedor.",
+    "En «ESPERANDO RESPUESTA (MÁS DE 2 DÍAS)» está lo que sigue sin contestar. Haz clic en [[Abrir]] para ir a ese registro.",
+    "«ÚLTIMAS RESPUESTAS» lista lo que ya contestaron. Para no esperar la revisión automática, haz clic en [[Revisar el buzón ahora]]."
    ],
-   "expect": "Las respuestas automáticas (fuera de oficina) y los rebotes se muestran aparte. SOLU revisa el buzón cada 15 minutos."
+   "expect": "Solo cuentan las respuestas a correos que SOLU envió. El buzón solo se lee: no se mueve ni se marca nada. Las respuestas automáticas (fuera de oficina) y los rebotes se muestran aparte. SOLU revisa el buzón sola cada 10 minutos, cuando alguien abre esta página o una solicitud de cotización. «¿Llegan nuestros correos?» abre la revisión de entrega del dominio."
   },
   {
    "id": "explorar",

@@ -66,23 +66,25 @@
  },
  "email": {
   "t": "Email from the company address",
-  "why": "Send emails from sales@indsolusa.com with the company templates, in Spanish or English, without leaving SOLU.",
+  "why": "Write an email to a contact from sales@indsolusa.com without leaving SOLU, and see everything that has been sent from SOLU.",
   "steps": [
-   "Open the [[Correo]] tab.",
-   "Pick a template (supplier quote request, follow-up, negotiation, delivery, offer or collection) and the language.",
-   "Pick the contact, check the text and send. If the tone sounds harsh, SOLU warns you but does not block you."
+   "Open [[MI DÍA]] and the [[Correo]] tab.",
+   "Under “New email”, pick the contact in “To” and type the “Subject” and the “Message”.",
+   "Click [[Enviar correo]]. Under the message, “Sent to” appears with the address.",
+   "On the right, “Sent from SOLU” lists what was sent: the subject, who it was for, the customer, who sent it and the date. The customer's name opens their page."
   ],
-  "expect": "The email arrives from sales@indsolusa.com. Try it first with your own address. The domain check (SPF, DKIM and DMARC) should look in order. On every template email you can type several recipients under “To”, and copies under “CC” and “BCC”, separated by commas. The email that sends a quote has the quote's PDF ticked as an attachment (it can be unticked). The “Progress on your request” and “Customer offer” emails have a “DRAFT WITH AI” block: when AI is connected, it writes a personalised draft from the Need's data, never naming the supplier or mentioning costs, and you review it before sending. Whoever has their own mailbox connected also sees the “Send from” list: they can send from the company email or from their mailbox. From their mailbox, the customer's reply arrives in their own email and SOLU does not match it by itself under “Replies”."
+  "expect": "The email goes out from sales@indsolusa.com and stays under “Sent from SOLU”. “To” only lists contacts that have an email saved; if someone is missing, add their email in MARKET → Contacts. This is a free email, with no template. Template emails (we received your request, progress on your request, customer offer, collection, quote request to suppliers) are opened from their record, for example from the Need or with “Send to the customer by email” on the quote, and come already written. On every template email you can type several recipients under “To”, and copies under “CC” and “BCC”, separated by commas. The email that sends a quote has the quote's PDF ticked as an attachment (it can be unticked). The “Progress on your request” and “Customer offer” emails have a “DRAFT WITH AI” block: when AI is connected, it writes a personalised draft from the Need's data, never naming the supplier or mentioning costs, and you review it before sending. Whoever has their own mailbox connected also sees the “Send from” list: they can send from the company email or from their mailbox. From their mailbox, the customer's reply arrives in their own email and SOLU does not match it by itself under “Replies”."
  },
  "respuestas": {
   "t": "Replies to what we sent",
-  "why": "Replies to the requests we send from SOLU are matched with their request automatically. Nobody has to look for them in the mailbox.",
+  "why": "Know which emails sent from SOLU already have a reply and which are still waiting. SOLU matches each reply with its email: nobody has to look for it in the mailbox.",
   "steps": [
-   "Send a quote request from Find parts (see Market).",
-   "Open [[Respuestas]] and find the request: each supplier shows whether they replied and when.",
-   "Open a reply and take the price and lead time to the Need's source."
+   "Open [[MI DÍA]] and the [[Respuestas]] tab. At the top you see how many emails were sent in the last 90 days, how many have a reply, the typical reply time and the bounced ones.",
+   "“BY TEMPLATE” and “BY SUPPLIER” show the same, split by type of email and by supplier.",
+   "“WAITING FOR A REPLY (MORE THAN 2 DAYS)” lists what is still unanswered. Click [[Abrir]] to go to that record.",
+   "“LATEST REPLIES” lists what has been answered. To skip the wait for the automatic check, click [[Revisar el buzón ahora]]."
   ],
-  "expect": "Automatic replies (out of office) and bounces are shown apart. SOLU checks the mailbox every 15 minutes."
+  "expect": "Only replies to emails SOLU sent are counted. The mailbox is only read: nothing is moved or marked. Automatic replies (out of office) and bounces are shown apart. SOLU checks the mailbox by itself every 10 minutes, when someone opens this page or a quote request. “Do our emails arrive?” opens the domain delivery check."
  },
  "explorar": {
   "t": "Explore the market",
