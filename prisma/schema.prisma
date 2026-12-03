@@ -994,8 +994,9 @@ model SupplierPO {
   shippedAt        DateTime?
   eta              DateTime?
   receivedAt       DateTime?
-  /// "Llegó antes de lo esperado" (owner, 2026-12-03): set when the order is fully received before the date it was
-  /// expected, so the team can tell the customer. earlyAck*: someone told the customer, or decided not to.
+  /// Aviso de llegada (owner, 2026-12-03): set when the order is fully received and there was a date it was expected.
+  /// earlyDays is signed: positive = days early, 0 = right on time, negative = days late. It feeds the reputation.
+  /// earlyAck*: someone told the customer, or decided it was not needed.
   earlyDays        Int?
   earlyExpected    DateTime?
   /// ETA | CARRIER | DEADLINE: which expected date it was compared with

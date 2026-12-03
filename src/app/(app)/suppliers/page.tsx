@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { createSupplier, updateSupplier } from "../operaciones/actions";
 import { GOOD_FROM, WEAK_UNDER, isGood, ratingSummaries, scoreText } from "@/lib/supplier-rating";
+import { repLevel, reputations } from "@/lib/supplier-reputation";
 
 export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ nuevo?: string; volver?: string; ok?: string; prov?: string; f?: string }> }) {
   const user = await requireUser();
@@ -18,6 +19,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   });
   // The team's rating after purchases arrived; «Bien calificados» keeps only those from 4 up.
   const ratings = await ratingSummaries();
+  // The internal reputation, 0 to 100: punctuality SOLU measured, the team's rating and the reports.
+  const reps = await reputations();
   const onlyGood = sp.f === "buenos";
   const shown = onlyGood ? suppliers.filter((s) => isGood(ratings.get(s.id))).sort((a, b) => (ratings.get(b.id)!.avg ?? 0) - (ratings.get(a.id)!.avg ?? 0)) : suppliers;
   const goodCount = suppliers.filter((s) => isGood(ratings.get(s.id))).length;
@@ -69,11 +72,12 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       {onlyGood && !shown.length && <p className="note">{t("Todavía no hay proveedores bien calificados. Se califican en la orden de compra, cuando llegan los productos.", "There are no well-rated suppliers yet. They are rated on the purchase order, once the products arrive.")}</p>}
       <div className="card flush">
         <table>
-          <thead><tr><th>{t("Proveedor", "Supplier")}</th><th>{t("Calificación", "Rating")}</th><th>{t("Contacto", "Contact")}</th><th>{t("Perfil bancario", "Bank profile")}</th><th className="n">Supplier PO</th><th /></tr></thead>
+          <thead><tr><th>{t("Proveedor", "Supplier")}</th><th>{t("Reputación", "Reputation")}</th><th>{t("Calificación", "Rating")}</th><th>{t("Contacto", "Contact")}</th><th>{t("Perfil bancario", "Bank profile")}</th><th className="n">Supplier PO</th><th /></tr></thead>
           <tbody>
             {shown.map((s) => (
               <tr key={s.id} id={s.id}>
                 <td><Link href={`/suppliers/${s.id}`}><b>{s.name}</b></Link><span className="src">{s.country ?? ""} · {s.currency}</span></td>
+                <td>{(() => { const r = reps.get(s.id); if (!r || r.score == null) return <span className="src">{t("sin historia", "no history")}</span>; const lv = repLevel(r.score); return <Link href={`/suppliers/${s.id}#reputacion`} className={`sig ${lv.tone}`}>{r.score} · {t(lv.es, lv.en)}</Link>; })()}</td>
                 <td>{(() => { const r = ratings.get(s.id); return r && r.avg != null
                   ? <Link href={`/suppliers/${s.id}#calificacion`} className={`sig ${r.avg >= GOOD_FROM ? "ok" : r.avg < WEAK_UNDER ? "risk" : "attn"}`}>{scoreText(r.avg, i.es)} {t("de 5", "of 5")} · {r.count}</Link>
                   : <span className="src">{t("sin calificar", "not rated")}</span>; })()}{(() => { const r = ratings.get(s.id); const n = r ? r.problems.reduce((a, x) => a + x.count, 0) : 0; return n ? <Link href={`/suppliers/${s.id}#reportes`} className={`sig ${r!.serious ? "risk" : "attn"} block-chip`}>{t(`${n} reporte${n === 1 ? "" : "s"}`, `${n} report${n === 1 ? "" : "s"}`)}</Link> : null; })()}</td>

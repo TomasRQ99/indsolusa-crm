@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { assertCanEditOps } from "@/lib/permissions";
 import { refreshApp } from "@/lib/revalidate";
 import { RATING_POINTS, cleanProblems, cleanScore } from "@/lib/supplier-rating";
+import { arrivalTitle } from "@/lib/early-arrival";
 
 /** Saves (or changes) the team's rating of the supplier of a purchase whose products arrived. One per purchase. */
 export async function rateSupplier(spoId: string, fd: FormData) {
@@ -28,16 +29,17 @@ export async function rateSupplier(spoId: string, fd: FormData) {
   back("ok=calificado");
 }
 
-/** Closes the "arrived earlier than expected" notice of a purchase: the customer was told, or it is not needed. */
+/** Closes the arrival notice (early, on time or late) of a purchase: the customer was told, or it is not needed. */
 export async function ackEarlyArrival(spoId: string, fd: FormData) {
   const user = await requireUser();
   const spo = await db.supplierPO.findUniqueOrThrow({ where: { id: spoId }, select: { id: true, code: true, dealId: true, earlyDays: true, earlyAckAt: true, deal: { select: { ownerId: true, accountId: true } } } });
   assertCanEditOps(user, spo.deal.ownerId);
   const how = fd.get("how") === "SKIP" ? "SKIP" : "TOLD";
   const from = String(fd.get("from") ?? "");
-  if (spo.earlyDays && !spo.earlyAckAt) {
+  if (spo.earlyDays != null && !spo.earlyAckAt) {
+    const what = arrivalTitle(spo.earlyDays, (es) => es, false).replace(/^Llegó/, "llegó");
     await db.supplierPO.update({ where: { id: spoId }, data: { earlyAckAt: new Date(), earlyAckByName: user.name, earlyAckHow: how } });
-    await db.activity.create({ data: { type: "NOTE", subject: (how === "TOLD" ? `Se le avisó al cliente que ${spo.code} llegó ${spo.earlyDays} día(s) antes de lo esperado` : `${spo.code} llegó ${spo.earlyDays} día(s) antes de lo esperado: no hizo falta avisar al cliente`).slice(0, 200), userId: user.id, accountId: spo.deal.accountId, dealId: spo.dealId, phase: "execute", source: "Llegada anticipada" } });
+    await db.activity.create({ data: { type: "NOTE", subject: (how === "TOLD" ? `Se le avisó al cliente que ${spo.code} ${what}` : `${spo.code} ${what}: no hizo falta avisar al cliente`).slice(0, 200), userId: user.id, accountId: spo.deal.accountId, dealId: spo.dealId, phase: "execute", source: spo.earlyDays > 0 ? "Llegada anticipada" : spo.earlyDays < 0 ? "Llegada tardía" : "Llegada a tiempo" } });
   }
   refreshApp();
   redirect(from === "deal" ? `/deals/${spo.dealId}?ok=anticipada` : `/compras/${spoId}?ok=anticipada#anticipada`);

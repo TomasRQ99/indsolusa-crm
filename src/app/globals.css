@@ -3464,6 +3464,15 @@ td > .block-chip { display: table; }
 .early-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .early-acts form { margin: 0; }
 .early-done { margin: 0 0 12px; }
+.early-note.early-late { border-color: var(--risk); background: var(--risk-soft); }
+.early-note.early-late .early-h { color: var(--risk); }
+.early-late .early-ico { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--risk); color: #fff; font-size: 14px; font-weight: 700; }
+.rep-meter { height: 10px; border-radius: 5px; background: var(--surface-sunken); overflow: hidden; margin: 10px 0 8px; }
+.rep-meter i { display: block; height: 100%; border-radius: 5px; background: var(--ok); }
+.rep-meter i.attn { background: var(--attn); }
+.rep-meter i.risk { background: var(--risk); }
+.rep-counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.rep-why { margin: 0 0 8px; display: grid; gap: 4px; }
 .dot.ok { background: var(--ok); }
 
 .dhl .dhl-pair { display: flex; gap: 6px; }

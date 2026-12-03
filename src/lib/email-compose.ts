@@ -137,10 +137,11 @@ async function composeInner(ctx: ComposeCtx, user: SessionUser, from: string): P
     };
   }
 
-  // Good news to the customer: a purchase for their Need arrived earlier than expected (id = the supplier PO).
+  // Good news to the customer: a purchase for their Need arrived earlier than expected or right on time (id = the
+  // supplier PO). A late arrival is told from the delay notice of the Need, not from here.
   if (ctx.tpl === "EARLY") {
     const p = await db.supplierPO.findUnique({ where: { id: ctx.id }, select: { id: true, code: true, earlyDays: true, lines: { orderBy: { position: "asc" }, select: { qty: true, code: true, description: true } }, deal: { select: { id: true, code: true, title: true, ownerId: true, accountId: true, promisedDate: true, internal: true, contact: { select: { firstName: true, lastName: true, email: true } }, account: { select: { name: true, contacts: { where: { email: { not: null } }, select: { firstName: true, lastName: true, email: true }, take: 1 } } }, customerPos: { orderBy: { createdAt: "desc" }, take: 1, select: { number: true } } } } } });
-    if (!p || !p.earlyDays || p.earlyDays < 1 || p.deal.internal) return null;
+    if (!p || p.earlyDays == null || p.earlyDays < 0 || p.deal.internal) return null;
     const d = p.deal;
     const lang = pickLang(ctx.lang, user.lang === "EN" ? "EN" : "ES");
     const c = d.contact?.email ? d.contact : d.contact ?? d.account.contacts[0] ?? null;

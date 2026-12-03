@@ -17,11 +17,12 @@ export async function SpoRating({ spoId, lang, editable }: { spoId: string; lang
   const avg = r ? rowAverage(r) : null;
   // What SOLU itself measured about the dates, shown next to «Entregó tarde» so the report rests on a fact.
   const expected = spo.eta ?? spo.carrierEta;
-  const lateDays = spo.receivedAt && expected ? -daysEarly(expected, spo.receivedAt) : null;
+  const signed = spo.earlyDays;
+  const lateDays = signed != null ? -signed : spo.receivedAt && expected ? -daysEarly(expected, spo.receivedAt) : null;
   const shipLate = spo.shipBy && spo.shippedAt ? -daysEarly(spo.shipBy, spo.shippedAt) : null;
-  const measured = lateDays != null && lateDays > 0 ? t(`SOLU midió: llegó ${lateDays} día(s) después de la fecha esperada (${i.day(expected!)}).`, `SOLU measured: it arrived ${lateDays} day(s) after the expected date (${i.day(expected!)}).`)
+  const measured = lateDays != null && lateDays > 0 ? t(`SOLU midió: llegó ${lateDays} día(s) después de la fecha esperada.`, `SOLU measured: it arrived ${lateDays} day(s) after the expected date.`)
     : shipLate != null && shipLate > 0 ? t(`SOLU midió: despachó ${shipLate} día(s) después de lo pedido (${i.day(spo.shipBy!)}).`, `SOLU measured: it shipped ${shipLate} day(s) after the date asked (${i.day(spo.shipBy!)}).`)
-    : spo.earlyDays ? t(`SOLU midió: llegó ${spo.earlyDays} día(s) antes de lo esperado.`, `SOLU measured: it arrived ${spo.earlyDays} day(s) earlier than expected.`) : null;
+    : signed != null && signed > 0 ? t(`SOLU midió: llegó ${signed} día(s) antes de lo esperado.`, `SOLU measured: it arrived ${signed} day(s) earlier than expected.`) : signed === 0 ? t("SOLU midió: llegó justo a tiempo.", "SOLU measured: it arrived right on time.") : null;
   const had = r?.problems ?? [];
   const words = [t("muy mal", "very poor"), t("mal", "poor"), t("regular", "fair"), t("bien", "good"), t("excelente", "excellent")];
 

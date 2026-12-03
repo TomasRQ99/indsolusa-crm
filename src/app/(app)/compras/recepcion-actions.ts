@@ -70,12 +70,13 @@ export async function recordReceipt(spoId: string, fd: FormData) {
     // The order counts as received only when every line arrived in full.
     const full = spo.lines.every((l) => done(l.position) + (lines.find((x) => x.l.position === l.position)?.qtyReceived ?? 0) >= l.qty);
     if (full && !spo.receivedAt) {
-      // Arrived before the date it was expected: marked so the team sees it and can tell the customer.
+      // Compared with the date it was expected (early, on time or late): the team sees it, can tell the customer, and
+      // it counts in the supplier's reputation. earlyDays is signed: positive early, 0 on time, negative late.
       const ship = await tx.shipment.findFirst({ where: { supplierPoId: spoId, carrierEta: { not: null } }, orderBy: { createdAt: "desc" }, select: { carrierEta: true } });
       const req = await tx.purchaseRequirement.findUnique({ where: { supplierPoId: spoId }, select: { neededBy: true } });
       const exp = expectedArrival(spo, ship?.carrierEta ?? null, req?.neededBy ?? null);
-      const early = exp ? daysEarly(exp.date, receivedAt) : 0;
-      await tx.supplierPO.update({ where: { id: spoId }, data: { receivedAt, ...(exp && early > 0 ? { earlyDays: early, earlyExpected: exp.date, earlyBasis: exp.basis } : {}) } });
+      const early = exp ? daysEarly(exp.date, receivedAt) : null;
+      await tx.supplierPO.update({ where: { id: spoId }, data: { receivedAt, ...(exp && early != null ? { earlyDays: early, earlyExpected: exp.date, earlyBasis: exp.basis } : {}) } });
     }
     // The shipment that brought it to our warehouse is now received too: nobody has to "confirm receipt" on the
     // shipment page (that button is for goods that travel straight to the customer and would create a delivery note).

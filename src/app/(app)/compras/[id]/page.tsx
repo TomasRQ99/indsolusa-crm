@@ -73,7 +73,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
     "flete-elegida": t("Opción de transporte elegida.", "Transport option chosen."),
     recibido: t("Recepción registrada. Las unidades ya están en el inventario de esa bodega.", "Receipt recorded. The units are now in that warehouse's stock."),
     lote: t("Lote guardado.", "Lot saved."),
-    anticipada: t("Listo: el aviso de llegada anticipada quedó cerrado y anotado en la Necesidad.", "Done: the early-arrival notice is closed and noted on the Need."),
+    anticipada: t("Listo: el aviso de llegada quedó cerrado y anotado en la Necesidad.", "Done: the arrival notice is closed and noted on the Need."),
   };
   const errMsg: Record<string, string> = {
     precondicion: t("No se liberó: hay condiciones sin cumplir.", "Not released: conditions are not met."),

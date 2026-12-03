@@ -152,7 +152,7 @@ export default async function JourneyPage({
     permiso: t("No tienes permiso para cambiar esta Necesidad.", "You don't have permission to change this Need."),
   };
   const okMsg: Record<string, string> = {
-    anticipada: t("Listo: el aviso de llegada anticipada quedó cerrado y anotado en esta Necesidad.", "Done: the early-arrival notice is closed and noted on this Need."),
+    anticipada: t("Listo: el aviso de llegada quedó cerrado y anotado en esta Necesidad.", "Done: the arrival notice is closed and noted on this Need."),
     localizada: t("Pieza localizada. Lo que sigue es la Fuente: de dónde sale y cuánto cuesta.", "Piece located. Next is the Source: where it comes from and what it costs."),
     pieza: t("Guardado.", "Saved."),
     "sin-pieza": t("Para marcarla localizada hace falta el producto, y su número de parte o una foto.", "To mark it located it needs the product, and its part number or a photo."),
