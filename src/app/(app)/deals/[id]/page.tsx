@@ -846,7 +846,10 @@ export default async function JourneyPage({
               })()}
               <div className="liq-grid two">
                 <div className="liq-wide"><CostFxFields lang={user.lang} currency={deal.costCurrency} rate={deal.costFxRate ? Number(deal.costFxRate) : null} source={deal.costFxSource} /></div>
-                {dhl && <div className="liq-wide"><DhlCalc lang={user.lang} dealId={deal.id} block={dhl} saveLabel={t("Guardar fuente", "Save source")} canSettings={canFinance(user)} /></div>}
+              </div>
+              {/* Outside the narrow two-column grid: the calculator needs the full width of the sheet for its boxes table. */}
+              {dhl && <div className="liq-wide"><DhlCalc lang={user.lang} dealId={deal.id} block={dhl} saveLabel={t("Guardar fuente", "Save source")} canSettings={canFinance(user)} /></div>}
+              <div className="liq-grid two">
                 <label htmlFor="dl-freightCost" className="liq-name">{t("Envío", "Shipping")}<small>{t("transporte hasta el cliente", "transport to the customer")}</small></label>
                 <input id="dl-freightCost" className="liq-val" name="freightCost" type="number" min="0" step="0.01" defaultValue={Number(deal.freightCost)} />
                 <label htmlFor="dl-transitDays" className="liq-name">{t("Días de transporte", "Transit days")}<small>{t("cuántos días viaja la mercancía; no es un costo", "how many days the goods travel; not a cost")}</small></label>

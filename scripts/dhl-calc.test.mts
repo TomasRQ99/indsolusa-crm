@@ -11,7 +11,7 @@ const test = (name: string, f: () => void) => { try { f(); passed++; } catch (e)
 
 const base = (over: Partial<DhlInput>): DhlInput => ({
   date: "2026-06-15", origin: "US", dest: "CO", miami: false, account: "4738", shipType: "PARCEL", premium: "",
-  pieces: [], autoOff: [], options: [], dutiesTaxesUsd: 0, declaredValueUsd: 0, fuelPct: null, demandUsdKg: 0, fuelApplies: {},
+  pieces: [], autoOff: [], options: [], dutiesTaxesUsd: 0, declaredValueUsd: 0, fuelPct: null, demandUsdKg: 0, increasePct: 0, fuelApplies: {},
   customs: { on: false, tier: 0, dhl24: false, bodegajeWithDhl24: false, onlineProcess: false, lines: 0, dutiesTaxesCop: 0, days: 0, parciales: false, trm: null, ivaPct: 0, exportItems: [] },
   ...over,
 });
@@ -160,6 +160,19 @@ test("documents up to 2 kg, parcels from 2.5 kg; premium only where the product 
   assert.equal(prem.lines.find((l) => l.key === "premium")?.amount, 29);
   assert.equal(prem.lines.find((l) => l.key === "fuel")?.amount, 76.79);
   assert.ok(ok(dhlCalc(t, base({ date: "2027-01-02", pieces: PIECES }))).notes.includes("OUT_OF_VALIDITY"));
+});
+
+test("estimated increase for next year: 7.70 % on the freight only, fuel on top, said in the notes", () => {
+  const r = ok(dhlCalc(t, base({ date: "2027-01-15", pieces: PIECES, fuelPct: 20, increasePct: 7.7 })));
+  const line = (k: string) => r.lines.find((l) => l.key === k)?.amount;
+  assert.equal(r.tableFreight, 321.97);
+  assert.equal(line("freight"), 346.76); // 321.97 × 1.077 = 346.7617
+  assert.equal(line("oversize"), 33); // surcharges are not raised
+  assert.equal(line("fuel"), 75.95); // 20 % × (346.76 + 33)
+  assert.equal(r.transportUsd, 455.71);
+  assert.deepEqual(r.notes, ["ESTIMATED_INCREASE"]);
+  // Without the increase, the same date only warns that the rate cards are out of date.
+  assert.deepEqual(ok(dhlCalc(t, base({ date: "2027-01-15", pieces: PIECES, fuelPct: 20 }))).notes, ["OUT_OF_VALIDITY"]);
 });
 
 console.log(process.exitCode ? "DHL calculator: there are failures" : `DHL calculator: ${passed} tests passed`);

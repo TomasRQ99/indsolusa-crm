@@ -28,6 +28,9 @@ export type DhlSettings = {
   tier: number;
   /** IVA % on the customs agency subtotal. */
   ivaPct: number;
+  /** Estimated increase of the rates for the year after the rate cards' validity, % (owner, 2026-12-03: "in 2027
+   *  the prices will increase 7,70 %"). Used until the new rate cards replace the file. 0 = no estimate. */
+  nextYearPct: number;
   /** Last values typed, offered again next time. */
   fuelPct: number | null; demandUsdKg: number; trm: number | null;
   /** Surcharge name → the fuel % applies to it (only the ones changed from the default). */
@@ -35,6 +38,8 @@ export type DhlSettings = {
 };
 /** IVA: Colombia's general rate, as a starting value (the tariff only says "no incluyen IVA"). */
 const DEFAULT_IVA_PCT = 19;
+/** The increase the owner announced for 2027. */
+const DEFAULT_NEXT_YEAR_PCT = 7.7;
 
 /** JSON with the keys in order: the database hands a stored object back with its keys rearranged. */
 export const stable = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x as object).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
@@ -49,6 +54,7 @@ export function cleanDhlSettings(v: Partial<Record<keyof DhlSettings, unknown>>,
     importAccount: accounts.includes(String(v.importAccount)) ? String(v.importAccount) : accounts[0] ?? "",
     tier: tiers.includes(Number(v.tier)) ? Number(v.tier) : 0,
     ivaPct: num(v.ivaPct, 0, 100) ?? DEFAULT_IVA_PCT,
+    nextYearPct: num(v.nextYearPct, 0, 100) ?? DEFAULT_NEXT_YEAR_PCT,
     fuelPct: num(v.fuelPct, 0, 200), demandUsdKg: num(v.demandUsdKg, 0, 1000) ?? 0, trm: num(v.trm, 500, 20000),
     fuelApplies: Object.fromEntries(flags) as Record<string, boolean>,
   };

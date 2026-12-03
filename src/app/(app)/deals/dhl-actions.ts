@@ -23,7 +23,10 @@ const code = (v: unknown) => String(v ?? "").trim().toUpperCase().slice(0, 3);
 
 /** What came from the browser, cleaned. The date, the customs discount tier, the IVA % and the fuel flags are never
  *  taken from the browser: they are today's date and the company's settings. */
-function clean(raw: Partial<DhlInput> | null | undefined, cfg: DhlSettings): DhlInput {
+function clean(raw: (Partial<DhlInput> & { nextYear?: boolean }) | null | undefined, cfg: DhlSettings): DhlInput {
+  // The rate cards are of one year. Once they have run out, or when the person says the shipment is next year's,
+  // the freight is estimated with the increase kept in the settings (the result says it is an estimate).
+  const expired = dhlToday() > dhlTariff().meta.validTo;
   const c = (raw?.customs ?? {}) as Partial<DhlInput["customs"]>;
   const ship = (["PARCEL", "DOCUMENT", "ENVELOPE"] as DhlShipType[]).find((k) => k === raw?.shipType) ?? "PARCEL";
   return {
@@ -34,6 +37,7 @@ function clean(raw: Partial<DhlInput> | null | undefined, cfg: DhlSettings): Dhl
     options: (Array.isArray(raw?.options) ? raw.options : []).slice(0, 80).map((o) => ({ id: String(o?.id ?? "").slice(0, 24), n: nn(o?.n, 0, 1e7) })).filter((o) => /^(p\d+|a:\w+)$/.test(o.id)),
     dutiesTaxesUsd: n(raw?.dutiesTaxesUsd, 0, 1e9), declaredValueUsd: n(raw?.declaredValueUsd, 0, 1e9),
     fuelPct: nn(raw?.fuelPct, 0, 200), demandUsdKg: n(raw?.demandUsdKg, 0, 1000),
+    increasePct: expired || raw?.nextYear ? cfg.nextYearPct : 0,
     fuelApplies: cfg.fuelApplies,
     customs: {
       on: !!c.on, tier: cfg.tier, ivaPct: cfg.ivaPct,
@@ -47,7 +51,7 @@ function clean(raw: Partial<DhlInput> | null | undefined, cfg: DhlSettings): Dhl
 export type DhlCalcAnswer = { ok: true; calc: DhlSaved } | { ok: false; errors: DhlError[] };
 
 /** Works the DHL cost out and keeps the calculation with the Need (inputs and breakdown, as they were today). */
-export async function calcDhlForSheet(dealId: string, quoteId: string | null, raw: Partial<DhlInput>): Promise<DhlCalcAnswer> {
+export async function calcDhlForSheet(dealId: string, quoteId: string | null, raw: Partial<DhlInput> & { nextYear?: boolean }): Promise<DhlCalcAnswer> {
   const user = await editable(dealId);
   const cfg = (await getDhlSettings()).settings;
   const input = clean(raw, cfg);
@@ -85,9 +89,9 @@ export async function applyDhl(id: string, to: { transport: string | null; custo
 }
 
 /** The company's settings of the calculator: Gerencia, Dirección Comercial, Finanzas and Administración. */
-export async function saveDhlSettingsAction(patch: { importAccount?: string; tier?: number; ivaPct?: number; fuelApplies?: Record<string, boolean> }): Promise<{ ok: true; settings: DhlSettings } | { ok: false }> {
+export async function saveDhlSettingsAction(patch: { importAccount?: string; tier?: number; ivaPct?: number; nextYearPct?: number; fuelApplies?: Record<string, boolean> }): Promise<{ ok: true; settings: DhlSettings } | { ok: false }> {
   const user = await requireUser();
   if (!canFinance(user)) return { ok: false };
-  const settings = await saveDhlSettings({ importAccount: patch?.importAccount, tier: patch?.tier, ivaPct: patch?.ivaPct, fuelApplies: patch?.fuelApplies }, user.name, "Ajustes de la Calculadora DHL");
+  const settings = await saveDhlSettings({ importAccount: patch?.importAccount, tier: patch?.tier, ivaPct: patch?.ivaPct, nextYearPct: patch?.nextYearPct, fuelApplies: patch?.fuelApplies }, user.name, "Ajustes de la Calculadora DHL");
   return { ok: true, settings };
 }

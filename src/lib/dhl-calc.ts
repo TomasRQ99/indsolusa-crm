@@ -83,6 +83,9 @@ export type DhlInput = {
   /** Monthly fuel %, typed. Null = not typed: the result comes without fuel, and says so. */
   fuelPct: number | null;
   demandUsdKg: number;
+  /** Estimated yearly increase over the rate tables, % (owner, 2026-12-03: "in 2027 the prices will increase
+   *  7,70 %"). 0 = the tables as they are. Applied to the freight only, and the result says it is an estimate. */
+  increasePct: number;
   /** Settings: surcharge name → the fuel % applies to it. Missing names take FUEL_APPLIES_BY_DEFAULT. */
   fuelApplies: Record<string, boolean>;
   customs: DhlCustomsIn;
@@ -93,10 +96,12 @@ export type DhlLine = { key: string; kind: "FREIGHT" | "PREMIUM" | "AUTO" | "OPT
 export type DhlCustomsLine = { key: string; name: string; detail: string; amount: number };
 export type DhlPieceOut = DhlPieceIn & { volKg: number; chargeKg: number; oversize: boolean; overweight: boolean; nonConveyable: boolean };
 export type DhlError = { code: "DOMESTIC" | "COUNTRY" | "NO_ROUTE" | "ACCOUNT" | "PIECES" | "MAX_SHIPMENT" | "MAX_PIECE" | "MAX_LENGTH" | "SATURDAY" | "ENVELOPE" | "NO_RATE"; a?: string };
-export type DhlNote = "NO_FUEL" | "OUT_OF_VALIDITY" | "DOCS_AS_PARCEL" | "NO_TRM" | "OVERWEIGHT_EXEMPT";
+export type DhlNote = "NO_FUEL" | "OUT_OF_VALIDITY" | "ESTIMATED_INCREASE" | "DOCS_AS_PARCEL" | "NO_TRM" | "OVERWEIGHT_EXEMPT";
 export type DhlResult = {
   ok: true;
   product: DhlProduct; account: string; discountPct: number | null; zone: string; shipType: DhlShipType;
+  /** The freight of the rate table before the estimated increase, and the increase applied (0 = none). */
+  tableFreight: number; increasePct: number;
   pieces: DhlPieceOut[]; pieceCount: number; actualKg: number; volumetricKg: number; sumKg: number; chargeableKg: number;
   lines: DhlLine[]; fuelPct: number | null; fuelBase: number; transportUsd: number;
   customs: null | { currency: "COP" | "USD"; lines: DhlCustomsLine[]; subtotal: number; ivaPct: number; iva: number; total: number; trm: number | null; subtotalUsd: number | null };
@@ -352,7 +357,8 @@ export function dhlCalc(t: DhlTariff, i: DhlInput): DhlResult {
   const published = (name: string) => t.publishedSurchargesUsd.find((p) => p.name === name);
   const perPiece = (name: string) => { const c = published(name)?.calc; return c?.type === "perPiece" ? c.usd : null; };
   const fa = (name: string) => fuelAppliesTo(name, i.fuelApplies);
-  const lines: DhlLine[] = [{ key: "freight", kind: "FREIGHT", name: table.name, detail: `${kg} kg · ${zone}`, amount: r2(freight), fuel: true }];
+  const inc = i.increasePct > 0 ? i.increasePct : 0;
+  const lines: DhlLine[] = [{ key: "freight", kind: "FREIGHT", name: table.name, detail: `${kg} kg · ${zone}${inc ? ` · ${r2(freight).toFixed(2)} + ${inc} %` : ""}`, amount: r2(freight * (1 + inc / 100)), fuel: true }];
   const prem = i.premium ? table.premium[i.premium] : undefined;
   if (prem != null) lines.push({ key: "premium", kind: "PREMIUM", name: i.premium, detail: "", amount: r2(prem), fuel: true });
 
@@ -390,13 +396,15 @@ export function dhlCalc(t: DhlTariff, i: DhlInput): DhlResult {
 
   const customs = customsOf(t, product, i.customs, kg);
   if (customs && customs.subtotalUsd == null) notes.push("NO_TRM");
-  if (i.date < t.meta.validFrom || i.date > t.meta.validTo) notes.push("OUT_OF_VALIDITY");
+  if (inc) notes.push("ESTIMATED_INCREASE");
+  else if (i.date < t.meta.validFrom || i.date > t.meta.validTo) notes.push("OUT_OF_VALIDITY");
   const discount = Object.values(t.accounts[i.account].discountPercentAlreadyApplied ?? {})[0] ?? null;
 
   return {
     ok: true, product, account: i.account, discountPct: discount, zone, shipType,
     pieces: out.map((p) => ({ ...p, volKg: Math.round(p.volKg * 1000) / 1000, chargeKg: Math.round(p.chargeKg * 1000) / 1000 })),
     pieceCount, actualKg: Math.round(actualKg * 1000) / 1000, volumetricKg: Math.round(volumetricKg * 1000) / 1000, sumKg: Math.round(sumKg * 1000) / 1000, chargeableKg: kg,
+    tableFreight: r2(freight), increasePct: inc,
     lines, fuelPct, fuelBase, transportUsd, customs,
     grandUsd: r2(transportUsd + (customs?.subtotalUsd ?? 0)),
     notes: [...new Set(notes)], validFrom: t.meta.validFrom, validTo: t.meta.validTo,

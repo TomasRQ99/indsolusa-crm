@@ -3352,7 +3352,8 @@ a.co-opt:hover { border-color: var(--brand); }
 input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
 /* Cost settlement: "Calculadora DHL" (freight, surcharges and customs agency from the contract rate cards). */
 .dhl .duty-q label small, .dhl-tick small, .dhl-lines small { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
-.dhl-tick { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+/* The Need's form styles every label as a tall column (.jw .jform label): the tick rows must win over it. */
+.dhl label.dhl-tick, .jw .jform .dhl label.dhl-tick { display: flex; flex-direction: row; flex: 0 0 auto; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
 .dhl-tick input { margin-top: 3px; flex: none; width: auto; }
 .dhl-tick span { display: flex; flex-direction: column; }
 .dhl-boxes, .dhl-customs, .dhl-apply { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -3376,6 +3377,8 @@ input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
 .dhl-lines tr.dhl-tot.big td + td { padding-left: 10px; }
 .dhl-stale .dhl-lines, .dhl-stale .dhl-apply { opacity: 0.55; }
 .dhl .note ul { margin: 0; padding-left: 18px; }
+.dhl-insure { display: flex; flex-direction: column; gap: 8px; }
+.dhl .note.attn.dhl-est { flex-direction: row; }
 /* Cost settlement: "Llenar con IA" (the supplier's proforma read by the AI, proposed, then accepted by the person). */
 .aif { display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 90px; }
 .aif-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px 12px; }
