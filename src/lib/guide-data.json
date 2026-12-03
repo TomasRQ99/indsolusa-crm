@@ -364,7 +364,7 @@
     "Abre un proveedor: revisa los tiempos reales hasta despacho y lo cotizado frente a lo comprado.",
     "Inicia una necesidad para uno de sus productos con [[Crear y abrir]]."
    ],
-   "expect": "Solo hechos; no hay puntajes de proveedores."
+   "expect": "Solo hechos; no hay puntajes de proveedores. La lista de Proveedores tiene la columna «Calificación» (el promedio que le dio el equipo, sobre 5, y en cuántas compras) y el enlace «Bien calificados», que deja solo los de 4 o más. En la página de cada proveedor, el bloque «CALIFICACIÓN DEL EQUIPO» muestra cada punto y cada compra calificada."
   },
   {
    "id": "localizar",
@@ -410,7 +410,7 @@
     "Revisa los cuatro bloques: «QUÉ PEDIMOS», «A QUIÉN» (marca los proveedores), «QUÉ LE PREGUNTAMOS» y «DETALLES».",
     "Haz clic en [[Enviar solicitud]]. Sigue las respuestas en MI DÍA → Respuestas."
    ],
-   "expect": "Sale un correo por proveedor desde sales@. La solicitud queda registrada y las respuestas llegan solas a Respuestas. Si lo vas a pedir por teléfono o WhatsApp, usa «Solo crear pendiente» en lugar del correo. La descripción de cada pieza sale completa y en el idioma del correo de cada proveedor: si no hay una descripción en inglés escrita en el repuesto, SOLU la traduce."
+   "expect": "Sale un correo por proveedor desde sales@. La solicitud queda registrada y las respuestas llegan solas a Respuestas. Si lo vas a pedir por teléfono o WhatsApp, usa «Solo crear pendiente» en lugar del correo. La descripción de cada pieza sale completa y en el idioma del correo de cada proveedor: si no hay una descripción en inglés escrita en el repuesto, SOLU la traduce. En «A QUIÉN», el orden es: primero quienes ya nos vendieron o cotizaron esa pieza, luego los de la misma marca y luego los marcados «alternativa bien calificada» (el equipo los calificó con 4 o más sobre 5 en compras anteriores). Bajo cada nombre se ve su calificación."
   },
   {
    "id": "productos",
@@ -1127,6 +1127,19 @@
     "En PLAN DE PAGO, haz clic en [[Solicitar este pago]] en cada hito. Si después hay que cambiar la orden: [[Crear nueva versión]]."
    ],
    "expect": "Las solicitudes de pago van a Administración → Pagos a proveedores para verificación. Si la lista dice «Falta: pedir la autorización de esta compra» (por ejemplo, primera compra a un proveedor nuevo), haz clic en esa línea y pídela en el requerimiento. Si dice «Falta: que se autorice esta compra», la lista nombra quién puede hacerlo: esa persona entra con su usuario, abre el enlace y hace clic en «Autorizar». Quien la pide no la autoriza, salvo Gerencia: si la pidió Gerencia, ella misma puede autorizarla y queda registrado así. Si una Necesidad quedó con una orden de más en borrador (un duplicado), ábrela y, debajo del botón de liberar, usa «Descartar este borrador»: mientras exista, el paso «Compra» la espera. Preparar otra vez la misma orden ya no crea un duplicado: SOLU abre la que existe."
+  },
+  {
+   "id": "calificar-proveedor",
+   "m": "operaciones",
+   "t": "Calificar al proveedor cuando llegan los productos",
+   "path": "OPERACIONES → Comprar → Compras → una orden → CALIFICAR AL PROVEEDOR",
+   "why": "Lo que el equipo vivió con el proveedor queda guardado: la próxima vez, quien busca un repuesto ve quién cumple y a quién acudir como alternativa.",
+   "steps": [
+    "Cuando lleguen los productos, abre la orden de compra y registra la llegada en el bloque «RECEPCIÓN». Debajo aparece el bloque «CALIFICAR AL PROVEEDOR».",
+    "Califica de 1 (muy mal) a 5 (excelente) cada punto: «Cumplimiento», «Precio», «Respuestas», «Disponibilidad» y «Verdad». Debajo de cada nombre está la pregunta que responde. Deja «No sé» en lo que no puedas juzgar.",
+    "Si quieres, escribe en «Comentario» qué hizo bien o mal, y haz clic en [[Guardar calificación]]."
+   ],
+   "expect": "La orden queda con «Calificado: … de 5». Es una calificación por compra y es opcional; se puede corregir después con «Guardar cambios de la calificación». El promedio aparece en la página del proveedor (bloque «CALIFICACIÓN DEL EQUIPO», con cada punto y cada compra), en la lista de Proveedores (columna «Calificación») y al elegir proveedor en una solicitud de cotización. Un proveedor con promedio de 4 o más queda como «Bien calificado»: en Proveedores, el enlace «Bien calificados» muestra solo esos, y al pedir cotización SOLU lo propone como «alternativa bien calificada» aunque nunca nos haya vendido ese repuesto. La califica quien maneja la compra, el responsable de la Necesidad o Dirección."
   },
   {
    "id": "ops-compras-internas",

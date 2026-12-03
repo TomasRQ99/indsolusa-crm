@@ -3,6 +3,7 @@
 // so a person can judge. Reply tracking is per supplier (a company), never per person.
 import { db } from "./db";
 import { daysBetween, today } from "./domain";
+import { ratingSummaries } from "./supplier-rating";
 
 export type SupplierEvidence = {
   supplierId: string;
@@ -19,6 +20,8 @@ export type SupplierEvidence = {
   bankVerifiedAt: Date | null;
   /** For one part: how many times we bought it from this supplier. */
   partBuys?: number;
+  /** The team's own rating after purchases arrived (supplier-rating.ts); null while nobody has rated it. */
+  rating: { count: number; avg: number } | null;
 };
 
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
@@ -52,6 +55,7 @@ export async function supplierEvidence(ids: string[], opts: { partKeys?: string[
   for (const x of dealSups) { if (!supsByDeal.has(x.dealId)) supsByDeal.set(x.dealId, new Set()); supsByDeal.get(x.dealId)!.add(x.supplierId); }
   const keyOf = (c: string | null | undefined) => (c ?? "").toUpperCase().normalize("NFD").replace(/[^A-Z0-9]/g, "");
   const keys = new Set(opts.partKeys ?? []);
+  const ratings = await ratingSummaries(uniq);
 
   for (const s of sups) {
     const mine = pos.filter((p) => p.supplierId === s.id);
@@ -85,6 +89,7 @@ export async function supplierEvidence(ids: string[], opts: { partKeys?: string[
       recoveries: { supplierCaused: rc.length, open: rc.filter((r) => !r.resolvedAt && !r.outcome).length, last: lastDate(rc.map((r) => r.openedAt)) },
       pos: { count: mine.length, last: lastDate(mine.map((p) => p.releasedAt ?? p.createdAt)), open: mine.filter((p) => p.releasedAt && !p.receivedAt).length },
       bankVerifiedAt: s.bankVerifiedAt,
+      rating: (() => { const r = ratings.get(s.id); return r && r.avg != null ? { count: r.count, avg: r.avg } : null; })(),
       partBuys: keys.size ? mine.filter((p) => (p.lines as { code: string | null }[] | undefined)?.some((l) => keys.has(keyOf(l.code)))).length : undefined,
     });
   }

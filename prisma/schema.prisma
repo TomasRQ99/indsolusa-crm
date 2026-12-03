@@ -974,6 +974,7 @@ model Supplier {
   supplierInvoices     SupplierInvoice[]
   internalPurchases    InternalPurchase[]
   webLeads             WebLead[]
+  ratings              SupplierRating[]
 }
 
 model SupplierPO {
@@ -1026,6 +1027,7 @@ model SupplierPO {
   commitments      SupplierCommitment[]
   freight          FreightRequirement?
   receipts         GoodsReceipt[]
+  rating           SupplierRating?
   supplierInvoices SupplierInvoice[]
   /// STOCK | MANUFACTURED | SERVICE | REPAIR: which milestones apply (§23)
   orderKind        String?
@@ -6283,4 +6285,29 @@ model PieceText {
   key       String   @id
   text      String
   createdAt DateTime @default(now())
+}
+
+/// The team's rating of a supplier once the products of a purchase arrive (owner, 2026-12-03): 1 to 5 on each
+/// point, empty when nobody can judge it. One per purchase order; it can be changed.
+model SupplierRating {
+  id           String     @id @default(cuid())
+  supplierId   String
+  supplier     Supplier   @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  supplierPoId String     @unique
+  supplierPo   SupplierPO @relation(fields: [supplierPoId], references: [id], onDelete: Cascade)
+  /// Cumplimiento: what was ordered, complete, on the promised date
+  delivery     Int?
+  price        Int?
+  /// Respuestas: how fast and clear they answered
+  replies      Int?
+  availability Int?
+  /// Verdad: what they said matched what arrived
+  truth        Int?
+  note         String?
+  ratedById    String
+  ratedByName  String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([supplierId])
 }

@@ -7,6 +7,7 @@ import { SpoBuying } from "@/components/SpoBuying";
 import { SpoCommitments } from "@/components/SpoCommitments";
 import { SpoFreight } from "@/components/SpoFreight";
 import { SpoReceipt } from "@/components/SpoReceipt";
+import { SpoRating } from "@/components/SpoRating";
 import { fullReadiness } from "@/lib/pr-auth";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -56,6 +57,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
     "ya-liberada": t("Ya estaba liberada; no se repitió.", "It was already released; nothing repeated."),
     version: t("Nueva versión en preparación. La anterior queda en el historial.", "New version in preparation. The previous one stays in the history."),
     // Every action on this page answers: without it the person cannot tell whether it was saved (trial of 2026-11-18).
+    calificado: t("Calificación del proveedor guardada. Se ve al elegir proveedor en Localizar repuestos y en su página.", "Supplier rating saved. It shows when choosing a supplier in Find parts and on its page."),
     hecho: t("Registrado en los hechos de la orden.", "Recorded in the order's facts."),
     guardado: t("Guardado.", "Saved."),
     "conf-coincide": t("Confirmación registrada: coincide con la orden.", "Confirmation recorded: it matches the order."),
@@ -78,6 +80,8 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
     cotizacion: t("Indica el valor de la primera cotización.", "Give the first quote amount."),
     tipo: t("Elige el tipo de pedido.", "Choose the kind of order."),
     "rec-borrador": t("Primero libera la orden.", "Release the order first."), "rec-lugar": t("Elige dónde se recibe.", "Choose where it is received."), "rec-nada": t("Indica cuántas unidades llegaron.", "Give how many units arrived."),
+    "cal-vacia": t("Para guardar la calificación marca al menos un punto del 1 al 5.", "To save the rating, mark at least one point from 1 to 5."),
+    "cal-sin-recibir": t("El proveedor se califica cuando llegan los productos: registra primero la recepción.", "The supplier is rated once the products arrive: record the receipt first."),
     "rec-nota": t("Algo no está bien en una línea: escribe qué se vio.", "Something is off on a line: write what was seen."),
     "flete-primero": t("Primero guarda los datos del flete.", "Save the freight data first."), "flete-desglose": t("Revisa el desglose: hace falta la tarifa, los valores no pueden ser negativos y el descuento va de 0 a 100 %.", "Check the breakdown: the tariff is needed, values can't be negative and the discount is 0 to 100 %."), "flete-total": t("El total escrito no coincide con la suma del desglose. Deja el total vacío o corrige las partes.", "The total typed doesn't match the sum of the breakdown. Leave the total empty or fix the parts."), "flete-opcion": t("Una opción necesita transportador, costo y de dónde sale la tarifa.", "An option needs a carrier, a cost and where the rate comes from."),
     "flete-motivo": t("Esa opción no es la más barata o no protege la promesa: escribe por qué se elige.", "That option isn't the cheapest or doesn't protect the promise: write why it is chosen."), compromiso: t("Un compromiso necesita su fecha y de dónde sale.", "A commitment needs its date and where it comes from."),
@@ -241,6 +245,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
           <SpoCommitments spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
           <SpoFreight spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
           <SpoReceipt spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
+          <SpoRating spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
         </div>
 
         <aside className="jrail">

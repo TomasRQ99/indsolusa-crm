@@ -186,7 +186,7 @@
    "Open a supplier: review the real times to dispatch and what was quoted versus what was bought.",
    "Start a need for one of their products with [[Crear y abrir]]."
   ],
-  "expect": "Facts only; there are no supplier scores."
+  "expect": "Facts only; there are no supplier scores. The Suppliers list has the column “Rating” (the average the team gave, out of 5, and on how many purchases) and the link “Well rated”, which keeps only those of 4 or more. On each supplier's page, the block “TEAM RATING” shows each point and each rated purchase."
  },
  "localizar": {
   "t": "Find parts",
@@ -223,7 +223,7 @@
    "Review the four blocks: “WHAT WE ASK FOR”, “To whom” (tick the suppliers), “WHAT WE ASK” and “DETAILS”.",
    "Click [[Enviar solicitud]]. Follow the replies in MY DAY → Replies."
   ],
-  "expect": "One email per supplier goes out from sales@. The request is recorded and the replies arrive in Replies by themselves. If you will ask by phone or WhatsApp, use “Just create a to-do” instead of the email. Each piece's description goes whole and in the language of each supplier's email: when the part has no English description typed in, SOLU translates it."
+  "expect": "One email per supplier goes out from sales@. The request is recorded and the replies arrive in Replies by themselves. If you will ask by phone or WhatsApp, use “Just create a to-do” instead of the email. Each piece's description goes whole and in the language of each supplier's email: when the part has no English description typed in, SOLU translates it. Under “To whom”, the order is: first those who already sold or quoted us that piece, then those of the same brand, then the ones marked “well-rated alternative” (the team rated them 4 or more out of 5 on earlier purchases). Its rating shows under each name."
  },
  "productos": {
   "t": "Products and Product 360",
@@ -2085,5 +2085,15 @@
    "Under “WHAT THE KEY TURNS ON” check each option, where it is, how many times it was used and what it cost this month."
   ],
   "expect": "If the test goes well, it reads “The test went well: the key works and the AI options are on.” If it fails, a red box says why: key not accepted, account without credit or the month's cap spent. On reaching the month's cap, AI pauses by itself until next month. The key is never typed into SOLU: it lives in Render. The test is run by Management, the Commercial Director or Administration."
+ },
+ "calificar-proveedor": {
+  "t": "Rate the supplier when the products arrive",
+  "why": "What the team lived with the supplier is kept: next time, whoever looks for a part sees who delivers and whom to turn to as an alternative.",
+  "steps": [
+   "When the products arrive, open the purchase order and record the arrival in the “GOODS RECEIPT” block. The “RATE THE SUPPLIER” block appears below it.",
+   "Rate each point from 1 (very poor) to 5 (excellent): “Delivery”, “Price”, “Replies”, “Availability” and “Truthfulness”. Under each name is the question it answers. Leave “Don't know” on what you cannot judge.",
+   "If you want, write in “Comment” what they did well or badly, and click [[Guardar calificación]]."
+  ],
+  "expect": "The order shows “Rated: … of 5”. It is one rating per purchase and it is optional; it can be corrected later with “Save rating changes”. The average shows on the supplier's page (block “TEAM RATING”, with each point and each purchase), in the Suppliers list (column “Rating”) and when choosing a supplier on a quote request. A supplier with an average of 4 or more is “Well rated”: in Suppliers, the link “Well rated” shows only those, and when asking for a quote SOLU proposes it as a “well-rated alternative” even if it never sold us that part. It is rated by whoever handles the purchase, the owner of the Need, or management."
  }
 }

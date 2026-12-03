@@ -11,6 +11,7 @@ import { fold } from "@/lib/part-lexicon";
 import { journeyUrgency } from "@/lib/urgency";
 import { createRfq } from "../../ofertas/actions";
 import { supplierEvidence } from "@/lib/supplier-evidence";
+import { isGood, ratingSummaries } from "@/lib/supplier-rating";
 import { SupplierEvidenceLine } from "@/components/SupplierEvidenceLine";
 import { rfqAskContext } from "@/lib/supply";
 import { ASK_LEVEL, RFQ_ASKS, askLines } from "@/lib/supply-rules";
@@ -37,8 +38,12 @@ export default async function NewRfq({ searchParams }: { searchParams: Promise<{
   const sold = new Set([...ev.values()].flatMap((e) => (e.lastCost ? [e.lastCost.supplierId] : [])));
   offersBy.forEach((o) => sold.add(o.supplierId));
   const brands = [...new Set(parts.map((p) => p.brand).filter(Boolean))].map((b) => fold(b!));
-  const rank = (s: { id: string; name: string }) => (sold.has(s.id) ? 0 : brands.some((b) => fold(s.name).includes(b)) ? 1 : 2);
-  const sorted = [...suppliers].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  // Then the good ones as an alternative (owner, 2026-12-03: "proveedores buenos que puedan ser alternativa"): a
+  // supplier the team rated well comes before the rest even if it never sold or quoted these parts.
+  const ratings = await ratingSummaries();
+  const rank = (s: { id: string; name: string }) => (sold.has(s.id) ? 0 : brands.some((b) => fold(s.name).includes(b)) ? 1 : isGood(ratings.get(s.id)) ? 2 : 3);
+  const score = (s: { id: string }) => ratings.get(s.id)?.avg ?? -1;
+  const sorted = [...suppliers].sort((a, b) => rank(a) - rank(b) || score(b) - score(a) || a.name.localeCompare(b.name));
   // Facts next to each supplier (only the first 60 shown with evidence to keep the page light).
   const keysForParts = parts.map((p) => partKey(p.mpn));
   const sev = await supplierEvidence(sorted.slice(0, 60).map((s) => s.id), { partKeys: keysForParts });
@@ -88,14 +93,14 @@ export default async function NewRfq({ searchParams }: { searchParams: Promise<{
           </section>
 
           <section className="jblock loc-sec">
-            <div className="jbh"><b>{t("A QUIÉN", "TO WHOM")}</b><span className="grow" /><span className="src">{t("primero los que ya nos la vendieron o cotizaron", "first those who sold or quoted it before")}</span></div>
+            <div className="jbh"><b>{t("A QUIÉN", "TO WHOM")}</b><span className="grow" /><span className="src">{t("primero los que ya nos la vendieron o cotizaron; luego la misma marca y los bien calificados como alternativa", "first those who sold or quoted it before; then same brand and the well-rated ones as an alternative")}</span></div>
             <div className="loc-sups">
               {sorted.map((s) => {
                 const r = rank(s);
                 return (
                   <label key={s.id} className={`loc-sup${s.email ? "" : " off"}`}>
                     <input type="checkbox" name="supplierId" value={s.id} disabled={!s.email} defaultChecked={r === 0 && !!s.email} />
-                    <span><b>{s.name}</b>{r === 0 && <span className="loc-chip">{t("ya nos la vendió/cotizó", "sold/quoted before")}</span>}{r === 1 && <span className="loc-chip">{t("misma marca", "same brand")}</span>}
+                    <span><b>{s.name}</b>{r === 0 && <span className="loc-chip">{t("ya nos la vendió/cotizó", "sold/quoted before")}</span>}{r === 1 && <span className="loc-chip">{t("misma marca", "same brand")}</span>}{r === 2 && <span className="loc-chip good">{t("alternativa bien calificada", "well-rated alternative")}</span>}
                       <span className="src block">{s.email ?? <>{t("sin correo · ", "no email · ")}<Link href="/suppliers">{t("agregar", "add")}</Link></>}{s.country ? ` · ${s.country}` : ""}</span>
                       <SupplierEvidenceLine ev={sev.get(s.id)} t={t} link={false} /></span>
                   </label>

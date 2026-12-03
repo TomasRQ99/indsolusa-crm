@@ -9,6 +9,7 @@ import { DeltaBars } from "@/components/Trend";
 import { Popovers } from "@/components/Popovers";
 import { createNeedFromContext } from "../../productos/actions";
 import { replyLabel, supplierEvidence } from "@/lib/supplier-evidence";
+import { GOOD_FROM, RATING_POINTS, WEAK_UNDER, scoreText, summarize } from "@/lib/supplier-rating";
 
 export default async function Supplier360({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -22,6 +23,9 @@ export default async function Supplier360({ params }: { params: Promise<{ id: st
   if (!s) notFound();
   const now = today();
   // Quote requests, documents and offers (L3) for this supplier.
+  // The team's own ratings, one per purchase that arrived (owner, 2026-12-03).
+  const ratings = await db.supplierRating.findMany({ where: { supplierId: s.id }, orderBy: { createdAt: "desc" }, include: { supplierPo: { select: { id: true, code: true } } } });
+  const rsum = summarize(ratings);
   const [ev, rfqs, docs] = await Promise.all([
     supplierEvidence([s.id]).then((m) => m.get(s.id)!),
     db.rfqRecipient.findMany({ where: { supplierId: s.id }, orderBy: { rfq: { createdAt: "desc" } }, take: 12, select: { id: true, status: true, sentAt: true, answeredAt: true, rfq: { select: { id: true, code: true, items: true, createdAt: true } } } }),
@@ -125,6 +129,27 @@ export default async function Supplier360({ params }: { params: Promise<{ id: st
 
       <div className="jbody">
         <div className="jmain">
+          <section className="jblock" id="calificacion">
+            <div className="jbh"><b>{t("CALIFICACIÓN DEL EQUIPO", "TEAM RATING")}</b><span className="grow" />{rsum.avg == null ? <span className="sig wait">{t("Sin calificar", "Not rated")}</span> : <span className={`sig ${rsum.avg >= GOOD_FROM ? "ok" : rsum.avg < WEAK_UNDER ? "risk" : "attn"}`}>{t(`${scoreText(rsum.avg, true)} de 5 · ${rsum.count} compra${rsum.count === 1 ? "" : "s"}`, `${scoreText(rsum.avg, false)} of 5 · ${rsum.count} purchase${rsum.count === 1 ? "" : "s"}`)}</span>}</div>
+            {rsum.avg == null ? (
+              <p className="src">{t("Todavía nadie lo ha calificado. Se califica en la orden de compra, en «CALIFICAR AL PROVEEDOR», cuando llegan los productos: cumplimiento, precio, respuestas, disponibilidad y verdad.", "Nobody has rated it yet. It is rated on the purchase order, under “RATE THE SUPPLIER”, once the products arrive: delivery, price, replies, availability and truthfulness.")}</p>
+            ) : (
+              <>
+                {rsum.avg >= GOOD_FROM && <p className="note okn">{t("Bien calificado: SOLU lo propone como alternativa al pedir cotización, aunque no nos haya vendido ese repuesto.", "Well rated: SOLU proposes it as an alternative when asking for a quote, even if it has not sold us that part.")}</p>}
+                <div className="rate-bars">
+                  {RATING_POINTS.map((p) => { const x = rsum.points[p.key]; return (
+                    <div key={p.key} className="rate-bar"><span>{t(p.es, p.en)}</span><span className="rate-track" aria-hidden><i style={{ width: `${x.avg == null ? 0 : (x.avg / 5) * 100}%` }} className={x.avg != null && x.avg < WEAK_UNDER ? "low" : undefined} /></span><b>{x.avg == null ? "—" : scoreText(x.avg, i.es)}</b><span className="src">{x.count ? t(`${x.count} vez(es)`, `${x.count} time(s)`) : t("sin calificar", "not rated")}</span></div>
+                  ); })}
+                </div>
+                <div className="tscroll"><table>
+                  <thead><tr><th>{t("Compra", "Purchase")}</th>{RATING_POINTS.map((p) => <th key={p.key} className="n">{t(p.es, p.en)}</th>)}<th>{t("Comentario", "Comment")}</th></tr></thead>
+                  <tbody>{ratings.map((r) => (
+                    <tr key={r.id}><td><Link href={`/compras/${r.supplierPo.id}#calificar`}><b className="mono">{r.supplierPo.code}</b></Link><span className="src block">{i.day(r.createdAt)} · {r.ratedByName}</span></td>{RATING_POINTS.map((p) => <td key={p.key} className="n mono">{r[p.key] ?? "—"}</td>)}<td className="small">{r.note ?? ""}</td></tr>
+                  ))}</tbody>
+                </table></div>
+              </>
+            )}
+          </section>
           <section className="jblock">
             <div className="jbh"><b>{t("HISTORIA DE RTS", "RTS HISTORY")}</b><span className="grow" /><span className="src">{t("fecha prometida de despacho vs real", "promised ship date vs actual")}</span></div>
             {measured.length >= 3 && (

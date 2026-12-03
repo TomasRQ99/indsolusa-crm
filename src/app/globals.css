@@ -3382,3 +3382,26 @@ input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
   .duty-why { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .duty-why dd { margin-bottom: 4px; }
 }
+
+/* Calificar al proveedor (owner, 2026-12-03): five points from 1 to 5 on the purchase order, and their averages on the supplier's page. */
+.rate-form { display: grid; gap: 12px; margin-top: 10px; }
+.rate-row { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.rate-row legend { padding: 0; display: grid; gap: 2px; }
+.rate-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rate-opts label { display: inline-flex; align-items: center; gap: 0; cursor: pointer; }
+.rate-opts input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rate-opts span { display: inline-block; min-width: 40px; text-align: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-weight: 600; }
+.rate-opts .rate-na span { font-weight: 400; color: var(--ink-3); }
+.rate-opts input:checked + span { background: var(--brand); border-color: var(--brand); color: #fff; }
+.rate-opts input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.rate-read { display: grid; gap: 4px; margin: 8px 0 0; }
+.rate-read div { display: flex; gap: 10px; }
+.rate-read dt { min-width: 130px; color: var(--ink-3); }
+.rate-read dd { margin: 0; }
+.rate-bars { display: grid; gap: 6px; margin: 10px 0 14px; }
+.rate-bar { display: grid; grid-template-columns: 130px minmax(60px, 1fr) 36px auto; gap: 10px; align-items: center; font-size: 14px; }
+.rate-track { height: 8px; border-radius: 4px; background: var(--surface-sunken); overflow: hidden; }
+.rate-track i { display: block; height: 100%; background: var(--ok); border-radius: 4px; }
+.rate-track i.low { background: var(--attn); }
+.loc-chip.good { background: var(--ok-soft, var(--surface-sunken)); color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) { .rate-bar { grid-template-columns: 1fr 36px; } .rate-bar .rate-track, .rate-bar .src { grid-column: 1 / -1; } }

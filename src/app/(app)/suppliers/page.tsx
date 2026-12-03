@@ -3,8 +3,9 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { createSupplier, updateSupplier } from "../operaciones/actions";
+import { GOOD_FROM, WEAK_UNDER, isGood, ratingSummaries, scoreText } from "@/lib/supplier-rating";
 
-export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ nuevo?: string; volver?: string; ok?: string; prov?: string }> }) {
+export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ nuevo?: string; volver?: string; ok?: string; prov?: string; f?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
   // Arriving from a Need: the form is open and saving returns to that Need.
@@ -15,6 +16,11 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     orderBy: { name: "asc" },
     include: { bankVerifiedBy: { select: { name: true } }, _count: { select: { pos: true } } },
   });
+  // The team's rating after purchases arrived; «Bien calificados» keeps only those from 4 up.
+  const ratings = await ratingSummaries();
+  const onlyGood = sp.f === "buenos";
+  const shown = onlyGood ? suppliers.filter((s) => isGood(ratings.get(s.id))).sort((a, b) => (ratings.get(b.id)!.avg ?? 0) - (ratings.get(a.id)!.avg ?? 0)) : suppliers;
+  const goodCount = suppliers.filter((s) => isGood(ratings.get(s.id))).length;
 
   return (
     <>
@@ -54,13 +60,23 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           <button type="submit">{t("Crear proveedor", "Create supplier")}</button>
         </form>
       </details>
+      <p className="small" id="filtro-calificacion">
+        {onlyGood
+          ? <><b>{t(`Bien calificados (${goodCount})`, `Well rated (${goodCount})`)}</b> · <Link href="/suppliers">{t("Ver todos", "See all")}</Link></>
+          : <><b>{t(`Todos (${suppliers.length})`, `All (${suppliers.length})`)}</b> · <Link href="/suppliers?f=buenos#filtro-calificacion">{t(`Bien calificados (${goodCount})`, `Well rated (${goodCount})`)}</Link></>}
+        <span className="src"> · {t(`calificación del equipo de ${GOOD_FROM} en adelante, sobre 5`, `team rating of ${GOOD_FROM} or more, out of 5`)}</span>
+      </p>
+      {onlyGood && !shown.length && <p className="note">{t("Todavía no hay proveedores bien calificados. Se califican en la orden de compra, cuando llegan los productos.", "There are no well-rated suppliers yet. They are rated on the purchase order, once the products arrive.")}</p>}
       <div className="card flush">
         <table>
-          <thead><tr><th>{t("Proveedor", "Supplier")}</th><th>{t("Contacto", "Contact")}</th><th>{t("Perfil bancario", "Bank profile")}</th><th className="n">Supplier PO</th><th /></tr></thead>
+          <thead><tr><th>{t("Proveedor", "Supplier")}</th><th>{t("Calificación", "Rating")}</th><th>{t("Contacto", "Contact")}</th><th>{t("Perfil bancario", "Bank profile")}</th><th className="n">Supplier PO</th><th /></tr></thead>
           <tbody>
-            {suppliers.map((s) => (
+            {shown.map((s) => (
               <tr key={s.id} id={s.id}>
                 <td><Link href={`/suppliers/${s.id}`}><b>{s.name}</b></Link><span className="src">{s.country ?? ""} · {s.currency}</span></td>
+                <td>{(() => { const r = ratings.get(s.id); return r && r.avg != null
+                  ? <Link href={`/suppliers/${s.id}#calificacion`} className={`sig ${r.avg >= GOOD_FROM ? "ok" : r.avg < WEAK_UNDER ? "risk" : "attn"}`}>{scoreText(r.avg, i.es)} {t("de 5", "of 5")} · {r.count}</Link>
+                  : <span className="src">{t("sin calificar", "not rated")}</span>; })()}</td>
                 <td className="small">{s.email ?? "—"}<span className="src">{s.phone ?? ""}</span>{s.website && <span className="src block">{s.website.replace(/^https?:\/\//, "")}</span>}</td>
                 <td>
                   {s.bankVerifiedAt ? (
@@ -87,7 +103,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
                 </td>
               </tr>
             ))}
-            {suppliers.length === 0 && <tr><td colSpan={5} className="empty"><b>{t("Aún no hay proveedores", "No suppliers yet")}</b></td></tr>}
+            {suppliers.length === 0 && <tr><td colSpan={6} className="empty"><b>{t("Aún no hay proveedores", "No suppliers yet")}</b></td></tr>}
           </tbody>
         </table>
       </div>

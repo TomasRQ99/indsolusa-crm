@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { replyLabel, type SupplierEvidence } from "@/lib/supplier-evidence";
+import { GOOD_FROM, WEAK_UNDER, scoreText } from "@/lib/supplier-rating";
 
 type T = (es: string, en: string) => string;
 
@@ -7,6 +8,8 @@ type T = (es: string, en: string) => string;
 export function SupplierEvidenceLine({ ev, t, link = true }: { ev: SupplierEvidence | undefined; t: T; link?: boolean }) {
   if (!ev) return null;
   const bits: { text: string; tone?: "warn" | "ok" }[] = [];
+  // The team's own rating goes first: it is what people ask for when choosing (owner, 2026-12-03).
+  if (ev.rating) bits.push({ text: t(`calificación ${scoreText(ev.rating.avg, true)} de 5 (${ev.rating.count} compra${ev.rating.count === 1 ? "" : "s"})`, `rated ${scoreText(ev.rating.avg, false)} of 5 (${ev.rating.count} purchase${ev.rating.count === 1 ? "" : "s"})`), tone: ev.rating.avg >= GOOD_FROM ? "ok" : ev.rating.avg < WEAK_UNDER ? "warn" : undefined });
   if (ev.partBuys) bits.push({ text: t(`nos vendió esta parte ${ev.partBuys} vez(es)`, `sold us this part ${ev.partBuys} time(s)`), tone: "ok" });
   if (ev.rts.measured) {
     const md = ev.rts.medianDelta;
