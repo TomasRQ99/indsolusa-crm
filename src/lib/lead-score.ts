@@ -6,11 +6,11 @@
 // opinion on it. What is not known scores nothing in that factor and the card says so, so the person can see what
 // to ask the seller. A seller the team has already bought from and rated carries that rating into the score.
 import { db } from "./db";
-import { ratingSummaries, scoreText } from "./supplier-rating";
+import { problemsText, ratingSummaries, scoreText } from "./supplier-rating";
 
 export type ScoreKey = "trust" | "price" | "availability" | "place" | "contact" | "kind" | "history";
 export type ScorePart = { key: ScoreKey; es: string; en: string; points: number; max: number; whyEs: string; whyEn: string };
-export type KnownSupplier = { id: string; name: string; avg: number | null; count: number };
+export type KnownSupplier = { id: string; name: string; avg: number | null; count: number; /** reports that it lied or stopped answering */ serious: number; reportsEs: string | null; reportsEn: string | null };
 export type LeadScore = { total: number; parts: ScorePart[]; known: KnownSupplier | null };
 
 /** How much each factor weighs. They add up to 100; the team's own rating then moves the total up or down. */
@@ -94,7 +94,10 @@ export function scoreLeads(leads: Lead[], deliveryCountry: (huntId: string) => s
 
     // Historia con nosotros: only for a seller that is already one of our suppliers and that the team rated.
     const k = known.get(l.id) ?? null;
-    if (k && k.avg != null) {
+    if (k && k.serious > 0) {
+      // A supplier the team reported for lying or going silent loses the whole swing, whatever its average.
+      add("history", "Historia con nosotros", "History with us", -HISTORY_SWING, HISTORY_SWING, `ya le compramos y el equipo reportó: ${k.reportsEs}`, `we already bought from them and the team reported: ${k.reportsEn}`);
+    } else if (k && k.avg != null) {
       const swing = Math.max(-HISTORY_SWING, Math.min(HISTORY_SWING, (k.avg - 3) * (HISTORY_SWING / 2)));
       add("history", "Historia con nosotros", "History with us", swing, HISTORY_SWING,
         `ya le compramos: el equipo lo calificó ${scoreText(k.avg, true)} de 5 en ${k.count} compra${k.count === 1 ? "" : "s"}`,
@@ -122,7 +125,7 @@ export async function knownSuppliers(leads: { id: string; host: string; seller: 
     const s = rows.find((r) => r.id === l.supplierId) ?? rows.find((r) => !!l.host && (r.website ?? "").toLowerCase().includes(l.host)) ?? rows.find((r) => r.name.toLowerCase() === l.seller.toLowerCase());
     if (!s) continue;
     const r = ratings.get(s.id);
-    out.set(l.id, { id: s.id, name: s.name, avg: r?.avg ?? null, count: r?.count ?? 0 });
+    out.set(l.id, { id: s.id, name: s.name, avg: r?.avg ?? null, count: r?.count ?? 0, serious: r?.serious ?? 0, reportsEs: r && r.problems.length ? problemsText(r, true) : null, reportsEn: r && r.problems.length ? problemsText(r, false) : null });
   }
   return out;
 }

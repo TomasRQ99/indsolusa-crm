@@ -18,7 +18,7 @@ const sigPhone = () => voice.getStore()?.phone ?? co().phone;
 export type MailLang = "EN" | "ES";
 export type ItemRow = { qty: number; code: string; brand?: string | null; description: string; unitPrice?: number | null };
 export type Mail = { subjects: string[]; text: string; html: string };
-export type TemplateKey = "RFQ" | "FOLLOWUP" | "NEGOTIATE" | "DELIVERY" | "OFFER" | "PAYMENT" | "ACK" | "PROGRESS" | "SELLER";
+export type TemplateKey = "RFQ" | "FOLLOWUP" | "NEGOTIATE" | "DELIVERY" | "OFFER" | "PAYMENT" | "ACK" | "PROGRESS" | "SELLER" | "EARLY";
 
 export const TEMPLATES: Record<TemplateKey, { es: string; en: string; to: "SUPPLIER" | "CUSTOMER"; help: { es: string; en: string } }> = {
   RFQ: { es: "Solicitud de cotización", en: "Request for quotation", to: "SUPPLIER", help: { es: "Plantilla de la empresa para pedir precio a proveedores.", en: "Company template to ask suppliers for a price." } },
@@ -29,6 +29,7 @@ export const TEMPLATES: Record<TemplateKey, { es: string; en: string; to: "SUPPL
   OFFER: { es: "Oferta al cliente", en: "Customer offer", to: "CUSTOMER", help: { es: "Enviar la cotización al cliente con un solo paso siguiente: la orden de compra.", en: "Send the quote to the customer with one next step: the purchase order." } },
   ACK: { es: "Recibimos su solicitud", en: "We received your request", to: "CUSTOMER", help: { es: "El primer correo de una Necesidad: confirma al cliente que recibimos su solicitud, con su número, y cuándo volvemos a escribirle.", en: "The first email of a Need: confirms to the customer that we received their request, with its number, and when we will write again." } },
   PROGRESS: { es: "Avance de su solicitud", en: "Progress on your request", to: "CUSTOMER", help: { es: "Seguimiento al cliente con lo que SOLU ya sabe de su Necesidad: qué pidió, qué busca lograr, la pieza localizada, en qué vamos y cuándo le volvemos a escribir.", en: "Follow-up to the customer from what SOLU already knows about their Need: what they asked for, what they want to achieve, the located piece, where we are and when we write again." } },
+  EARLY: { es: "Su pedido llegó antes de lo esperado", en: "Your order arrived ahead of schedule", to: "CUSTOMER", help: { es: "Buena noticia para el cliente: su pedido llegó a nuestra bodega antes de la fecha esperada. No promete una fecha nueva de entrega: escríbela tú si ya la tienes.", en: "Good news for the customer: their order reached our warehouse before the expected date. It does not promise a new delivery date: type it yourself if you already have it." } },
   PAYMENT: { es: "Recordatorio de pago", en: "Payment reminder", to: "CUSTOMER", help: { es: "Recordar con respeto una factura por vencer o vencida.", en: "Respectfully remind about an invoice coming due or overdue." } },
 };
 
@@ -252,6 +253,32 @@ export function ackMail(o: { lang: MailLang; code: string | null; contactName: s
 }
 
 /** Follow-up of a Need: what we understood, the piece, where we are, what we need from them, when we write again. */
+/** Good news (owner, 2026-12-03): the customer's order reached us earlier than expected. No new delivery date is promised. */
+export function earlyMail(o: { lang: MailLang; code: string | null; contactName: string | null; customer: string; need: string; items: ItemRow[]; days: number; promised: Date | null; customerPo: string | null; sender: string; from: string }): Mail {
+  const en = o.lang === "EN";
+  const ref = o.code ?? "";
+  const blocks: Block[] = en ? [
+    { p: o.contactName ? `Good day ${o.contactName},` : "Good day," },
+    { p: `I am writing with good news about your order${ref ? ` ${ref}` : ""}${o.customerPo ? ` (your P.O. ${o.customerPo})` : ""}: ${o.need}.` },
+    { p: `It has arrived at our warehouse ${o.days} day${o.days === 1 ? "" : "s"} ahead of schedule, complete and checked.`, strong: true },
+    ...(o.items.length ? [{ items: o.items } as Block] : []),
+    { p: o.promised ? `Our commitment to you is ${longDay(o.promised, "EN")}. We are now preparing the delivery and will confirm the exact date shortly; if receiving it earlier helps you, just reply to this email and we will coordinate it.` : "We are now preparing the delivery and will confirm the exact date shortly; if receiving it earlier helps you, just reply to this email and we will coordinate it." },
+    ...signature("EN", o.sender, o.from),
+  ] : [
+    { p: o.contactName ? `Buen día ${o.contactName}:` : "Buen día:" },
+    { p: `Le escribo con una buena noticia sobre su pedido${ref ? ` ${ref}` : ""}${o.customerPo ? ` (su orden de compra ${o.customerPo})` : ""}: ${o.need}.` },
+    { p: `Ya llegó a nuestra bodega, ${o.days} día${o.days === 1 ? "" : "s"} antes de lo previsto, completo y revisado.`, strong: true },
+    ...(o.items.length ? [{ items: o.items } as Block] : []),
+    { p: o.promised ? `Nuestro compromiso con usted es el ${longDay(o.promised, "ES")}. Ya estamos preparando la entrega y le confirmaremos la fecha exacta en breve; si le sirve recibirlo antes, responda este correo y lo coordinamos.` : "Ya estamos preparando la entrega y le confirmaremos la fecha exacta en breve; si le sirve recibirlo antes, responda este correo y lo coordinamos." },
+    ...signature("ES", o.sender, o.from),
+  ];
+  const what = o.items.length ? `${first(o.items)}${more(o.items)}` : o.need.slice(0, 70);
+  const subjects = en
+    ? [`Good news: your order${ref ? ` ${ref}` : ""} arrived ahead of schedule – ${what}`, `Your order${ref ? ` ${ref}` : ""} is already with us – ${co().shortName}`, `${o.customer}: ${what} arrived early`]
+    : [`Buena noticia: su pedido${ref ? ` ${ref}` : ""} llegó antes de lo previsto – ${what}`, `Su pedido${ref ? ` ${ref}` : ""} ya está con nosotros – ${co().shortName}`, `${o.customer}: ${what} llegó antes`];
+  return { subjects, ...sigFix(render(blocks, o.lang)) };
+}
+
 export function progressMail(o: { lang: MailLang; code: string | null; contactName: string | null; customer: string; need: string; desiredResult: string | null; items: ItemRow[]; machine: string | null; located: string | null; isLocated: boolean; stage: "LOCATING" | "SOURCING" | "PRICING" | "QUOTED"; ask: { partNumber: boolean; photo: boolean }; followUp: Date | null; sender: string; from: string }): Mail {
   const en = o.lang === "EN";
   const ref = o.code ?? "";

@@ -1137,9 +1137,23 @@
    "steps": [
     "Cuando lleguen los productos, abre la orden de compra y registra la llegada en el bloque «RECEPCIÓN». Debajo aparece el bloque «CALIFICAR AL PROVEEDOR».",
     "Califica de 1 (muy mal) a 5 (excelente) cada punto: «Cumplimiento», «Precio», «Respuestas», «Disponibilidad» y «Verdad». Debajo de cada nombre está la pregunta que responde. Deja «No sé» en lo que no puedas juzgar.",
+    "Si hubo un problema, márcalo en «¿Hubo algún problema? Repórtalo»: «Mintió sobre el producto», «Dejó de responder después de entregar», «Entregó tarde», «Llegó incompleto», «Llegó dañado o mal empacado», «Cambió el precio después de confirmar» o «Documentos faltantes o con errores». Si SOLU midió un atraso, lo dice ahí mismo y deja marcado «Entregó tarde».",
     "Si quieres, escribe en «Comentario» qué hizo bien o mal, y haz clic en [[Guardar calificación]]."
    ],
-   "expect": "La orden queda con «Calificado: … de 5». Es una calificación por compra y es opcional; se puede corregir después con «Guardar cambios de la calificación». El promedio aparece en la página del proveedor (bloque «CALIFICACIÓN DEL EQUIPO», con cada punto y cada compra), en la lista de Proveedores (columna «Calificación») y al elegir proveedor en una solicitud de cotización. Un proveedor con promedio de 4 o más queda como «Bien calificado»: en Proveedores, el enlace «Bien calificados» muestra solo esos, y al pedir cotización SOLU lo propone como «alternativa bien calificada» aunque nunca nos haya vendido ese repuesto. La califica quien maneja la compra, el responsable de la Necesidad o Dirección."
+   "expect": "La orden queda con «Calificado: … de 5». Es una calificación por compra y es opcional; se puede corregir después con «Guardar cambios de la calificación». El promedio aparece en la página del proveedor (bloque «CALIFICACIÓN DEL EQUIPO», con cada punto y cada compra), en la lista de Proveedores (columna «Calificación») y al elegir proveedor en una solicitud de cotización. Un proveedor con promedio de 4 o más queda como «Bien calificado»: en Proveedores, el enlace «Bien calificados» muestra solo esos, y al pedir cotización SOLU lo propone como «alternativa bien calificada» aunque nunca nos haya vendido ese repuesto. La califica quien maneja la compra, el responsable de la Necesidad o Dirección. Un reporte se puede guardar solo, sin calificar ningún punto, y se puede agregar después: si el proveedor deja de responder semanas más tarde, vuelve a la orden y márcalo. Los reportes salen en la página del proveedor («REPORTES DEL EQUIPO»), en la lista de Proveedores y al elegir proveedor. Con un reporte de que mintió o dejó de responder, el proveedor deja de ser «Bien calificado» y SOLU ya no lo propone como alternativa, aunque su promedio sea alto."
+  },
+  {
+   "id": "llegada-anticipada",
+   "m": "operaciones",
+   "t": "Llegó antes de lo esperado: avisar al cliente",
+   "path": "OPERACIONES → Comprar → Compras → una orden",
+   "why": "Cuando una compra llega antes de la fecha esperada, es una buena noticia que el cliente debe oír de nosotros. SOLU la muestra para que nadie la deje pasar.",
+   "steps": [
+    "Registra la llegada completa de la compra en el bloque «RECEPCIÓN» de la orden. Si llegó antes de la fecha esperada, arriba de la orden aparece el recuadro verde «LLEGÓ … DÍAS ANTES DE LO ESPERADO». El mismo recuadro sale arriba de la Necesidad y en la campana de Alertas.",
+    "Haz clic en [[Avisar al cliente por correo]]: el correo ya viene escrito, en el idioma del cliente. Revísalo, agrega la fecha de entrega si ya la tienes, y envíalo.",
+    "Si ya le avisaste por teléfono o WhatsApp, haz clic en [[Ya le avisé]]. Si en este caso no hace falta, haz clic en [[No hace falta avisar]]."
+   ],
+   "expect": "El recuadro desaparece cuando se envía el correo desde SOLU o se hace clic en uno de los dos botones, y queda una nota en la Necesidad. En la orden queda una línea que dice cuántos días antes llegó y quién le avisó al cliente. SOLU compara el día de la recepción completa con la fecha esperada de la orden; si no la tiene, con la fecha que dio el transportista; y si tampoco, con la fecha para la que se necesitaba. El correo no promete una fecha nueva de entrega: esa la confirmas tú. El aviso lo ven el responsable de la Necesidad, quien maneja las compras y Dirección."
   },
   {
    "id": "ops-compras-internas",

@@ -15,7 +15,7 @@ import { TEMPLATES, textToHtml, type MailLang, type TemplateKey } from "@/lib/em
 import { quotePdf } from "@/lib/quote-pdf";
 import { companyKey } from "@/lib/company";
 
-const PHASE: Record<TemplateKey, string> = { RFQ: "source", FOLLOWUP: "source", NEGOTIATE: "source", DELIVERY: "execute", OFFER: "quote", PAYMENT: "finance", ACK: "need", PROGRESS: "source", SELLER: "source" };
+const PHASE: Record<TemplateKey, string> = { RFQ: "source", FOLLOWUP: "source", NEGOTIATE: "source", DELIVERY: "execute", OFFER: "quote", PAYMENT: "finance", ACK: "need", PROGRESS: "source", EARLY: "execute", SELLER: "source" };
 const emailOk = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 
 /** Sends a template email from the company mailbox (sales@). The template is rebuilt here from the record;

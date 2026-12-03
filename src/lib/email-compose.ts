@@ -5,13 +5,13 @@ import { db } from "./db";
 import { addWorkingDays } from "./holidays";
 import { addDays, today } from "./domain";
 import { companyKey, spanishCountry, type CompanyKey } from "./company";
-import { canEdit, canEditMoney } from "./permissions";
+import { canEdit, canEditMoney, canEditOps } from "./permissions";
 import { quoteNo } from "./quote";
 import type { SessionUser } from "./auth";
 import type { RfqItem } from "./rfq";
 import { journeyUrgency } from "./urgency";
 import { quotePdfName } from "./quote-pdf";
-import { asCompany, rfqMail, progressMail, ackMail, deliveryMail, followUpMail, negotiateMail, offerMail, paymentMail, type Mail, type MailLang, type TemplateKey } from "./email-templates";
+import { asCompany, rfqMail, progressMail, earlyMail, ackMail, deliveryMail, followUpMail, negotiateMail, offerMail, paymentMail, type Mail, type MailLang, type TemplateKey } from "./email-templates";
 import { linesTotal } from "./money";
 import { itemsIn, rfqItemsIn } from "./piece-translate";
 
@@ -116,6 +116,22 @@ async function composeInner(ctx: ComposeCtx, user: SessionUser, from: string): P
       to: c?.email ?? null, toName: c ? `${c.firstName} ${c.lastName}`.trim() : d.account.name, about: `${d.code ?? ""} · ${d.account.name}`.replace(/^ · /, ""),
       dealId: d.id, accountId: d.accountId, back: `/deals/${d.id}?tab=need`, ref: { kind: "NEED", id: d.id, code: d.code, party: "CUSTOMER", supplierId: null },
       warn: null, canSend: canEdit(user, d.ownerId), files: d.files,
+    };
+  }
+
+  // Good news to the customer: a purchase for their Need arrived earlier than expected (id = the supplier PO).
+  if (ctx.tpl === "EARLY") {
+    const p = await db.supplierPO.findUnique({ where: { id: ctx.id }, select: { id: true, code: true, earlyDays: true, lines: { orderBy: { position: "asc" }, select: { qty: true, code: true, description: true } }, deal: { select: { id: true, code: true, title: true, ownerId: true, accountId: true, promisedDate: true, internal: true, contact: { select: { firstName: true, lastName: true, email: true } }, account: { select: { name: true, contacts: { where: { email: { not: null } }, select: { firstName: true, lastName: true, email: true }, take: 1 } } }, customerPos: { orderBy: { createdAt: "desc" }, take: 1, select: { number: true } } } } } });
+    if (!p || !p.earlyDays || p.earlyDays < 1 || p.deal.internal) return null;
+    const d = p.deal;
+    const lang = pickLang(ctx.lang, user.lang === "EN" ? "EN" : "ES");
+    const c = d.contact?.email ? d.contact : d.contact ?? d.account.contacts[0] ?? null;
+    const items = await said(lang, p.lines.map((l) => ({ qty: l.qty, code: l.code ?? "", description: cut(l.description, 600) })));
+    return {
+      mail: earlyMail({ lang, code: d.code, contactName: c ? c.firstName : null, customer: d.account.name, need: d.title, items, days: p.earlyDays, promised: d.promisedDate && d.promisedDate > today() ? d.promisedDate : null, customerPo: d.customerPos[0]?.number ?? null, sender, from }), lang,
+      to: c?.email ?? null, toName: c ? `${c.firstName} ${c.lastName}`.trim() : d.account.name, about: `${d.code ?? ""} · ${d.account.name}`.replace(/^ · /, ""),
+      dealId: d.id, accountId: d.accountId, back: `/compras/${p.id}#anticipada`, ref: { kind: "SPO", id: p.id, code: p.code, party: "CUSTOMER", supplierId: null },
+      warn: null, canSend: canEditOps(user, d.ownerId),
     };
   }
 

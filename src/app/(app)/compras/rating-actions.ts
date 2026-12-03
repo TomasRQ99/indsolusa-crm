@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { assertCanEditOps } from "@/lib/permissions";
 import { refreshApp } from "@/lib/revalidate";
-import { RATING_POINTS, cleanScore } from "@/lib/supplier-rating";
+import { RATING_POINTS, cleanProblems, cleanScore } from "@/lib/supplier-rating";
 
 /** Saves (or changes) the team's rating of the supplier of a purchase whose products arrived. One per purchase. */
 export async function rateSupplier(spoId: string, fd: FormData) {
@@ -16,12 +16,29 @@ export async function rateSupplier(spoId: string, fd: FormData) {
   // The rating is about what arrived: it opens with the first reception.
   if (!spo.receivedAt && !spo._count.receipts) back("err=cal-sin-recibir");
   const scores = Object.fromEntries(RATING_POINTS.map((p) => [p.key, cleanScore(fd.get(p.key))])) as Record<(typeof RATING_POINTS)[number]["key"], number | null>;
-  if (!Object.values(scores).some((x) => x != null)) back("err=cal-vacia");
+  // What went wrong, if anything: a report alone can be saved, without any score.
+  const problems = cleanProblems(fd.getAll("problem"));
+  if (!Object.values(scores).some((x) => x != null) && !problems.length) back("err=cal-vacia");
   const note = String(fd.get("note") ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 600) || null;
   await db.supplierRating.upsert({
     where: { supplierPoId: spo.id },
-    create: { supplierPoId: spo.id, supplierId: spo.supplierId, ...scores, note, ratedById: user.id, ratedByName: user.name },
-    update: { ...scores, note, ratedById: user.id, ratedByName: user.name },
+    create: { supplierPoId: spo.id, supplierId: spo.supplierId, ...scores, problems, note, ratedById: user.id, ratedByName: user.name },
+    update: { ...scores, problems, note, ratedById: user.id, ratedByName: user.name },
   });
   back("ok=calificado");
+}
+
+/** Closes the "arrived earlier than expected" notice of a purchase: the customer was told, or it is not needed. */
+export async function ackEarlyArrival(spoId: string, fd: FormData) {
+  const user = await requireUser();
+  const spo = await db.supplierPO.findUniqueOrThrow({ where: { id: spoId }, select: { id: true, code: true, dealId: true, earlyDays: true, earlyAckAt: true, deal: { select: { ownerId: true, accountId: true } } } });
+  assertCanEditOps(user, spo.deal.ownerId);
+  const how = fd.get("how") === "SKIP" ? "SKIP" : "TOLD";
+  const from = String(fd.get("from") ?? "");
+  if (spo.earlyDays && !spo.earlyAckAt) {
+    await db.supplierPO.update({ where: { id: spoId }, data: { earlyAckAt: new Date(), earlyAckByName: user.name, earlyAckHow: how } });
+    await db.activity.create({ data: { type: "NOTE", subject: (how === "TOLD" ? `Se le avisó al cliente que ${spo.code} llegó ${spo.earlyDays} día(s) antes de lo esperado` : `${spo.code} llegó ${spo.earlyDays} día(s) antes de lo esperado: no hizo falta avisar al cliente`).slice(0, 200), userId: user.id, accountId: spo.deal.accountId, dealId: spo.dealId, phase: "execute", source: "Llegada anticipada" } });
+  }
+  refreshApp();
+  redirect(from === "deal" ? `/deals/${spo.dealId}?ok=anticipada` : `/compras/${spoId}?ok=anticipada#anticipada`);
 }

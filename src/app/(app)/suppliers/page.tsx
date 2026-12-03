@@ -64,7 +64,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         {onlyGood
           ? <><b>{t(`Bien calificados (${goodCount})`, `Well rated (${goodCount})`)}</b> · <Link href="/suppliers">{t("Ver todos", "See all")}</Link></>
           : <><b>{t(`Todos (${suppliers.length})`, `All (${suppliers.length})`)}</b> · <Link href="/suppliers?f=buenos#filtro-calificacion">{t(`Bien calificados (${goodCount})`, `Well rated (${goodCount})`)}</Link></>}
-        <span className="src"> · {t(`calificación del equipo de ${GOOD_FROM} en adelante, sobre 5`, `team rating of ${GOOD_FROM} or more, out of 5`)}</span>
+        <span className="src"> · {t(`calificación del equipo de ${GOOD_FROM} en adelante, sobre 5`, `team rating of ${GOOD_FROM} or more, out of 5`)}{t(", y sin reportes de que mintió o dejó de responder", ", and no reports that it lied or stopped answering")}</span>
       </p>
       {onlyGood && !shown.length && <p className="note">{t("Todavía no hay proveedores bien calificados. Se califican en la orden de compra, cuando llegan los productos.", "There are no well-rated suppliers yet. They are rated on the purchase order, once the products arrive.")}</p>}
       <div className="card flush">
@@ -76,7 +76,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
                 <td><Link href={`/suppliers/${s.id}`}><b>{s.name}</b></Link><span className="src">{s.country ?? ""} · {s.currency}</span></td>
                 <td>{(() => { const r = ratings.get(s.id); return r && r.avg != null
                   ? <Link href={`/suppliers/${s.id}#calificacion`} className={`sig ${r.avg >= GOOD_FROM ? "ok" : r.avg < WEAK_UNDER ? "risk" : "attn"}`}>{scoreText(r.avg, i.es)} {t("de 5", "of 5")} · {r.count}</Link>
-                  : <span className="src">{t("sin calificar", "not rated")}</span>; })()}</td>
+                  : <span className="src">{t("sin calificar", "not rated")}</span>; })()}{(() => { const r = ratings.get(s.id); const n = r ? r.problems.reduce((a, x) => a + x.count, 0) : 0; return n ? <Link href={`/suppliers/${s.id}#reportes`} className={`sig ${r!.serious ? "risk" : "attn"} block-chip`}>{t(`${n} reporte${n === 1 ? "" : "s"}`, `${n} report${n === 1 ? "" : "s"}`)}</Link> : null; })()}</td>
                 <td className="small">{s.email ?? "—"}<span className="src">{s.phone ?? ""}</span>{s.website && <span className="src block">{s.website.replace(/^https?:\/\//, "")}</span>}</td>
                 <td>
                   {s.bankVerifiedAt ? (

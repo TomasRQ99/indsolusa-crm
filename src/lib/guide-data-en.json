@@ -2092,8 +2092,19 @@
   "steps": [
    "When the products arrive, open the purchase order and record the arrival in the “GOODS RECEIPT” block. The “RATE THE SUPPLIER” block appears below it.",
    "Rate each point from 1 (very poor) to 5 (excellent): “Delivery”, “Price”, “Replies”, “Availability” and “Truthfulness”. Under each name is the question it answers. Leave “Don't know” on what you cannot judge.",
+   "If there was a problem, tick it under “Was there a problem? Report it”: “Lied about the product”, “Stopped answering after delivery”, “Delivered late”, “Arrived incomplete”, “Arrived damaged or badly packed”, “Changed the price after confirming” or “Missing or wrong documents”. If SOLU measured a delay, it says so right there and leaves “Delivered late” ticked.",
    "If you want, write in “Comment” what they did well or badly, and click [[Guardar calificación]]."
   ],
-  "expect": "The order shows “Rated: … of 5”. It is one rating per purchase and it is optional; it can be corrected later with “Save rating changes”. The average shows on the supplier's page (block “TEAM RATING”, with each point and each purchase), in the Suppliers list (column “Rating”) and when choosing a supplier on a quote request. A supplier with an average of 4 or more is “Well rated”: in Suppliers, the link “Well rated” shows only those, and when asking for a quote SOLU proposes it as a “well-rated alternative” even if it never sold us that part. It is rated by whoever handles the purchase, the owner of the Need, or management."
+  "expect": "The order shows “Rated: … of 5”. It is one rating per purchase and it is optional; it can be corrected later with “Save rating changes”. The average shows on the supplier's page (block “TEAM RATING”, with each point and each purchase), in the Suppliers list (column “Rating”) and when choosing a supplier on a quote request. A supplier with an average of 4 or more is “Well rated”: in Suppliers, the link “Well rated” shows only those, and when asking for a quote SOLU proposes it as a “well-rated alternative” even if it never sold us that part. It is rated by whoever handles the purchase, the owner of the Need, or management. A report can be saved on its own, without rating any point, and it can be added later: if the supplier stops answering weeks afterwards, go back to the order and tick it. Reports show on the supplier's page (“TEAM REPORTS”), in the Suppliers list and when choosing a supplier. With a report that it lied or stopped answering, the supplier is no longer “Well rated” and SOLU no longer proposes it as an alternative, even if its average is high."
+ },
+ "llegada-anticipada": {
+  "t": "Arrived earlier than expected: tell the customer",
+  "why": "When a purchase arrives before the expected date, it is good news the customer should hear from us. SOLU shows it so nobody lets it pass.",
+  "steps": [
+   "Record the full arrival of the purchase in the order's “GOODS RECEIPT” block. If it arrived before the expected date, the green box “ARRIVED … DAYS EARLIER THAN EXPECTED” appears at the top of the order. The same box shows at the top of the Need and in the Alerts bell.",
+   "Click [[Avisar al cliente por correo]]: the email comes already written, in the customer's language. Review it, add the delivery date if you already have it, and send it.",
+   "If you already told them by phone or WhatsApp, click [[Ya le avisé]]. If it is not needed in this case, click [[No hace falta avisar]]."
+  ],
+  "expect": "The box goes away when the email is sent from SOLU or one of the two buttons is clicked, and a note stays on the Need. The order keeps a line saying how many days early it arrived and who told the customer. SOLU compares the day of the full receipt with the order's expected date; if it has none, with the carrier's date; and if none either, with the date it was needed by. The email does not promise a new delivery date: you confirm that yourself. The notice is seen by the owner of the Need, whoever handles purchases, and management."
  }
 }

@@ -10,6 +10,8 @@ export function SupplierEvidenceLine({ ev, t, link = true }: { ev: SupplierEvide
   const bits: { text: string; tone?: "warn" | "ok" }[] = [];
   // The team's own rating goes first: it is what people ask for when choosing (owner, 2026-12-03).
   if (ev.rating) bits.push({ text: t(`calificación ${scoreText(ev.rating.avg, true)} de 5 (${ev.rating.count} compra${ev.rating.count === 1 ? "" : "s"})`, `rated ${scoreText(ev.rating.avg, false)} of 5 (${ev.rating.count} purchase${ev.rating.count === 1 ? "" : "s"})`), tone: ev.rating.avg >= GOOD_FROM ? "ok" : ev.rating.avg < WEAK_UNDER ? "warn" : undefined });
+  // What the team reported after buying from them: never hidden behind a good average.
+  if (ev.reports) bits.push({ text: t(ev.reports.es, ev.reports.en), tone: "warn" });
   if (ev.partBuys) bits.push({ text: t(`nos vendió esta parte ${ev.partBuys} vez(es)`, `sold us this part ${ev.partBuys} time(s)`), tone: "ok" });
   if (ev.rts.measured) {
     const md = ev.rts.medianDelta;

@@ -990,6 +990,16 @@ model SupplierPO {
   shippedAt        DateTime?
   eta              DateTime?
   receivedAt       DateTime?
+  /// "Llegó antes de lo esperado" (owner, 2026-12-03): set when the order is fully received before the date it was
+  /// expected, so the team can tell the customer. earlyAck*: someone told the customer, or decided not to.
+  earlyDays        Int?
+  earlyExpected    DateTime?
+  /// ETA | CARRIER | DEADLINE: which expected date it was compared with
+  earlyBasis       String?
+  earlyAckAt       DateTime?
+  earlyAckByName   String?
+  /// TOLD | SKIP
+  earlyAckHow      String?
   // Carrier's own ETA (a separate truth from SOLU's expected date and the customer promise).
   carrierName      String?
   tracking         String?
@@ -6303,6 +6313,8 @@ model SupplierRating {
   availability Int?
   /// Verdad: what they said matched what arrived
   truth        Int?
+  /// Reportes (owner, 2026-12-03): LIED | NO_CONTACT | LATE | INCOMPLETE | DAMAGED | PRICE_CHANGED | DOCS
+  problems     String[]   @default([])
   note         String?
   ratedById    String
   ratedByName  String

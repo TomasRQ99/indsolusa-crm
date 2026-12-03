@@ -8,6 +8,7 @@ import { SpoCommitments } from "@/components/SpoCommitments";
 import { SpoFreight } from "@/components/SpoFreight";
 import { SpoReceipt } from "@/components/SpoReceipt";
 import { SpoRating } from "@/components/SpoRating";
+import { EarlyArrivalNote } from "@/components/EarlyArrivalNote";
 import { fullReadiness } from "@/lib/pr-auth";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -72,6 +73,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
     "flete-elegida": t("Opción de transporte elegida.", "Transport option chosen."),
     recibido: t("Recepción registrada. Las unidades ya están en el inventario de esa bodega.", "Receipt recorded. The units are now in that warehouse's stock."),
     lote: t("Lote guardado.", "Lot saved."),
+    anticipada: t("Listo: el aviso de llegada anticipada quedó cerrado y anotado en la Necesidad.", "Done: the early-arrival notice is closed and noted on the Need."),
   };
   const errMsg: Record<string, string> = {
     precondicion: t("No se liberó: hay condiciones sin cumplir.", "Not released: conditions are not met."),
@@ -117,6 +119,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
     <div className="jw qv spo">
       <OpenOnLand />
       {sp.ok && okMsg[sp.ok] && <div className="note okn">{okMsg[sp.ok]}</div>}
+      <EarlyArrivalNote spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
       {sp.err && errMsg[sp.err] && <div className="note risk">{errMsg[sp.err]}</div>}
 
       <header className="jh">

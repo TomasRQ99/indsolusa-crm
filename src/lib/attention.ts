@@ -13,13 +13,14 @@ import { APPROVER_ROLES } from "./esagara-gate";
 import { adminAttention } from "./admin-attention";
 import { teamAttention } from "./team-attention";
 import { projectAttention } from "./projects";
+import { earlyArrivalsOpen } from "./early-arrival";
 
 // Attention for the shell: a module shows a counter only when it holds objects that
 // need THIS person (amber = needs movement or clarity, red = result at risk).
 // The bell counts only events that need human judgment.
 
 export type Counter = { n: number; tone: "attn" | "risk" };
-export type Alert = { key: string; text: string; href: string; tone: "attn" | "risk" };
+export type Alert = { key: string; text: string; href: string; tone: "attn" | "risk" | "ok" };
 
 export async function shellAttention(user: SessionUser, i: I18n) {
   const { t } = i;
@@ -85,7 +86,10 @@ export async function shellAttention(user: SessionUser, i: I18n) {
   set("proyectos", proj.length, "attn");
   set("comercial", excToDecide.length + excBack.length + rejected.length + lateBlockers.length, rejected.length ? "risk" : "attn");
 
+  // Good news that asks for one action: a purchase arrived earlier than expected and the customer has not been told.
+  const early = await earlyArrivalsOpen({ ownerIds: manager || user.role === "NEGOCIADOR_OPERATIVO" ? null : [user.id] });
   const alerts: Alert[] = [
+    ...early.map((e) => ({ key: `ea${e.id}`, tone: "ok" as const, href: `/compras/${e.id}#anticipada`, text: t(`Llegó ${e.earlyDays} día(s) antes de lo esperado: ${e.code} · avísale a ${e.deal.account.name}`, `Arrived ${e.earlyDays} day(s) early: ${e.code} · tell ${e.deal.account.name}`) })),
     ...broken.map((r) => ({ key: `b${r.id}`, tone: "risk" as const, href: `/administracion/cobrar?f=${r.id}`, text: t(`Compromiso incumplido: ${r.account.name} · ${i.money(r.cash.balance)}`, `Commitment missed: ${r.account.name} · ${i.money(r.cash.balance)}`) })),
     ...toVerify.map((p) => ({ key: `v${p.id}`, tone: "risk" as const, href: `/administracion/pagos-proveedores/${p.id}`, text: t(`Verificar datos bancarios de ${p.supplierPo.supplier.name}`, `Verify ${p.supplierPo.supplier.name}'s bank data`) })),
     ...shipNeeds.map(({ s, k }) => ({ key: `s${s.id}`, tone: (k === "HOLD" ? "attn" : "risk") as "attn" | "risk", href: `/logistica/${s.id}`, text: k === "RISK" ? t(`Resultado en riesgo: envío ${s.code} · ${s.deal.account.name}`, `Result at Risk: shipment ${s.code} · ${s.deal.account.name}`) : k === "DISPUTED" ? t(`Recibo en disputa: ${s.code} · ${s.deal.account.name}`, `Receipt disputed: ${s.code} · ${s.deal.account.name}`) : t(`Retenido en aduana: ${s.code} · ${s.deal.account.name}`, `Held at customs: ${s.code} · ${s.deal.account.name}`) })),
