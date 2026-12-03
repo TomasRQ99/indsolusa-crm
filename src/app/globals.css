@@ -3350,6 +3350,32 @@ a.co-opt:hover { border-color: var(--brand); }
 .duty .note ul, .duty-res > .src ul { margin: 4px 0 0; padding-left: 18px; }
 .duty .note.attn { flex-direction: column; gap: 2px; }
 input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
+/* Cost settlement: "Calculadora DHL" (freight, surcharges and customs agency from the contract rate cards). */
+.dhl .duty-q label small, .dhl-tick small, .dhl-lines small { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
+.dhl-tick { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.dhl-tick input { margin-top: 3px; flex: none; width: auto; }
+.dhl-tick span { display: flex; flex-direction: column; }
+.dhl-boxes, .dhl-customs, .dhl-apply { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dhl-customs, .dhl-apply { border-top: 1px solid var(--line); padding-top: 10px; }
+.dhl-boxes > b, .dhl-apply > b { font-size: 13px; }
+.dhl-t { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--surface); border-radius: 8px; display: block; overflow-x: auto; }
+.dhl-t th { text-align: left; font-size: 11px; font-weight: 600; color: var(--ink-2); padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dhl-t td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dhl-t td input { width: 78px; min-width: 0; text-align: right; }
+.dhl-t .r { text-align: right; white-space: nowrap; }
+.dhl-t td small { display: block; font-size: 11px; color: var(--attn); white-space: normal; }
+.dhl input.dhl-miss { border-color: var(--risk); background: var(--risk-soft); }
+.dhl input.dhl-n { width: 130px; margin-top: 4px; }
+.dhl-more { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
+.dhl-more > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.dhl-more[open] { display: flex; flex-direction: column; gap: 10px; }
+.dhl-more .duty-apps { background: none; }
+.dhl-lines tr.dhl-piece td { color: var(--ink-2); }
+.dhl-lines tr.dhl-tot td { font-weight: 700; border-top: 2px solid var(--line); }
+.dhl-lines tr.dhl-tot.big td { font-size: 15px; background: var(--brand-soft); padding: 8px 6px; }
+.dhl-lines tr.dhl-tot.big td + td { padding-left: 10px; }
+.dhl-stale .dhl-lines, .dhl-stale .dhl-apply { opacity: 0.55; }
+.dhl .note ul { margin: 0; padding-left: 18px; }
 /* Cost settlement: "Llenar con IA" (the supplier's proforma read by the AI, proposed, then accepted by the person). */
 .aif { display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 90px; }
 .aif-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px 12px; }

@@ -460,6 +460,7 @@ model Deal {
   sourcingSearches      SourcingSearch[]
   webHunts              WebHunt[]
   dutyChecks            DutyCheck[]
+  dhlCalcs              DhlCalc[]
   webLeads              WebLead[]
   supplyOptions         SupplyOption[]
   supplyBases           SupplyBasis[]
@@ -6287,6 +6288,35 @@ model DutyCheck {
   userName     String
   createdAt    DateTime  @default(now())
   finishedAt   DateTime?
+
+  @@index([dealId, createdAt])
+}
+
+/// "Calculadora DHL" on the cost sheet (owner, 2026-12-03): one row per calculation of DHL freight, surcharges and
+/// customs agency charges made for a Need, from the contract rate cards (prisma/data/dhl-tarifas.json). The inputs
+/// and the full breakdown are kept as they were that day, so the figure on the sheet can be reopened and audited.
+model DhlCalc {
+  id           String    @id @default(cuid())
+  dealId       String
+  deal         Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// the quote whose sheet asked, when it was not the Need's
+  quoteId      String?
+  /// what was entered: lib/dhl-calc.ts DhlInput
+  input        Json
+  /// the breakdown: lib/dhl-calc.ts DhlResult (ok: true)
+  result       Json
+  /// validity of the rate cards used, e.g. "2026-01-01/2026-12-31"
+  tariff       String
+  transportUsd Decimal   @db.Decimal(14, 2)
+  /// customs agency subtotal before IVA, in USD (null: not asked, or no TRM)
+  customsUsd   Decimal?  @db.Decimal(14, 2)
+  /// where «Aplicar al liquidador» wrote the amounts: {transport: field|null, customs: field|null}
+  applied      Json?
+  appliedAt    DateTime?
+  appliedBy    String?
+  userId       String?
+  userName     String
+  createdAt    DateTime  @default(now())
 
   @@index([dealId, createdAt])
 }

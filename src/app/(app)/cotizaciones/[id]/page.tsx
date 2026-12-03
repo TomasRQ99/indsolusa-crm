@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { expectedPaymentDays } from "@/lib/pay-behavior";
 import { financingOf, getFinanceRate } from "@/lib/financing";
-import { canEdit } from "@/lib/permissions";
+import { canEdit, canFinance } from "@/lib/permissions";
 import { makeI18n } from "@/lib/i18n";
 import { addDays, dayInput, daysBetween } from "@/lib/domain";
 import { buildQuote, costOf, quoteInclude, quoteNo, saleOf } from "@/lib/quote";
@@ -32,6 +32,8 @@ import { ProductRows } from "@/components/ProductRows";
 import { DutyCheck } from "@/components/DutyCheck";
 import { SheetAiFill } from "@/components/SheetAiFill";
 import { dutyBlock } from "@/lib/duty-check";
+import { DhlCalc } from "@/components/DhlCalc";
+import { dhlBlock } from "@/lib/dhl-store";
 import { Info } from "@/components/Info";
 import { OpenOnLand } from "@/components/OpenOnLand";
 import { COST_LINES, costDetail, esagaraPctOf, priceIncludes, productsCost, seedUnitCosts } from "@/lib/cost-lines";
@@ -69,6 +71,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const draft = q.status === "DRAFT";
   // "Calcular impuestos con IA" on the cost sheet of a draft: this quote's saved values and the Need's last check.
   const duty = editable && draft ? await dutyBlock(q.dealId, q.id) : null;
+  const dhl = editable && draft ? await dhlBlock(q.dealId, q.id) : null;
   const docView = await quoteDocView(q, q.deal.sellerKey);
   const poCop = docView.money.currency === "COP";
   const siblings = d.quotes.filter((x) => x.number === q.number);
@@ -375,6 +378,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <input className="liq-src" name="supplierSrc" maxLength={200} defaultValue={q.supplierSrc ?? ""} aria-label={`${srcLabel}: ${t("producto", "product")}`} placeholder={t("Proforma, correo del proveedor…", "Proforma, supplier email…")} />
           <div className="liq-wide"><CostFxFields lang={user.lang} currency={q.costCurrency} rate={q.fxRate ? Number(q.fxRate) : null} source={q.fxSource} /></div>
 
+          {dhl && <div className="liq-wide"><DhlCalc lang={user.lang} dealId={q.dealId} quoteId={q.id} block={dhl} saveLabel={t("Guardar costos", "Save costs")} canSettings={canFinance(user)} /></div>}
           <label htmlFor="lq-freightCost" className="liq-name">{t("Envío", "Shipping")}<small>{t("transporte hasta el cliente, en USD", "transport to the customer, in USD")}</small></label>
           <input id="lq-freightCost" className="liq-val" name="freightCost" type="number" step="0.01" min="0" defaultValue={Number(q.freightCost)} />
           <input className="liq-src" name="freightSrc" maxLength={200} defaultValue={q.freightSrc ?? ""} aria-label={`${srcLabel}: ${t("envío", "shipping")}`} placeholder={t("Cotización de DHL, transportador…", "DHL quote, carrier…")} />

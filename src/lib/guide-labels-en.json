@@ -427,5 +427,9 @@
  "ya se compro": "It was bought",
  "ya se pago pasar a la siguiente fecha": "Paid: move to the next date",
  "abrir": "open",
- "revisar el buzon ahora": "Check the mailbox now"
+ "revisar el buzon ahora": "Check the mailbox now",
+ "abrir la calculadora dhl": "Open the DHL calculator",
+ "agregar caja": "+ Add box",
+ "calcular dhl": "Calculate DHL",
+ "aplicar al liquidador": "Apply to the sheet"
 }

@@ -1,0 +1,473 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { DHL_NAMES, dhlProduct, pieceChargeKg, pieceFlags, roundChargeable, type DhlAuto, type DhlError, type DhlInput, type DhlLine, type DhlNote, type DhlProduct, type DhlShipType } from "@/lib/dhl-calc";
+import type { DhlBlock, DhlSaved } from "@/lib/dhl-store";
+import { applyDhl, calcDhlForSheet, saveDhlSettingsAction } from "@/app/(app)/deals/dhl-actions";
+
+// "Calculadora DHL" above the «Envío» row of the cost sheet (owner, 2026-12-03). It lives INSIDE the sheet's form,
+// so nothing here has a `name` (it is not part of what the sheet saves) and every button is type="button". The
+// rates stay on the server: «Calcular DHL» asks it for the breakdown. «Aplicar al liquidador» is the only thing
+// that writes in the sheet's boxes; the person then saves the sheet as always.
+
+type Row = { qty: string; kg: string; l: string; w: string; h: string };
+const num = (s: string) => { const x = Number(String(s).replace(",", ".")); return Number.isFinite(x) && x > 0 ? x : 0; };
+const str = (v: number | null | undefined) => (v == null || v === 0 ? "" : String(v));
+const EMPTY: Row = { qty: "1", kg: "", l: "", w: "", h: "" };
+
+export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }: {
+  lang: "ES" | "EN"; dealId: string; quoteId?: string | null; block: DhlBlock;
+  /** The name of the sheet's save button, to say what is left to do after applying. */
+  saveLabel: string; canSettings: boolean;
+}) {
+  const en = lang === "EN";
+  const t = (es: string, e: string) => (en ? e : es);
+  const box = useRef<HTMLDivElement>(null);
+  const was = block.last?.input ?? null;
+  const [open, setOpen] = useState(false);
+  const [origin, setOrigin] = useState(block.defaults.origin);
+  const [dest, setDest] = useState(block.defaults.dest);
+  const [miami, setMiami] = useState(was?.miami ?? false);
+  const [account, setAccount] = useState(was?.account ?? "");
+  const [shipType, setShipType] = useState<DhlShipType>(was?.shipType ?? "PARCEL");
+  const [premium, setPremium] = useState(was?.premium ?? "");
+  const [rows, setRows] = useState<Row[]>(was?.pieces.length ? was.pieces.map((p) => ({ qty: String(p.qty), kg: str(p.kg), l: str(p.l), w: str(p.w), h: str(p.h) })) : [EMPTY]);
+  const [autoOff, setAutoOff] = useState<DhlAuto[]>(was?.autoOff ?? []);
+  const [opts, setOpts] = useState<Record<string, string | null>>(Object.fromEntries((was?.options ?? []).map((o) => [o.id, o.n == null ? "" : String(o.n)])));
+  const [dutiesUsd, setDutiesUsd] = useState(str(was?.dutiesTaxesUsd));
+  const [declared, setDeclared] = useState(str(was?.declaredValueUsd ?? block.defaults.declaredUsd));
+  const [fuel, setFuel] = useState(was?.fuelPct != null ? String(was.fuelPct) : block.settings.fuelPct != null ? String(block.settings.fuelPct) : "");
+  const [demand, setDemand] = useState(str(was?.demandUsdKg ?? block.settings.demandUsdKg));
+  const wc = was?.customs;
+  const [cOn, setCOn] = useState(wc?.on ?? false);
+  const [dhl24, setDhl24] = useState(wc?.dhl24 ?? false);
+  const [bodAnyway, setBodAnyway] = useState(wc?.bodegajeWithDhl24 ?? false);
+  const [online, setOnline] = useState(wc?.onlineProcess ?? false);
+  const [parciales, setParciales] = useState(wc?.parciales ?? false);
+  const [cLines, setCLines] = useState(str(wc?.lines));
+  const [dutiesCop, setDutiesCop] = useState(str(wc?.dutiesTaxesCop));
+  const [days, setDays] = useState(str(wc?.days));
+  const [trm, setTrm] = useState(str(wc?.trm ?? block.trmToday?.rate ?? block.settings.trm));
+  const [expItems, setExpItems] = useState<string[]>(wc?.exportItems ?? []);
+  const [calc, setCalc] = useState<DhlSaved | null>(block.last);
+  const [stale, setStale] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<DhlError[]>([]);
+  const [msg, setMsg] = useState<{ good: boolean; text: string } | null>(null);
+  const [toT, setToT] = useState("freightCost");
+  const [toC, setToC] = useState("customsCost");
+  // settings
+  const [cfg, setCfg] = useState(block.settings);
+  const [sAccount, setSAccount] = useState(block.settings.importAccount);
+  const [sTier, setSTier] = useState(String(block.settings.tier));
+  const [sIva, setSIva] = useState(String(block.settings.ivaPct));
+  const [flags, setFlags] = useState<Record<string, boolean>>(Object.fromEntries(block.fuelFlags.map((f) => [f.name, f.on])));
+  const [sMsg, setSMsg] = useState<string | null>(null);
+
+  const nf = (x: number) => new Intl.NumberFormat(en ? "en-US" : "es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
+  const cop = (x: number) => new Intl.NumberFormat(en ? "en-US" : "es-CO", { maximumFractionDigits: 2 }).format(x);
+  const kgf = (x: number) => new Intl.NumberFormat(en ? "en-US" : "es-CO", { maximumFractionDigits: 2 }).format(x);
+  const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(en ? "en-US" : "es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "");
+  const countries = [...block.countries].sort((a, b) => (a.code === "CO" ? -1 : b.code === "CO" ? 1 : a.code === "US" ? -1 : b.code === "US" ? 1 : (en ? a.en.localeCompare(b.en) : a.es.localeCompare(b.es))));
+  const cn = (c: string) => { const x = block.countries.find((y) => y.code === c); return x ? (en ? x.en : x.es) : c; };
+  const touch = () => { setStale(true); setMsg(null); };
+
+  // What follows from the two countries: the product, the accounts that have it, the Miami question.
+  const product: DhlProduct | null = dhlProduct(origin, dest);
+  const accounts = product ? block.accounts.filter((a) => !!a.products[product]) : [];
+  const acct = accounts.find((a) => a.account === account) ?? accounts.find((a) => a.account === cfg.importAccount) ?? accounts[0] ?? null;
+  const table = acct && product ? acct.products[product] ?? null : null;
+  const zoneCountry = product === "EXPORT" ? dest : product === "IMPORT" ? origin : "";
+  const askMiami = block.split.includes(zoneCountry);
+  const productName = (p: DhlProduct) => p === "IMPORT" ? t("Importación a Colombia", "Import into Colombia") : p === "EXPORT" ? t("Exportación desde Colombia", "Export from Colombia") : t("Entre dos países sin pasar por Colombia (tercer país)", "Between two countries, not through Colombia (third country)");
+  const premiumOn = table?.premium.includes(premium) ? premium : "";
+  const ship: DhlShipType = shipType === "ENVELOPE" && table?.envelopeMaxKg == null ? "PARCEL" : shipType;
+
+  // The boxes, live: volumetric weight, the weight DHL charges, and the surcharges each box brings.
+  const pieces = rows.map((r) => ({ qty: Math.max(1, Math.round(num(r.qty)) || 1), kg: num(r.kg), l: num(r.l), w: num(r.w), h: num(r.h) }));
+  const live = pieces.map((p) => { const w = pieceChargeKg(p, block.limits.volumetricDivisorCm3PerKg); return { ...p, ...w, ...pieceFlags(p, w.volKg, block.limits), on: p.kg > 0 }; });
+  const real = live.filter((p) => p.on);
+  const sumKg = real.reduce((a, p) => a + p.chargeKg * p.qty, 0);
+  const chargeKg = real.length ? roundChargeable(sumKg) : 0;
+  const count = (f: (p: (typeof live)[number]) => boolean) => real.reduce((a, p) => a + (f(p) ? p.qty : 0), 0);
+  const autos: { k: DhlAuto; name: string; n: number; usd: number | null; why: string }[] = [
+    { k: "oversize", name: DHL_NAMES.oversize, n: count((p) => p.oversize), usd: acct?.oversizeUsd ?? null, why: t(`un lado de más de ${block.limits.oversizeAnyDimensionOverCm} cm`, `one side over ${block.limits.oversizeAnyDimensionOverCm} cm`) },
+    { k: "overweight", name: DHL_NAMES.overweight, n: count((p) => p.overweight), usd: acct?.overweightUsd ?? null, why: t(`más de ${block.limits.overweightPieceOverKg} kg de peso real o volumétrico`, `over ${block.limits.overweightPieceOverKg} kg actual or volumetric`) },
+    { k: "nonConveyable", name: DHL_NAMES.nonConveyable, n: count((p) => p.nonConveyable), usd: acct?.nonConveyableUsd ?? null, why: t(`peso real entre ${block.limits.nonConveyableWeightKg.from} y ${block.limits.nonConveyableWeightKg.to} kg`, `actual weight between ${block.limits.nonConveyableWeightKg.from} and ${block.limits.nonConveyableWeightKg.to} kg`) },
+  ];
+  const options = acct?.options ?? [];
+  const groups = [...new Set(options.map((o) => o.group))];
+  const ticked = options.filter((o) => opts[o.id] != null);
+  const needDuties = ticked.some((o) => o.needs === "dutiesUsd" && !o.exempt), needDeclared = ticked.some((o) => o.needs === "declaredUsd" && !o.exempt);
+  const needLabel = (k: string) => ({ pieces: t("¿Cuántas piezas?", "How many pieces?"), units: t("¿Cuántos?", "How many?"), lines: t("Líneas de factura", "Invoice lines"), days: t("Días", "Days"), amount: t("Valor USD", "Amount USD") }[k] ?? "");
+  const customsKind = product === "IMPORT" ? "IMPORT" : product === "EXPORT" ? "EXPORT" : null;
+  const outOfDate = block.today < block.validFrom || block.today > block.validTo;
+
+  const setRow = (i: number, k: keyof Row, v: string) => { setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r))); touch(); };
+  const flipOpt = (id: string) => { setOpts((o) => { const next = { ...o }; if (next[id] != null) delete next[id]; else next[id] = ""; return next; }); touch(); };
+
+  const errorText = (e: DhlError) => ({
+    DOMESTIC: t("El origen y el destino son el mismo país: los envíos nacionales no están en las tarifas que nos dio DHL.", "Origin and destination are the same country: domestic shipments are not in the rates DHL gave us."),
+    COUNTRY: e.a ? t(`«${cn(e.a)}» no está en la tabla de zonas de DHL: no se puede calcular.`, `“${cn(e.a)}” is not in DHL's zone table: it cannot be calculated.`) : t("Elige el país de donde sale y el país a donde llega.", "Choose the country it leaves from and the country it arrives in."),
+    NO_ROUTE: t("DHL no tiene una zona para esa combinación de países.", "DHL has no zone for that pair of countries."),
+    ACCOUNT: t("Esa cuenta de DHL no tiene tarifa para este tipo de envío.", "That DHL account has no rate for this kind of shipment."),
+    PIECES: t("Escribe al menos una caja con su peso en kg.", "Type at least one box with its weight in kg."),
+    MAX_SHIPMENT: t(`El envío pasa de ${e.a} kg de peso cobrable: DHL Express no lo recibe. Va por carga.`, `The shipment is over ${e.a} kg chargeable: DHL Express does not take it. It goes as cargo.`),
+    MAX_PIECE: t(`Una caja pesa más de ${e.a} kg: DHL Express no la recibe.`, `A box weighs over ${e.a} kg: DHL Express does not take it.`),
+    MAX_LENGTH: t(`Una caja mide más de ${e.a} cm en un lado: DHL Express no la recibe.`, `A box is over ${e.a} cm on one side: DHL Express does not take it.`),
+    SATURDAY: t(`«${DHL_NAMES.saturday}» solo se puede con un envío de hasta ${e.a?.split("/")[0]} kg y cajas de hasta ${e.a?.split("/")[1]} kg: desmárcala.`, `“${DHL_NAMES.saturday}” needs a shipment of up to ${e.a?.split("/")[0]} kg and boxes of up to ${e.a?.split("/")[1]} kg: untick it.`),
+    ENVELOPE: t(`El sobre admite hasta ${e.a} kg: elige «Documentos» o «Paquete».`, `The envelope takes up to ${e.a} kg: choose “Documents” or “Parcel”.`),
+    NO_RATE: t("No hay tarifa para ese peso y esa zona en la tabla.", "There is no rate for that weight and zone in the table."),
+  }[e.code]);
+  const noteText = (k: DhlNote) => ({
+    NO_FUEL: t("SIN RECARGO POR COMBUSTIBLE: no escribiste el % de combustible del mes. DHL siempre lo cobra: este total está incompleto.", "WITHOUT FUEL SURCHARGE: you did not type this month's fuel %. DHL always charges it: this total is incomplete."),
+    OUT_OF_VALIDITY: t(`Estas tarifas valen del ${block.validFrom} al ${block.validTo} y la fecha de hoy está por fuera: pídele a DHL las tarifas vigentes y confirma el valor.`, `These rates are valid from ${block.validFrom} to ${block.validTo} and today is outside that: ask DHL for the current rates and confirm the amount.`),
+    DOCS_AS_PARCEL: t("Los documentos de más de 2 kg se cobran con la tarifa de paquete.", "Documents over 2 kg are charged at the parcel rate."),
+    NO_TRM: t("Falta la TRM: la agencia de aduana queda solo en pesos y no entra en el total en USD.", "The TRM is missing: the customs agency stays in pesos only and is not in the USD total."),
+    OVERWEIGHT_EXEMPT: t("Esta cuenta no paga «Pieza con sobrepeso».", "This account does not pay “Overweight piece”."),
+  }[k]);
+  const lineName = (l: DhlLine) => l.kind === "FREIGHT" ? `${t("Flete", "Freight")} · ${l.name}` : l.kind === "PREMIUM" ? t(`Entrega premium antes de las ${l.name}`, `Premium delivery before ${l.name}`) : l.kind === "FUEL" ? t("Recargo por combustible", "Fuel surcharge") : l.kind === "DEMAND" ? t("Extracargo por demanda", "Demand surcharge") : l.name;
+
+  async function go() {
+    setMsg(null); setErrors([]);
+    if (!product || !acct) { setErrors([{ code: origin && dest && origin === dest ? "DOMESTIC" : "COUNTRY" }]); return; }
+    const input: Partial<DhlInput> = {
+      origin, dest, miami: askMiami && miami, account: acct.account, shipType: ship, premium: premiumOn,
+      pieces: real.map(({ qty, kg, l, w, h }) => ({ qty, kg, l, w, h })), autoOff,
+      options: ticked.map((o) => ({ id: o.id, n: opts[o.id] ? num(opts[o.id]!) : null })),
+      dutiesTaxesUsd: num(dutiesUsd), declaredValueUsd: num(declared),
+      fuelPct: fuel.trim() === "" ? null : Number(fuel.replace(",", ".")), demandUsdKg: num(demand),
+      customs: { on: cOn && !!customsKind, tier: cfg.tier, ivaPct: cfg.ivaPct, dhl24, bodegajeWithDhl24: bodAnyway, onlineProcess: online, parciales, lines: num(cLines), dutiesTaxesCop: num(dutiesCop), days: num(days), trm: num(trm) || null, exportItems: expItems },
+    };
+    setBusy(true);
+    const r = await calcDhlForSheet(dealId, quoteId ?? null, input).catch(() => null);
+    setBusy(false);
+    if (!r) { setMsg({ good: false, text: t("No se pudo calcular. Intenta otra vez.", "It could not be calculated. Try again.") }); return; }
+    if (!r.ok) { setErrors(r.errors); return; }
+    setCalc(r.calc); setStale(false);
+  }
+
+  const FIELD: Record<string, string> = { freightCost: t("Envío", "Shipping"), customsCost: t("Aduana", "Customs"), miscCost: t("Otros", "Other") };
+  async function apply() {
+    if (!calc) return;
+    setMsg(null);
+    const form = box.current?.closest("form");
+    const hasC = calc.result.customs?.subtotalUsd != null;
+    const to = { transport: toT || null, customs: hasC && toC ? toC : null };
+    if (!form || (!to.transport && !to.customs)) { setMsg({ good: false, text: t("Elige a qué fila pasa al menos uno de los dos valores.", "Choose the row at least one of the two amounts goes to.") }); return; }
+    setBusy(true);
+    const r = await applyDhl(calc.id, to).catch(() => null);
+    setBusy(false);
+    if (!r || !r.ok) { setMsg({ good: false, text: t("No se pudo aplicar. Intenta otra vez.", "It could not be applied. Try again.") }); return; }
+    setCalc(r.calc);
+    const amounts = new Map<string, number>();
+    if (to.transport) amounts.set(to.transport, r.transportUsd);
+    if (to.customs && r.customsUsd != null) amounts.set(to.customs, Math.round(((amounts.get(to.customs) ?? 0) + r.customsUsd) * 100) / 100);
+    const done: string[] = [];
+    for (const [name, value] of amounts) {
+      const el = form.elements.namedItem(name) as HTMLInputElement | null;
+      if (!el) continue;
+      const before = Number(el.value) || 0;
+      el.value = value.toFixed(2);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.classList.add("duty-set");
+      done.push(before > 0 && Math.abs(before - value) > 0.005 ? t(`«${FIELD[name]}» tenía ${nf(before)} y ahora tiene ${nf(value)}`, `“${FIELD[name]}” had ${nf(before)} and now has ${nf(value)}`) : t(`«${FIELD[name]}»: ${nf(value)}`, `“${FIELD[name]}”: ${nf(value)}`));
+    }
+    // On the quote the sheet asks where each amount comes from: answered here when the box is empty.
+    const src = (name: string, text: string) => { const el = form.elements.namedItem(name) as HTMLInputElement | null; if (el && !el.value.trim()) { el.value = text.slice(0, 200); el.dispatchEvent(new Event("input", { bubbles: true })); } };
+    const R = calc.result;
+    const where = `${t("Calculadora DHL", "DHL calculator")} · ${t("cuenta", "account")} ${R.account} · ${R.product} ${t("zona", "zone")} ${R.zone} · ${kgf(R.chargeableKg)} kg · ${t("tarifas", "rates")} ${R.validFrom.slice(0, 4)}`;
+    if (to.transport === "freightCost") src("freightSrc", where);
+    if (to.customs || to.transport === "miscCost") src("otherSrc", `${t("Agencia de aduana DHL y transporte", "DHL customs agency and transport")}: ${where}`);
+    setMsg({ good: true, text: t(`Listo: ${done.join("; ")}. El total de abajo ya lo cuenta y puedes corregir la casilla a mano. Para dejarlo guardado, oprime «${saveLabel}».`, `Done: ${done.join("; ")}. The total below already counts it and you can still correct the box by hand. To keep it, press “${saveLabel}”.`) });
+  }
+
+  async function saveSettings() {
+    setSMsg(null); setBusy(true);
+    const changed = Object.fromEntries(block.fuelFlags.map((f) => [f.name, flags[f.name] ?? f.on]));
+    const r = await saveDhlSettingsAction({ importAccount: sAccount, tier: Number(sTier), ivaPct: Number(sIva.replace(",", ".")), fuelApplies: changed }).catch(() => null);
+    setBusy(false);
+    if (!r || !r.ok) { setSMsg(t("No se pudieron guardar los ajustes.", "The settings could not be saved.")); return; }
+    setCfg(r.settings); setStale(true);
+    setSMsg(t("Ajustes guardados. Valen para todos desde el próximo cálculo.", "Settings saved. They apply to everyone from the next calculation."));
+  }
+
+  const R = calc?.result ?? null;
+  const C = R?.customs ?? null;
+  const head = (
+    <div className="duty-h">
+      <b>{t("Calculadora DHL", "DHL calculator")}</b>
+      <span className="src">{t(`Calcula lo que cobra DHL Express con las tarifas de nuestro contrato (vigentes del ${block.validFrom} al ${block.validTo}): escribes de dónde sale, a dónde llega y las cajas con su peso y medidas, y SOLU da el flete, los recargos y, en Colombia, la agencia de aduana de DHL, línea por línea. Nada se escribe en la hoja hasta que oprimas «Aplicar al liquidador».`, `Works out what DHL Express charges with our contract rates (valid ${block.validFrom} to ${block.validTo}): you type where it leaves from, where it arrives and the boxes with their weight and size, and SOLU gives the freight, the surcharges and, in Colombia, DHL's customs agency, line by line. Nothing is written on the sheet until you press “Apply to the sheet”.`)}</span>
+    </div>
+  );
+
+  if (!open) {
+    return (
+      <div ref={box} className="duty dhl" id="calculadora-dhl">
+        {head}
+        <div className="duty-go">
+          <button type="button" className="btn secondary" onClick={() => setOpen(true)}>{t("Abrir la calculadora DHL", "Open the DHL calculator")}</button>
+          {calc && R && <span className="src">{t(`Último cálculo: transporte USD ${nf(R.transportUsd)} · ${cn(calc.input.origin)} → ${cn(calc.input.dest)} · ${kgf(R.chargeableKg)} kg · cuenta ${R.account} · ${calc.userName}, ${day(calc.at)}${calc.appliedAt ? " · aplicado al liquidador" : " · sin aplicar"}`, `Last calculation: transport USD ${nf(R.transportUsd)} · ${cn(calc.input.origin)} → ${cn(calc.input.dest)} · ${kgf(R.chargeableKg)} kg · account ${R.account} · ${calc.userName}, ${day(calc.at)}${calc.appliedAt ? " · applied to the sheet" : " · not applied"}`)}</span>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={box} className="duty dhl" id="calculadora-dhl" onKeyDown={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault(); }}>
+      {head}
+      {outOfDate && <p className="note risk" role="status" style={{ margin: 0 }}>{noteText("OUT_OF_VALIDITY")}</p>}
+
+      <div className="duty-q">
+        <label>{t("Sale de (país)", "Leaves from (country)")}
+          <select value={origin} onChange={(e) => { setOrigin(e.currentTarget.value); touch(); }} aria-label={t("País de donde sale el envío", "Country the shipment leaves from")}>
+            <option value="">{t("Elegir…", "Choose…")}</option>
+            {countries.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
+          </select>
+        </label>
+        <label>{t("Llega a (país)", "Arrives in (country)")}
+          <select value={dest} onChange={(e) => { setDest(e.currentTarget.value); touch(); }} aria-label={t("País a donde llega el envío", "Country the shipment arrives in")}>
+            <option value="">{t("Elegir…", "Choose…")}</option>
+            {countries.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
+          </select>
+        </label>
+        {accounts.length > 1 && (
+          <label>{t("Cuenta DHL", "DHL account")}
+            <select value={acct?.account ?? ""} onChange={(e) => { setAccount(e.currentTarget.value); touch(); }}>
+              {accounts.map((a) => <option key={a.account} value={a.account}>{a.account}{a.discountPct != null ? ` · ${t("descuento", "discount")} ${a.discountPct} %` : ""}</option>)}
+            </select>
+          </label>
+        )}
+        <label>{t("Tipo de envío", "Kind of shipment")}
+          <select value={ship} onChange={(e) => { setShipType(e.currentTarget.value as DhlShipType); touch(); }}>
+            <option value="PARCEL">{t("Paquete (mercancía)", "Parcel (goods)")}</option>
+            {table?.documentsMaxKg != null && <option value="DOCUMENT">{t(`Documentos (hasta ${table.documentsMaxKg} kg)`, `Documents (up to ${table.documentsMaxKg} kg)`)}</option>}
+            {table?.envelopeMaxKg != null && <option value="ENVELOPE">{t(`Sobre (hasta ${table.envelopeMaxKg} kg)`, `Envelope (up to ${table.envelopeMaxKg} kg)`)}</option>}
+          </select>
+        </label>
+        {!!table?.premium.length && (
+          <label>{t("Entrega premium", "Premium delivery")}
+            <select value={premiumOn} onChange={(e) => { setPremium(e.currentTarget.value); touch(); }}>
+              <option value="">{t("No", "No")}</option>
+              {table.premium.map((p) => <option key={p} value={p}>{t(`Antes de las ${p}`, `Before ${p}`)}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {askMiami && (
+        <label className="dhl-tick"><input type="checkbox" checked={miami} onChange={(e) => { setMiami(e.currentTarget.checked); touch(); }} /><span>{t("Zona de Miami (BCT / MIA / TMB)", "Miami area (BCT / MIA / TMB)")}<small>{t("Márcalo solo si DHL atiende esa dirección de Estados Unidos desde Boca Raton, Miami Gateway o Miami: es zona 2. El resto de Estados Unidos es zona 3.", "Tick it only if DHL serves that US address from Boca Raton, Miami Gateway or Miami: it is zone 2. The rest of the USA is zone 3.")}</small></span></label>
+      )}
+      {product && acct
+        ? <p className="src" style={{ margin: 0 }}><b>{productName(product)}</b> · {table?.name} · {t("cuenta", "account")} {acct.account}{acct.discountPct != null ? t(` · descuento del contrato ${acct.discountPct} %, que ya está dentro de la tarifa (solo para que lo sepas: no se descuenta otra vez)`, ` · contract discount ${acct.discountPct} %, already inside the rate (for your information: it is not taken off again)`) : ""}</p>
+        : origin && dest && origin === dest ? <p className="note attn" style={{ margin: 0 }}>{errorText({ code: "DOMESTIC" })}</p> : null}
+
+      <div className="dhl-boxes">
+        <b>{t("Cajas del envío", "Boxes of the shipment")}</b>
+        <span className="src">{t(`Una fila por cada caja o bulto distinto. DHL cobra en cada caja el mayor entre el peso real y el volumétrico (largo × ancho × alto ÷ ${block.limits.volumetricDivisorCm3PerKg}).`, `One row per different box. DHL charges on each box the greater of the actual and the volumetric weight (length × width × height ÷ ${block.limits.volumetricDivisorCm3PerKg}).`)}</span>
+        <table className="dhl-t">
+          <thead><tr><th>{t("Cajas iguales", "Equal boxes")}</th><th>{t("Peso de una (kg)", "Weight of one (kg)")}</th><th>{t("Largo (cm)", "Length (cm)")}</th><th>{t("Ancho (cm)", "Width (cm)")}</th><th>{t("Alto (cm)", "Height (cm)")}</th><th className="r">{t("Volumétrico", "Volumetric")}</th><th className="r">{t("Cobra DHL", "DHL charges")}</th><th /></tr></thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const p = live[i];
+              const tags = [p.oversize && t("excedida de tamaño", "oversize"), p.overweight && t("sobrepeso", "overweight"), p.nonConveyable && t("no transportable por banda", "non-conveyable")].filter(Boolean).join(" · ");
+              return (
+                <tr key={i}>
+                  <td><input type="number" min="1" step="1" inputMode="numeric" value={r.qty} onChange={(e) => setRow(i, "qty", e.currentTarget.value)} aria-label={t(`Cajas iguales, fila ${i + 1}`, `Equal boxes, row ${i + 1}`)} /></td>
+                  <td><input type="number" min="0" step="0.01" inputMode="decimal" value={r.kg} onChange={(e) => setRow(i, "kg", e.currentTarget.value)} aria-label={t(`Peso en kg, fila ${i + 1}`, `Weight in kg, row ${i + 1}`)} /></td>
+                  <td><input type="number" min="0" step="0.1" inputMode="decimal" value={r.l} onChange={(e) => setRow(i, "l", e.currentTarget.value)} aria-label={t(`Largo en cm, fila ${i + 1}`, `Length in cm, row ${i + 1}`)} /></td>
+                  <td><input type="number" min="0" step="0.1" inputMode="decimal" value={r.w} onChange={(e) => setRow(i, "w", e.currentTarget.value)} aria-label={t(`Ancho en cm, fila ${i + 1}`, `Width in cm, row ${i + 1}`)} /></td>
+                  <td><input type="number" min="0" step="0.1" inputMode="decimal" value={r.h} onChange={(e) => setRow(i, "h", e.currentTarget.value)} aria-label={t(`Alto en cm, fila ${i + 1}`, `Height in cm, row ${i + 1}`)} /></td>
+                  <td className="r mono">{p.on ? `${kgf(p.volKg)} kg` : "—"}</td>
+                  <td className="r mono">{p.on ? `${kgf(p.chargeKg * p.qty)} kg` : "—"}{tags && <small>{tags}</small>}</td>
+                  <td>{rows.length > 1 && <button type="button" className="link small" onClick={() => { setRows((rs) => rs.filter((_, j) => j !== i)); touch(); }}>{t("Quitar", "Remove")}</button>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div className="duty-go">
+          <button type="button" className="btn secondary sm" onClick={() => { setRows((rs) => [...rs, EMPTY]); touch(); }}>{t("+ Agregar caja", "+ Add box")}</button>
+          {real.length > 0 && <span className="src">{t(`Suma ${kgf(sumKg)} kg → peso cobrable `, `Adds up to ${kgf(sumKg)} kg → chargeable weight `)}<b>{kgf(chargeKg)} kg</b>{t(" (hasta 30 kg sube al medio kilo siguiente; de ahí en adelante, al kilo siguiente).", " (up to 30 kg it goes up to the next half kilo; above that, to the next kilo).")}</span>}
+        </div>
+      </div>
+
+      {autos.some((a) => a.n > 0) && (
+        <fieldset className="duty-apps">
+          <legend>{t("Recargos que salen de las cajas (desmarca el que no aplique)", "Surcharges that come from the boxes (untick what does not apply)")}</legend>
+          {autos.filter((a) => a.n > 0).map((a) => (
+            <label key={a.k} className={a.usd == null ? "fixed" : undefined}>
+              <input type="checkbox" disabled={a.usd == null} checked={a.usd != null && !autoOff.includes(a.k)} onChange={() => { setAutoOff((o) => (o.includes(a.k) ? o.filter((x) => x !== a.k) : [...o, a.k])); touch(); }} />
+              <span>{a.name}<small>{a.usd == null ? t(`${a.n} caja(s) con ${a.why}: esta cuenta no lo paga.`, `${a.n} box(es) with ${a.why}: this account does not pay it.`) : t(`${a.n} caja(s) con ${a.why} × USD ${nf(a.usd)} = USD ${nf(a.n * a.usd)}`, `${a.n} box(es) with ${a.why} × USD ${nf(a.usd)} = USD ${nf(a.n * a.usd)}`)}</small></span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      <div className="duty-q">
+        <label>{t("Recargo por combustible del mes (%)", "This month's fuel surcharge (%)")}
+          <input type="number" min="0" max="200" step="0.01" inputMode="decimal" value={fuel} onChange={(e) => { setFuel(e.currentTarget.value); touch(); }} placeholder={t("Míralo en mydhl.express.dhl", "See mydhl.express.dhl")} className={fuel.trim() === "" ? "dhl-miss" : undefined} />
+          <small>{fuel.trim() === "" ? t("Obligatorio: DHL lo publica cada mes y no está en las tarifas.", "Required: DHL publishes it every month and it is not in the rate cards.") : t("Es el último que se escribió: confirma que sea el de este mes.", "It is the last one typed: confirm it is this month's.")}</small>
+        </label>
+        <label>{t("Extracargo por demanda (USD por kg)", "Demand surcharge (USD per kg)")}
+          <input type="number" min="0" step="0.01" inputMode="decimal" value={demand} onChange={(e) => { setDemand(e.currentTarget.value); touch(); }} placeholder="0" />
+          <small>{t("Solo en las temporadas que define DHL. Si no hay, déjalo en 0.", "Only in the seasons DHL defines. If there is none, leave it at 0.")}</small>
+        </label>
+      </div>
+
+      <details className="dhl-more">
+        <summary>{t("Servicios y recargos opcionales", "Optional services and surcharges")}{ticked.length ? ` (${ticked.length})` : ""}</summary>
+        {(needDuties || needDeclared) && (
+          <div className="duty-q">
+            {needDuties && <label>{t("Aranceles e impuestos (USD)", "Duties and taxes (USD)")}<input type="number" min="0" step="0.01" inputMode="decimal" value={dutiesUsd} onChange={(e) => { setDutiesUsd(e.currentTarget.value); touch(); }} /></label>}
+            {needDeclared && <label>{t("Valor declarado del envío (USD)", "Declared value of the shipment (USD)")}<input type="number" min="0" step="0.01" inputMode="decimal" value={declared} onChange={(e) => { setDeclared(e.currentTarget.value); touch(); }} /></label>}
+          </div>
+        )}
+        {groups.map((g) => (
+          <fieldset key={g} className="duty-apps">
+            <legend>{g}</legend>
+            {options.filter((o) => o.group === g).map((o) => {
+              const on = opts[o.id] != null;
+              const ask = on && !o.exempt && ["pieces", "units", "lines", "days", "amount"].includes(o.needs);
+              return (
+                <label key={o.id}>
+                  <input type="checkbox" checked={on} onChange={() => flipOpt(o.id)} />
+                  <span>{o.name}<small>{o.exempt ? t("Esta cuenta no lo paga.", "This account does not pay it.") : o.needs === "amount" ? t("Valor variable: escríbelo.", "Variable amount: type it.") : o.netCharge}</small>
+                    {ask && <input type="number" min="0" step={o.needs === "amount" ? "0.01" : "1"} inputMode="decimal" className="dhl-n" value={opts[o.id] ?? ""} onChange={(e) => { const v = e.currentTarget.value; setOpts((x) => ({ ...x, [o.id]: v })); touch(); }} placeholder={needLabel(o.needs)} aria-label={`${o.name}: ${needLabel(o.needs)}`} />}
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+        ))}
+      </details>
+
+      {customsKind && (
+        <div className="dhl-customs">
+          <label className="dhl-tick"><input type="checkbox" checked={cOn} onChange={(e) => { setCOn(e.currentTarget.checked); touch(); }} /><span>{t("Incluir la agencia de aduana de DHL en Colombia", "Include DHL's customs agency in Colombia")}<small>{customsKind === "IMPORT" ? t("Lo que cobra DHL por nacionalizar, en pesos y sin IVA. Los aranceles y el IVA de la mercancía no se calculan aquí: van en «Impuestos».", "What DHL charges to clear customs, in pesos and before IVA. The duties and IVA on the goods are not worked out here: they go under “Taxes”.") : t("Cargos de agencia para exportar, en USD.", "Agency charges for exporting, in USD.")}</small></span></label>
+          {cOn && customsKind === "IMPORT" && (
+            <>
+              <div className="duty-q">
+                <label>{t("Líneas de la factura", "Invoice lines")}<input type="number" min="0" step="1" inputMode="numeric" value={cLines} onChange={(e) => { setCLines(e.currentTarget.value); touch(); }} /><small>{t("El reconocimiento cobra aparte desde la sexta línea.", "The inspection charges extra from the sixth line.")}</small></label>
+                <label>{t("Aranceles e impuestos (COP)", "Duties and taxes (COP)")}<input type="number" min="0" step="1" inputMode="numeric" value={dutiesCop} onChange={(e) => { setDutiesCop(e.currentTarget.value); touch(); }} /><small>{t("Lo que se le paga a la DIAN, en pesos. Con 0 no se cobra la operación aduanera.", "What is paid to the DIAN, in pesos. With 0 the customs operation is not charged.")}</small></label>
+                <label>{t("Días en bodega", "Days in the warehouse")}<input type="number" min="0" step="1" inputMode="numeric" value={days} onChange={(e) => { setDays(e.currentTarget.value); touch(); }} /><small>{t("Los 3 primeros no se cobran.", "The first 3 are free.")}</small></label>
+                <label>{t("TRM (pesos por dólar)", "TRM (pesos per dollar)")}<input type="number" min="0" step="0.01" inputMode="decimal" value={trm} onChange={(e) => { setTrm(e.currentTarget.value); touch(); }} /><small>{block.trmToday ? t(`TRM oficial de hoy: ${cop(block.trmToday.rate)}. Puedes escribir otra.`, `Today's official TRM: ${cop(block.trmToday.rate)}. You can type another.`) : t("Escribe la tasa para pasar los pesos a dólares.", "Type the rate to turn pesos into dollars.")}</small></label>
+              </div>
+              <fieldset className="duty-apps">
+                <legend>{t("Cómo se nacionaliza", "How it is cleared")}</legend>
+                <label><input type="checkbox" checked={dhl24} onChange={(e) => { setDhl24(e.currentTarget.checked); touch(); }} /><span>{t("DHL24 descargue directo", "DHL24 direct unloading")}<small>{t("Se cobra además del agenciamiento. Con DHL24 no se cobra bodegaje.", "Charged on top of the agency fee. With DHL24 no storage is charged.")}</small></span></label>
+                {dhl24 && <label><input type="checkbox" checked={bodAnyway} onChange={(e) => { setBodAnyway(e.currentTarget.checked); touch(); }} /><span>{t("Cobrar bodegaje de todos modos", "Charge storage anyway")}<small>{t("Solo si el descargue directo no se pudo hacer.", "Only if the direct unloading could not be done.")}</small></span></label>}
+                <label><input type="checkbox" checked={online} onChange={(e) => { setOnline(e.currentTarget.checked); touch(); }} /><span>{t("Proceso en línea", "Online process")}<small>{t("No cuesta, y con él no se cobra el reconocimiento de mercancías.", "It is free, and with it the goods inspection is not charged.")}</small></span></label>
+                <label><input type="checkbox" checked={parciales} onChange={(e) => { setParciales(e.currentTarget.checked); touch(); }} /><span>{t("Agenciamiento para parciales", "Agency fee for partial shipments")}<small>{t("Cuando DHL partió el envío en el camino.", "When DHL split the shipment on the way.")}</small></span></label>
+              </fieldset>
+              <p className="src" style={{ margin: 0 }}>{t(`Descuento de agenciamiento: ${cfg.tier} % · IVA sobre la agencia: ${cfg.ivaPct} %. Son ajustes de la empresa (abajo).`, `Agency discount: ${cfg.tier} % · IVA on the agency: ${cfg.ivaPct} %. They are company settings (below).`)}</p>
+            </>
+          )}
+          {cOn && customsKind === "EXPORT" && (
+            <fieldset className="duty-apps">
+              <legend>{t("Qué se le pide a la agencia", "What is asked of the agency")}</legend>
+              {block.exportItems.map((x) => (
+                <label key={x.key}><input type="checkbox" checked={expItems.includes(x.key)} onChange={() => { setExpItems((a) => (a.includes(x.key) ? a.filter((k) => k !== x.key) : [...a, x.key])); touch(); }} /><span>{x.name}<small>USD {nf(x.usd)}</small></span></label>
+              ))}
+            </fieldset>
+          )}
+        </div>
+      )}
+
+      <div className="duty-go">
+        <button type="button" className="btn" onClick={go} disabled={busy}>{calc ? t("Calcular DHL otra vez", "Calculate DHL again") : t("Calcular DHL", "Calculate DHL")}</button>
+        {busy && <span className="wl-wait" role="status"><span className="wl-spin" aria-hidden /></span>}
+        {stale && calc && <span className="src warn-text">{t("Cambiaste algo: el resultado de abajo es del cálculo anterior. Vuelve a calcular.", "You changed something: the result below is from the previous calculation. Calculate again.")}</span>}
+      </div>
+      {errors.length > 0 && <div className="note risk" role="alert" style={{ margin: 0 }}><ul>{errors.map((e, i) => <li key={i}>{errorText(e)}</li>)}</ul></div>}
+
+      {calc && R && (
+        <div className={`duty-res${stale ? " dhl-stale" : ""}`}>
+          <div className="duty-meta">
+            <b>{t("Resultado", "Result")}: {cn(calc.input.origin)} → {cn(calc.input.dest)} · {productName(R.product)}</b>
+            <span className="src">{t(`Cuenta ${R.account}${R.discountPct != null ? ` (descuento ${R.discountPct} % ya incluido)` : ""} · zona ${R.zone} · ${R.pieceCount} caja(s) · peso real ${kgf(R.actualKg)} kg · volumétrico ${kgf(R.volumetricKg)} kg · cobrable ${kgf(R.chargeableKg)} kg · ${calc.userName}, ${day(calc.at)}`, `Account ${R.account}${R.discountPct != null ? ` (discount ${R.discountPct} % already included)` : ""} · zone ${R.zone} · ${R.pieceCount} box(es) · actual ${kgf(R.actualKg)} kg · volumetric ${kgf(R.volumetricKg)} kg · chargeable ${kgf(R.chargeableKg)} kg · ${calc.userName}, ${day(calc.at)}`)}</span>
+          </div>
+          {R.notes.filter((k) => k !== "OVERWEIGHT_EXEMPT").map((k) => <p key={k} className={`note ${k === "NO_FUEL" || k === "OUT_OF_VALIDITY" ? "risk" : "attn"}`} role="status" style={{ margin: 0 }}>{noteText(k)}</p>)}
+          <table className="duty-lines dhl-lines">
+            <tbody>
+              {R.pieces.map((p, i) => (
+                <tr key={`p${i}`} className="dhl-piece"><td colSpan={2}>{t("Caja", "Box")} {i + 1}{p.qty > 1 ? ` × ${p.qty}` : ""}: {kgf(p.l)} × {kgf(p.w)} × {kgf(p.h)} cm · {t("real", "actual")} {kgf(p.kg)} kg · {t("volumétrico", "volumetric")} {kgf(p.volKg)} kg</td><td className="r mono">{kgf(p.chargeKg * p.qty)} kg</td></tr>
+              ))}
+              {R.lines.map((l) => (
+                <tr key={l.key}>
+                  <td>{lineName(l)}{l.exempt && <small>{t("Esta cuenta no lo paga.", "This account does not pay it.")}</small>}{l.kind !== "FREIGHT" && l.kind !== "FUEL" && !l.exempt && <small>{l.fuel ? t("paga combustible", "fuel applies") : t("no paga combustible", "no fuel")}</small>}</td>
+                  <td className="r">{l.detail}</td>
+                  <td className="r mono">{nf(l.amount)}</td>
+                </tr>
+              ))}
+              <tr className="dhl-tot"><td colSpan={2}>{t("Total transporte DHL (USD)", "DHL transport total (USD)")}</td><td className="r mono">{nf(R.transportUsd)}</td></tr>
+              {C && C.lines.map((l) => (
+                <tr key={`c-${l.key}`}><td>{l.name}</td><td className="r">{l.detail}</td><td className="r mono">{C.currency === "COP" ? cop(l.amount) : nf(l.amount)}</td></tr>
+              ))}
+              {C && <tr className="dhl-tot"><td colSpan={2}>{t(`Subtotal agencia de aduana (${C.currency}), sin IVA`, `Customs agency subtotal (${C.currency}), before IVA`)}{C.currency === "COP" && <small>{C.subtotalUsd != null ? t(`A la TRM ${cop(C.trm ?? 0)} = USD ${nf(C.subtotalUsd)}`, `At TRM ${cop(C.trm ?? 0)} = USD ${nf(C.subtotalUsd)}`) : noteText("NO_TRM")}</small>}</td><td className="r mono">{C.currency === "COP" ? cop(C.subtotal) : nf(C.subtotal)}</td></tr>}
+              {C && C.ivaPct > 0 && <tr><td colSpan={2}>{t(`IVA ${C.ivaPct} % sobre la agencia (no entra en el total en USD)`, `IVA ${C.ivaPct} % on the agency (not in the USD total)`)}<small>{t(`Con IVA: ${C.currency} ${C.currency === "COP" ? cop(C.total) : nf(C.total)}`, `With IVA: ${C.currency} ${C.currency === "COP" ? cop(C.total) : nf(C.total)}`)}</small></td><td className="r mono">{C.currency === "COP" ? cop(C.iva) : nf(C.iva)}</td></tr>}
+              <tr className="dhl-tot big"><td colSpan={2}>{t("Total DHL (USD)", "DHL grand total (USD)")}<small>{C ? t("transporte + agencia de aduana sin IVA", "transport + customs agency before IVA") : t("solo transporte", "transport only")}</small></td><td className="r mono">{nf(R.grandUsd)}</td></tr>
+            </tbody>
+          </table>
+
+          <div className="dhl-apply">
+            <b>{t("Aplicar al liquidador", "Apply to the sheet")}</b>
+            <div className="duty-q">
+              <label>{t(`Transporte DHL, USD ${nf(R.transportUsd)}, pasa a`, `DHL transport, USD ${nf(R.transportUsd)}, goes to`)}
+                <select value={toT} onChange={(e) => setToT(e.currentTarget.value)}>
+                  <option value="freightCost">{t("Fila «Envío»", "Row “Shipping”")}</option>
+                  <option value="miscCost">{t("Fila «Otros»", "Row “Other”")}</option>
+                  <option value="">{t("No pasarlo", "Do not copy it")}</option>
+                </select>
+              </label>
+              {C?.subtotalUsd != null && (
+                <label>{t(`Agencia de aduana DHL, USD ${nf(C.subtotalUsd)}, pasa a`, `DHL customs agency, USD ${nf(C.subtotalUsd)}, goes to`)}
+                  <select value={toC} onChange={(e) => setToC(e.currentTarget.value)}>
+                    <option value="customsCost">{t("Fila «Aduana»", "Row “Customs”")}</option>
+                    <option value="miscCost">{t("Fila «Otros»", "Row “Other”")}</option>
+                    <option value="">{t("No pasarla", "Do not copy it")}</option>
+                  </select>
+                </label>
+              )}
+            </div>
+            <div className="duty-go">
+              <button type="button" className="btn" onClick={apply} disabled={busy || stale}>{t("Aplicar al liquidador", "Apply to the sheet")}</button>
+              <span className="src">{t("Reemplaza lo que tenga esa fila (si los dos van a «Otros», se suman). La fila se puede seguir corrigiendo a mano.", "It replaces what that row has (if both go to “Other”, they are added). The row can still be corrected by hand.")}{calc.appliedAt ? t(` Aplicado por ${calc.appliedBy ?? ""} · ${day(calc.appliedAt)}.`, ` Applied by ${calc.appliedBy ?? ""} · ${day(calc.appliedAt)}.`) : ""}</span>
+            </div>
+          </div>
+        </div>
+      )}
+      {msg && <p className={`note ${msg.good ? "okn" : "risk"}`} role="status" style={{ margin: 0 }}>{msg.text}</p>}
+
+      <details className="dhl-more">
+        <summary>{t("Ajustes de la calculadora DHL", "DHL calculator settings")}</summary>
+        {canSettings ? (
+          <>
+            <div className="duty-q">
+              <label>{t("Cuenta de importación que se ofrece primero", "Import account offered first")}
+                <select value={sAccount} onChange={(e) => setSAccount(e.currentTarget.value)}>{block.accounts.filter((a) => !!a.products.IMPORT).map((a) => <option key={a.account} value={a.account}>{a.account}{a.discountPct != null ? ` · ${a.discountPct} %` : ""}</option>)}</select>
+              </label>
+              <label>{t("Descuento de agenciamiento aduanero", "Customs agency discount")}
+                <select value={sTier} onChange={(e) => setSTier(e.currentTarget.value)}>{block.tiers.map((x) => <option key={x} value={x}>{x} %</option>)}</select>
+              </label>
+              <label>{t("IVA sobre la agencia de aduana (%)", "IVA on the customs agency (%)")}
+                <input type="number" min="0" max="100" step="0.01" inputMode="decimal" value={sIva} onChange={(e) => setSIva(e.currentTarget.value)} />
+              </label>
+            </div>
+            <fieldset className="duty-apps">
+              <legend>{t("A qué recargos se les cobra el combustible", "Which surcharges the fuel % applies to")}</legend>
+              {block.fuelFlags.map((f) => (
+                <label key={f.name}><input type="checkbox" checked={flags[f.name] ?? f.on} onChange={(e) => { const v = e.currentTarget.checked; setFlags((x) => ({ ...x, [f.name]: v })); }} /><span>{f.name}</span></label>
+              ))}
+            </fieldset>
+            <div className="duty-go">
+              <button type="button" className="btn secondary sm" onClick={saveSettings} disabled={busy}>{t("Guardar ajustes DHL", "Save DHL settings")}</button>
+              <span className="src">{sMsg ?? t("El flete y la entrega premium siempre pagan combustible. Estos ajustes valen para toda la empresa.", "Freight and premium delivery always pay fuel. These settings apply to the whole company.")}</span>
+            </div>
+          </>
+        ) : (
+          <p className="src" style={{ margin: 0 }}>{t(`Cuenta de importación que se ofrece primero: ${cfg.importAccount} · descuento de agenciamiento aduanero: ${cfg.tier} % · IVA sobre la agencia: ${cfg.ivaPct} %. Los cambia Gerencia, Dirección Comercial, Finanzas o Administración.`, `Import account offered first: ${cfg.importAccount} · customs agency discount: ${cfg.tier} % · IVA on the agency: ${cfg.ivaPct} %. Changed by Management, Commercial Direction, Finance or Administration.`)}</p>
+        )}
+      </details>
+    </div>
+  );
+}
