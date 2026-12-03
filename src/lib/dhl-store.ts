@@ -4,7 +4,7 @@ import { db } from "./db";
 import { trmFor } from "./fx";
 import { COUNTRIES } from "./customer-fields";
 import { dutyValues } from "./duty-check";
-import { DHL_NAMES, FUEL_APPLIES_BY_DEFAULT, dhlOptions, type DhlInput, type DhlOption, type DhlProduct, type DhlResult, type DhlTariff } from "./dhl-calc";
+import { DHL_NAMES, FUEL_APPLIES_BY_DEFAULT, dhlAutoUsd, dhlEffectiveDate, dhlOptions, type DhlInput, type DhlOption, type DhlProduct, type DhlResult, type DhlTariff } from "./dhl-calc";
 
 // Server side of the DHL calculator (lib/dhl-calc.ts has the rules): the rate cards, the settings and the saved
 // calculations. The rate cards are read here and never sent to the browser: the block on the sheet only receives
@@ -82,6 +82,8 @@ export type DhlAccountView = {
   products: Partial<Record<DhlProduct, { name: string; premium: string[]; envelopeMaxKg: number | null; documentsMaxKg: number | null }>>;
   /** Automatic surcharges, per piece: null = this account does not pay it. */
   oversizeUsd: number | null; overweightUsd: number | null; nonConveyableUsd: number | null;
+  /** The same three for a shipment of next year (DHL's newer published value, or this year's plus the increase). */
+  next: { oversizeUsd: number | null; overweightUsd: number | null; nonConveyableUsd: number | null };
   options: Omit<DhlOption, "description">[];
 };
 export type DhlBlock = {
@@ -141,6 +143,7 @@ export async function dhlBlock(dealId: string, quoteId?: string | null): Promise
       oversizeUsd: a.accountSurcharges?.oversizePiece?.usdPerPiece ?? perPiece(DHL_NAMES.oversize),
       overweightUsd: a.accountSurcharges?.overweightPiece?.exempt ? null : a.accountSurcharges?.overweightPiece?.usdPerPiece ?? perPiece(DHL_NAMES.overweight),
       nonConveyableUsd: perPiece(DHL_NAMES.nonConveyable),
+      next: ((n) => ({ oversizeUsd: n.oversize.usd, overweightUsd: n.overweight.exempt ? null : n.overweight.usd, nonConveyableUsd: n.nonConveyable.usd }))(dhlAutoUsd(t, account, dhlEffectiveDate(t, t.meta.validTo, cfg.settings.nextYearPct), cfg.settings.nextYearPct)),
       options: dhlOptions(t, account).map(({ description: _d, ...o }) => o),
     })),
     tiers: Object.keys(t.customsColombia.agenciamientoDiscountTiers).map(Number).sort((a, b) => a - b),

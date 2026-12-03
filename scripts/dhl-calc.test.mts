@@ -162,17 +162,43 @@ test("documents up to 2 kg, parcels from 2.5 kg; premium only where the product 
   assert.ok(ok(dhlCalc(t, base({ date: "2027-01-02", pieces: PIECES }))).notes.includes("OUT_OF_VALIDITY"));
 });
 
-test("estimated increase for next year: 7.70 % on the freight only, fuel on top, said in the notes", () => {
+test("estimated increase for next year: 7.70 % on the freight and on what DHL has not published, fuel on top, said in the notes", () => {
   const r = ok(dhlCalc(t, base({ date: "2027-01-15", pieces: PIECES, fuelPct: 20, increasePct: 7.7 })));
   const line = (k: string) => r.lines.find((l) => l.key === k)?.amount;
   assert.equal(r.tableFreight, 321.97);
   assert.equal(line("freight"), 346.76); // 321.97 × 1.077 = 346.7617
-  assert.equal(line("oversize"), 33); // surcharges are not raised
-  assert.equal(line("fuel"), 75.95); // 20 % × (346.76 + 33)
-  assert.equal(r.transportUsd, 455.71);
+  assert.equal(line("oversize"), 35.54); // the account's own 33.00 has no published 2027 value: 33 × 1.077
+  assert.equal(line("fuel"), 76.46); // 20 % × (346.76 + 35.54)
+  assert.equal(r.transportUsd, 458.76);
   assert.deepEqual(r.notes, ["ESTIMATED_INCREASE"]);
   // Without the increase, the same date only warns that the rate cards are out of date.
   assert.deepEqual(ok(dhlCalc(t, base({ date: "2027-01-15", pieces: PIECES, fuelPct: 20 }))).notes, ["OUT_OF_VALIDITY"]);
+});
+
+
+test("2027 surcharges: DHL's published values replace the 2026 ones, the rest take the increase", () => {
+  const id = (name: string) => `p${t.publishedSurchargesUsd.findIndex((p) => p.name === name)}`;
+  const names = ["MERCANCIAS PELIGROSAS", "ENTREGA EN AREA REMOTA", "PALLET NO APILABLE", "ENTREGA DÍA SÁBADO", "ALTO RIESGO"];
+  const options = names.map((n) => ({ id: id(n), n: n === "PALLET NO APILABLE" ? 2 : null }));
+  const one = [{ qty: 1, kg: 10, l: 30, w: 30, h: 30 }];
+  const of = (r: ReturnType<typeof ok>, n: string) => r.lines.find((l) => l.key === id(n));
+  // 2026: the contract's list as it is.
+  const a = ok(dhlCalc(t, base({ pieces: one, options })));
+  assert.deepEqual(names.map((n) => of(a, n)?.amount), [157.5, 40.5, 689, 74, 42.5]);
+  assert.ok(a.lines.every((l) => l.basis == null));
+  // 2027: 170.00, 44.00 (0.80 × 10 kg is less), 2 × 371.50 published; Saturday and high risk are 2026 + 7.70 %.
+  const b = ok(dhlCalc(t, base({ pieces: one, options, increasePct: 7.7 })));
+  assert.deepEqual(names.map((n) => of(b, n)?.amount), [170, 44, 743, 79.7, 45.77]);
+  assert.deepEqual(names.map((n) => of(b, n)?.basis), ["PUBLISHED", "PUBLISHED", "PUBLISHED", "ESTIMATED", "ESTIMATED"]);
+  // Remote area by weight once 0.80 × kg passes 44.00.
+  const heavy = ok(dhlCalc(t, base({ pieces: [{ qty: 1, kg: 60, l: 30, w: 30, h: 30 }], options: [options[1]], increasePct: 7.7, autoOff: ["nonConveyable"] })));
+  assert.equal(of(heavy, "ENTREGA EN AREA REMOTA")?.amount, 48);
+  // The published overweight (137.50) does not touch an account with its own amount: 63.75 × 1.077.
+  const ow = ok(dhlCalc(t, base({ account: "102560094", pieces: [{ qty: 1, kg: 80, l: 50, w: 50, h: 50 }], increasePct: 7.7 })));
+  assert.equal(ow.lines.find((l) => l.key === "overweight")?.amount, 68.66);
+  // From 1 January the published values apply by the date alone.
+  const c = ok(dhlCalc(t, base({ date: "2027-01-15", pieces: one, options })));
+  assert.deepEqual(names.map((n) => of(c, n)?.amount), [170, 44, 743, 74, 42.5]);
 });
 
 console.log(process.exitCode ? "DHL calculator: there are failures" : `DHL calculator: ${passed} tests passed`);

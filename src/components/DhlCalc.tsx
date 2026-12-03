@@ -92,22 +92,41 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
   const real = live.filter((p) => p.on);
   const sumKg = real.reduce((a, p) => a + p.chargeKg * p.qty, 0);
   const chargeKg = real.length ? roundChargeable(sumKg) : 0;
+  // The rate cards are of one year: after it, or for a shipment of next year, the amounts are next year's.
+  const nextY = Number(block.validTo.slice(0, 4)) + 1;
+  const thisY = block.validTo.slice(0, 4);
+  const expired = block.today > block.validTo;
+  const est = block.settings.nextYearPct > 0 && (expired || nextYear);
+  const au = est ? acct?.next : acct;
   const count = (f: (p: (typeof live)[number]) => boolean) => real.reduce((a, p) => a + (f(p) ? p.qty : 0), 0);
   const autos: { k: DhlAuto; name: string; n: number; usd: number | null; why: string }[] = [
-    { k: "oversize", name: DHL_NAMES.oversize, n: count((p) => p.oversize), usd: acct?.oversizeUsd ?? null, why: t(`un lado de más de ${block.limits.oversizeAnyDimensionOverCm} cm`, `one side over ${block.limits.oversizeAnyDimensionOverCm} cm`) },
-    { k: "overweight", name: DHL_NAMES.overweight, n: count((p) => p.overweight), usd: acct?.overweightUsd ?? null, why: t(`más de ${block.limits.overweightPieceOverKg} kg de peso real o volumétrico`, `over ${block.limits.overweightPieceOverKg} kg actual or volumetric`) },
-    { k: "nonConveyable", name: DHL_NAMES.nonConveyable, n: count((p) => p.nonConveyable), usd: acct?.nonConveyableUsd ?? null, why: t(`peso real entre ${block.limits.nonConveyableWeightKg.from} y ${block.limits.nonConveyableWeightKg.to} kg`, `actual weight between ${block.limits.nonConveyableWeightKg.from} and ${block.limits.nonConveyableWeightKg.to} kg`) },
+    { k: "oversize", name: DHL_NAMES.oversize, n: count((p) => p.oversize), usd: au?.oversizeUsd ?? null, why: t(`un lado de más de ${block.limits.oversizeAnyDimensionOverCm} cm`, `one side over ${block.limits.oversizeAnyDimensionOverCm} cm`) },
+    { k: "overweight", name: DHL_NAMES.overweight, n: count((p) => p.overweight), usd: au?.overweightUsd ?? null, why: t(`más de ${block.limits.overweightPieceOverKg} kg de peso real o volumétrico`, `over ${block.limits.overweightPieceOverKg} kg actual or volumetric`) },
+    { k: "nonConveyable", name: DHL_NAMES.nonConveyable, n: count((p) => p.nonConveyable), usd: au?.nonConveyableUsd ?? null, why: t(`peso real entre ${block.limits.nonConveyableWeightKg.from} y ${block.limits.nonConveyableWeightKg.to} kg`, `actual weight between ${block.limits.nonConveyableWeightKg.from} and ${block.limits.nonConveyableWeightKg.to} kg`) },
   ];
   const options = acct?.options ?? [];
-  const groups = [...new Set(options.filter((o) => o.needs !== "declaredUsd").map((o) => o.group))];
+  const groups = [...new Set(options.filter((o) => o.needs !== "declaredUsd" && !o.key).map((o) => o.group))];
   const ticked = options.filter((o) => opts[o.id] != null);
   // «¿Asegurar el envío?» sits in plain sight, as in the Excel the team used; the rest stay in the optional list.
   const insure = options.find((o) => o.needs === "declaredUsd") ?? null;
-  const listed = options.filter((o) => o !== insure);
+  // The surcharges that move the price most (owner, 2026-12-03) are asked in plain sight too.
+  const keyOpts = options.filter((o) => o !== insure && o.key);
+  const listed = options.filter((o) => o !== insure && !o.key);
+  const priceOf = (o: (typeof options)[number]) => o.exempt ? t("Esta cuenta no lo paga.", "This account does not pay it.") : o.needs === "amount" ? t("Valor variable: escríbelo.", "Variable amount: type it.")
+    : !est ? o.netCharge : o.next ? t(`${o.next} (valor ${nextY} publicado por DHL)`, `${o.next} (${nextY} amount published by DHL)`) : t(`${o.netCharge} + ${pc(cfg.nextYearPct)} % (estimado ${nextY})`, `${o.netCharge} + ${pc(cfg.nextYearPct)} % (${nextY} estimate)`);
+  const optRow = (o: (typeof options)[number]) => {
+    const on = opts[o.id] != null;
+    const ask = on && !o.exempt && ["pieces", "units", "lines", "days", "amount"].includes(o.needs);
+    return (
+      <label key={o.id}>
+        <input type="checkbox" checked={on} onChange={() => flipOpt(o.id)} />
+        <span>{o.name}<small>{priceOf(o)}</small>
+          {ask && <input type="number" min="0" step={o.needs === "amount" ? "0.01" : "1"} inputMode="decimal" className="dhl-n" value={opts[o.id] ?? ""} onChange={(e) => { const v = e.currentTarget.value; setOpts((x) => ({ ...x, [o.id]: v })); touch(); }} placeholder={needLabel(o.needs)} aria-label={`${o.name}: ${needLabel(o.needs)}`} />}
+        </span>
+      </label>
+    );
+  };
   const needDuties = ticked.some((o) => o.needs === "dutiesUsd" && !o.exempt);
-  // The rate cards are of one year: after it, or for a shipment of next year, the freight is estimated.
-  const nextY = Number(block.validTo.slice(0, 4)) + 1;
-  const expired = block.today > block.validTo;
   const canEstimate = cfg.nextYearPct > 0;
   const needLabel = (k: string) => ({ pieces: t("¿Cuántas piezas?", "How many pieces?"), units: t("¿Cuántos?", "How many?"), lines: t("Líneas de factura", "Invoice lines"), days: t("Días", "Days"), amount: t("Valor USD", "Amount USD") }[k] ?? "");
   const customsKind = product === "IMPORT" ? "IMPORT" : product === "EXPORT" ? "EXPORT" : null;
@@ -132,7 +151,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
   const noteText = (k: DhlNote) => ({
     NO_FUEL: t("SIN RECARGO POR COMBUSTIBLE: no escribiste el % de combustible del mes. DHL siempre lo cobra: este total está incompleto.", "WITHOUT FUEL SURCHARGE: you did not type this month's fuel %. DHL always charges it: this total is incomplete."),
     OUT_OF_VALIDITY: t(`Estas tarifas valen del ${block.validFrom} al ${block.validTo} y la fecha de hoy está por fuera: pídele a DHL las tarifas vigentes y confirma el valor.`, `These rates are valid from ${block.validFrom} to ${block.validTo} and today is outside that: ask DHL for the current rates and confirm the amount.`),
-    ESTIMATED_INCREASE: t(`ESTIMADO ${nextY}: el flete es la tarifa de ${block.validTo.slice(0, 4)} más el aumento anunciado. Los recargos y la agencia de aduana van con los valores de ${block.validTo.slice(0, 4)}. Cuando DHL entregue las tarifas de ${nextY}, se reemplazan y este aviso desaparece.`, `ESTIMATE ${nextY}: the freight is the ${block.validTo.slice(0, 4)} rate plus the announced increase. Surcharges and the customs agency use the ${block.validTo.slice(0, 4)} amounts. When DHL hands over the ${nextY} rates, they replace these and this notice goes away.`),
+    ESTIMATED_INCREASE: t(`ESTIMADO ${nextY}: el flete es la tarifa de ${thisY} más el aumento anunciado. Los recargos van con el valor de ${nextY} que DHL ya publicó; los que DHL no ha publicado, con el de ${thisY} más el aumento. La agencia de aduana va con los valores de ${thisY}. Cuando DHL entregue las tarifas de ${nextY}, se reemplazan y este aviso desaparece.`, `ESTIMATE ${nextY}: the freight is the ${thisY} rate plus the announced increase. Surcharges use the ${nextY} amount DHL has already published; those DHL has not published use the ${thisY} amount plus the increase. The customs agency uses the ${thisY} amounts. When DHL hands over the ${nextY} rates, they replace these and this notice goes away.`),
     DOCS_AS_PARCEL: t("Los documentos de más de 2 kg se cobran con la tarifa de paquete.", "Documents over 2 kg are charged at the parcel rate."),
     NO_TRM: t("Falta la TRM: la agencia de aduana queda solo en pesos y no entra en el total en USD.", "The TRM is missing: the customs agency stays in pesos only and is not in the USD total."),
     OVERWEIGHT_EXEMPT: t("Esta cuenta no paga «Pieza con sobrepeso».", "This account does not pay “Overweight piece”."),
@@ -273,7 +292,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
         ? <p className="src" style={{ margin: 0 }}><b>{productName(product)}</b> · {table?.name} · {t("cuenta", "account")} {acct.account}{acct.discountPct != null ? t(` · descuento del contrato ${acct.discountPct} %, que ya está dentro de la tarifa (solo para que lo sepas: no se descuenta otra vez)`, ` · contract discount ${acct.discountPct} %, already inside the rate (for your information: it is not taken off again)`) : ""}</p>
         : origin && dest && origin === dest ? <p className="note attn" style={{ margin: 0 }}>{errorText({ code: "DOMESTIC" })}</p> : null}
       {canEstimate && !expired && (
-        <label className="dhl-tick"><input type="checkbox" checked={nextYear} onChange={(e) => { setNextYear(e.currentTarget.checked); touch(); }} /><span>{t(`El envío sale en ${nextY}: sumar ${pc(cfg.nextYearPct)} % a la tarifa`, `The shipment leaves in ${nextY}: add ${pc(cfg.nextYearPct)} % to the rate`)}<small>{t(`DHL anunció ese aumento para ${nextY}. Es un estimado sobre la tarifa de ${block.validTo.slice(0, 4)}, hasta que lleguen las tarifas nuevas.`, `DHL announced that increase for ${nextY}. It is an estimate over the ${block.validTo.slice(0, 4)} rate, until the new rates arrive.`)}</small></span></label>
+        <label className="dhl-tick"><input type="checkbox" checked={nextYear} onChange={(e) => { setNextYear(e.currentTarget.checked); touch(); }} /><span>{t(`El envío sale en ${nextY}: sumar ${pc(cfg.nextYearPct)} % a la tarifa`, `The shipment leaves in ${nextY}: add ${pc(cfg.nextYearPct)} % to the rate`)}<small>{t(`DHL anunció ese aumento para ${nextY}. Es un estimado sobre la tarifa de ${thisY}, hasta que lleguen las tarifas nuevas. Los recargos salen con los valores de ${nextY} que DHL ya publicó.`, `DHL announced that increase for ${nextY}. It is an estimate over the ${thisY} rate, until the new rates arrive. Surcharges use the ${nextY} amounts DHL has already published.`)}</small></span></label>
       )}
 
       <div className="dhl-boxes">
@@ -340,8 +359,16 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
         </div>
       )}
 
+      {keyOpts.length > 0 && (
+        <fieldset className="duty-apps dhl-key">
+          <legend>{t("Recargos que más cambian el precio", "Surcharges that change the price most")}</legend>
+          <p className="src" style={{ margin: 0 }}>{t("Marca los que apliquen a este envío. Si no marcas ninguno, DHL no los cobra.", "Tick the ones that apply to this shipment. If you tick none, DHL does not charge them.")}</p>
+          {keyOpts.map(optRow)}
+        </fieldset>
+      )}
+
       <details className="dhl-more">
-        <summary>{t("Servicios y recargos opcionales", "Optional services and surcharges")}{ticked.filter((o) => o !== insure).length ? ` (${ticked.filter((o) => o !== insure).length})` : ""}</summary>
+        <summary>{t("Servicios y recargos opcionales", "Optional services and surcharges")}{ticked.filter((o) => listed.includes(o)).length ? ` (${ticked.filter((o) => listed.includes(o)).length})` : ""}</summary>
         {needDuties && (
           <div className="duty-q">
             <label>{t("Aranceles e impuestos (USD)", "Duties and taxes (USD)")}<input type="number" min="0" step="0.01" inputMode="decimal" value={dutiesUsd} onChange={(e) => { setDutiesUsd(e.currentTarget.value); touch(); }} /></label>
@@ -350,18 +377,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
         {groups.map((g) => (
           <fieldset key={g} className="duty-apps">
             <legend>{g}</legend>
-            {listed.filter((o) => o.group === g).map((o) => {
-              const on = opts[o.id] != null;
-              const ask = on && !o.exempt && ["pieces", "units", "lines", "days", "amount"].includes(o.needs);
-              return (
-                <label key={o.id}>
-                  <input type="checkbox" checked={on} onChange={() => flipOpt(o.id)} />
-                  <span>{o.name}<small>{o.exempt ? t("Esta cuenta no lo paga.", "This account does not pay it.") : o.needs === "amount" ? t("Valor variable: escríbelo.", "Variable amount: type it.") : o.netCharge}</small>
-                    {ask && <input type="number" min="0" step={o.needs === "amount" ? "0.01" : "1"} inputMode="decimal" className="dhl-n" value={opts[o.id] ?? ""} onChange={(e) => { const v = e.currentTarget.value; setOpts((x) => ({ ...x, [o.id]: v })); touch(); }} placeholder={needLabel(o.needs)} aria-label={`${o.name}: ${needLabel(o.needs)}`} />}
-                  </span>
-                </label>
-              );
-            })}
+            {listed.filter((o) => o.group === g).map(optRow)}
           </fieldset>
         ))}
       </details>
@@ -420,7 +436,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
               {R.lines.map((l) => (
                 <tr key={l.key}>
                   <td>{lineName(l)}{l.kind === "FREIGHT" && R.discountPct != null && R.discountPct < 100 && R.tableFreight > 0 && <small>{t(`Como en el Excel: tarifa pública ≈ ${nf(R.tableFreight / (1 - R.discountPct / 100))} − descuento ${R.discountPct} % = ${nf(R.tableFreight)}${R.increasePct > 0 ? `, más ${pc(R.increasePct)} % de aumento ${nextY}` : ""}`, `As in the Excel: public rate ≈ ${nf(R.tableFreight / (1 - R.discountPct / 100))} − discount ${R.discountPct} % = ${nf(R.tableFreight)}${R.increasePct > 0 ? `, plus the ${pc(R.increasePct)} % ${nextY} increase` : ""}`)}</small>}{l.exempt && <small>{t("Esta cuenta no lo paga.", "This account does not pay it.")}</small>}{l.kind !== "FREIGHT" && l.kind !== "FUEL" && !l.exempt && <small>{l.fuel ? t("paga combustible", "fuel applies") : t("no paga combustible", "no fuel")}</small>}</td>
-                  <td className="r">{l.detail}</td>
+                  <td className="r">{l.detail}{l.kind !== "FREIGHT" && l.basis && <small className="dhl-basis">{l.basis === "PUBLISHED" ? t(`valor ${nextY} de DHL`, `DHL's ${nextY} amount`) : t(`estimado ${nextY}`, `${nextY} estimate`)}</small>}</td>
                   <td className="r mono">{nf(l.amount)}</td>
                 </tr>
               ))}

@@ -49,6 +49,10 @@ export type DhlTariff = {
     thirdCountry: { countries: Record<string, { name: string; zone: number }>; matrix: Record<string, Record<string, string>> };
   };
   publishedSurchargesUsd: DhlPublished[];
+  /** Newer values of surcharges of the published list (DHL's public page), by name, in force from `validFrom`. */
+  surchargeRevisions?: { validFrom: string; source?: string; items: { name: string; netCharge?: string; calc: Calc }[] }[];
+  /** Names of the published list shown in plain sight, outside the optional list (owner, 2026-12-03). */
+  highlightedSurcharges?: string[];
   customsColombia: { import: CustomsItem[]; export: CustomsItem[]; agenciamientoDiscountTiers: Record<string, { agenciamientoDepositoCop: number; dhl24DescargueDirectoCop: number }> };
 };
 
@@ -84,7 +88,8 @@ export type DhlInput = {
   fuelPct: number | null;
   demandUsdKg: number;
   /** Estimated yearly increase over the rate tables, % (owner, 2026-12-03: "in 2027 the prices will increase
-   *  7,70 %"). 0 = the tables as they are. Applied to the freight only, and the result says it is an estimate. */
+   *  7,70 %"). 0 = the tables as they are. Applied to the freight, the premium delivery and every surcharge
+   *  DHL has not published a newer value for (see dhlSurcharges); the result says it is an estimate. */
   increasePct: number;
   /** Settings: surcharge name → the fuel % applies to it. Missing names take FUEL_APPLIES_BY_DEFAULT. */
   fuelApplies: Record<string, boolean>;
@@ -92,7 +97,10 @@ export type DhlInput = {
 };
 
 // ---------- what comes out ----------
-export type DhlLine = { key: string; kind: "FREIGHT" | "PREMIUM" | "AUTO" | "OPTION" | "DEMAND" | "FUEL"; name: string; detail: string; amount: number; fuel: boolean; exempt?: boolean };
+export type DhlLine = { key: string; kind: "FREIGHT" | "PREMIUM" | "AUTO" | "OPTION" | "DEMAND" | "FUEL"; name: string; detail: string; amount: number; fuel: boolean; exempt?: boolean;
+  /** Next year's amount: PUBLISHED = the value DHL already published, ESTIMATED = this year's value plus the increase. */
+  basis?: DhlBasis };
+export type DhlBasis = "PUBLISHED" | "ESTIMATED";
 export type DhlCustomsLine = { key: string; name: string; detail: string; amount: number };
 export type DhlPieceOut = DhlPieceIn & { volKg: number; chargeKg: number; oversize: boolean; overweight: boolean; nonConveyable: boolean };
 export type DhlError = { code: "DOMESTIC" | "COUNTRY" | "NO_ROUTE" | "ACCOUNT" | "PIECES" | "MAX_SHIPMENT" | "MAX_PIECE" | "MAX_LENGTH" | "SATURDAY" | "ENVELOPE" | "NO_RATE"; a?: string };
@@ -218,7 +226,58 @@ export type DhlOption = {
   /** What the row asks for besides the tick. */
   needs: "none" | "pieces" | "units" | "lines" | "days" | "amount" | "dutiesUsd" | "declaredUsd";
   exempt: boolean; fuelDefault: boolean;
+  /** Shown in plain sight (highlightedSurcharges). */
+  key: boolean;
+  /** What DHL has published for next year, when it has. */
+  next: string | null;
 };
+
+// ---------- the surcharges in force on a date ----------
+const dayAfter = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+/** The date the amounts are worked out for: the quote's date, or the first day after the rate cards when estimating. */
+export const dhlEffectiveDate = (t: DhlTariff, date: string, incPct: number) => incPct > 0 && date <= t.meta.validTo ? dayAfter(t.meta.validTo) : date;
+const scale = (x: number, f: number) => r2(x * f);
+function scaleCalc(c: Calc, f: number): Calc {
+  switch (c.type) {
+    case "perShipment": case "perPiece": case "per100Flyers": case "perReport": return { ...c, usd: scale(c.usd, f) };
+    case "perKgWithMin": return { ...c, usdPerKg: scale(c.usdPerKg, f), minUsd: scale(c.minUsd, f) };
+    case "percentWithMin": return { ...c, minUsd: scale(c.minUsd, f) };
+    case "greaterOfFixedOrPercentOfValue": return { ...c, fixedUsd: scale(c.fixedUsd, f) };
+    case "perLineAfter": return { ...c, usdPerLine: scale(c.usdPerLine, f) };
+    case "perDayAfterFreeDays": return { ...c, usdPerShipmentPerDay: scale(c.usdPerShipmentPerDay, f), usdPerKgPerDay: scale(c.usdPerKgPerDay, f) };
+    default: return c;
+  }
+}
+/** DHL's published list as it stands on `eff`, same order and length as the file's (the option ids are positions).
+ *  A surcharge with a revision in force takes DHL's newer value; when estimating, every other one takes this year's
+ *  value plus the increase (owner, 2026-12-03: the page of 2027 surcharges, all about 7.7 % over 2026). */
+export function dhlSurcharges(t: DhlTariff, eff: string, incPct: number): (DhlPublished & { basis?: DhlBasis })[] {
+  const revs = (t.surchargeRevisions ?? []).filter((r) => r.validFrom <= eff).sort((a, b) => a.validFrom.localeCompare(b.validFrom));
+  const f = incPct > 0 ? 1 + incPct / 100 : 1;
+  return t.publishedSurchargesUsd.map((p) => {
+    let hit: { netCharge?: string; calc: Calc } | undefined;
+    for (const r of revs) hit = r.items.find((x) => x.name === p.name) ?? hit;
+    if (hit) return { ...p, netCharge: hit.netCharge ?? p.netCharge, calc: hit.calc, basis: "PUBLISHED" as const };
+    return f > 1 && p.calc.type !== "manual" ? { ...p, calc: scaleCalc(p.calc, f), basis: "ESTIMATED" as const } : p;
+  });
+}
+/** Per-piece amount of the three automatic surcharges for one account. The account's own amount wins over the list;
+ *  when estimating it takes the increase (a contract amount has no published value for next year). */
+export function dhlAutoUsd(t: DhlTariff, account: string, eff: string, incPct: number): Record<DhlAuto, { usd: number | null; exempt: boolean; basis?: DhlBasis }> {
+  const terms = t.accounts[account]?.accountSurcharges ?? {};
+  const pub = dhlSurcharges(t, eff, incPct);
+  const f = incPct > 0 ? 1 + incPct / 100 : 1;
+  const one = (name: string, own: number | undefined, exempt: boolean) => {
+    if (own != null) return { usd: scale(own, f), exempt, basis: f > 1 ? "ESTIMATED" as const : undefined };
+    const p = pub.find((x) => x.name === name);
+    return { usd: p?.calc.type === "perPiece" ? p.calc.usd : null, exempt, basis: p?.basis };
+  };
+  return {
+    oversize: one(DHL_NAMES.oversize, terms.oversizePiece?.usdPerPiece, false),
+    overweight: one(DHL_NAMES.overweight, terms.overweightPiece?.usdPerPiece, !!terms.overweightPiece?.exempt),
+    nonConveyable: one(DHL_NAMES.nonConveyable, undefined, false),
+  };
+}
 const NEEDS: Record<string, DhlOption["needs"]> = {
   perShipment: "none", perKgWithMin: "none", perKg: "none", perPiece: "pieces", per100Flyers: "units", perReport: "units",
   perLineAfter: "lines", perDayAfterFreeDays: "days", manual: "amount", percentWithMin: "dutiesUsd", greaterOfFixedOrPercentOfValue: "declaredUsd",
@@ -236,12 +295,14 @@ function exemptFor(p: DhlPublished, terms: AccountTerms): boolean {
 /** The checklist of optional services and surcharges for one account, in the order of DHL's list. */
 export function dhlOptions(t: DhlTariff, account: string): DhlOption[] {
   const terms = t.accounts[account]?.accountSurcharges ?? {};
+  const next = dhlSurcharges(t, dayAfter(t.meta.validTo), 0);
   const out: DhlOption[] = t.publishedSurchargesUsd.flatMap((p, i) => NOT_OPTIONAL.includes(p.name) ? [] : [{
     id: `p${i}`, group: p.group, name: p.name, description: p.description ?? "", netCharge: p.netCharge ?? "", type: p.calc.type,
     needs: NEEDS[p.calc.type] ?? "amount", exempt: exemptFor(p, terms), fuelDefault: FUEL_APPLIES_BY_DEFAULT.includes(p.name),
+    key: !!t.highlightedSurcharges?.includes(p.name), next: next[i].basis === "PUBLISHED" ? next[i].netCharge ?? null : null,
   }]);
   const reduced = terms.goGreenPlusCarbonReduced?.usdPerKg;
-  if (reduced != null) out.push({ id: "a:goGreenReduced", group: "SERVICIOS", name: DHL_NAMES.goGreenReduced, description: "", netCharge: `${reduced.toFixed(2)} USD por kg`, type: "perKg", needs: "none", exempt: false, fuelDefault: false });
+  if (reduced != null) out.push({ id: "a:goGreenReduced", group: "SERVICIOS", name: DHL_NAMES.goGreenReduced, description: "", netCharge: `${reduced.toFixed(2)} USD por kg`, type: "perKg", needs: "none", exempt: false, fuelDefault: false, key: false, next: null });
   return out;
 }
 
@@ -342,7 +403,10 @@ export function dhlCalc(t: DhlTariff, i: DhlInput): DhlResult {
   if (kg > lim.maxShipmentKg) errors.push({ code: "MAX_SHIPMENT", a: String(lim.maxShipmentKg) });
   if (out.some((p) => p.kg > lim.maxPieceKg)) errors.push({ code: "MAX_PIECE", a: String(lim.maxPieceKg) });
   if (out.some((p) => Math.max(p.l, p.w, p.h) > lim.maxPieceLengthCm)) errors.push({ code: "MAX_LENGTH", a: String(lim.maxPieceLengthCm) });
-  const picked = i.options.flatMap((o) => { const m = /^p(\d+)$/.exec(o.id); const p = m ? t.publishedSurchargesUsd[Number(m[1])] : undefined; return p && !NOT_OPTIONAL.includes(p.name) ? [{ id: o.id, p, n: o.n }] : []; });
+  const inc = i.increasePct > 0 ? i.increasePct : 0;
+  const eff = dhlEffectiveDate(t, i.date, inc);
+  const pub = dhlSurcharges(t, eff, inc);
+  const picked = i.options.flatMap((o) => { const m = /^p(\d+)$/.exec(o.id); const p = m ? pub[Number(m[1])] : undefined; return p && !NOT_OPTIONAL.includes(p.name) ? [{ id: o.id, p, n: o.n }] : []; });
   if (picked.some((x) => x.p.name === DHL_NAMES.saturday) && (kg > lim.saturdayDelivery.maxShipmentKg || out.some((p) => p.kg > lim.saturdayDelivery.maxPieceKg))) errors.push({ code: "SATURDAY", a: `${lim.saturdayDelivery.maxShipmentKg}/${lim.saturdayDelivery.maxPieceKg}` });
   let shipType: DhlShipType = i.shipType;
   const notes: DhlNote[] = [];
@@ -354,26 +418,25 @@ export function dhlCalc(t: DhlTariff, i: DhlInput): DhlResult {
   if (freight == null) return { ok: false, errors: [{ code: "NO_RATE" }] };
 
   const terms = t.accounts[i.account].accountSurcharges ?? {};
-  const published = (name: string) => t.publishedSurchargesUsd.find((p) => p.name === name);
-  const perPiece = (name: string) => { const c = published(name)?.calc; return c?.type === "perPiece" ? c.usd : null; };
   const fa = (name: string) => fuelAppliesTo(name, i.fuelApplies);
-  const inc = i.increasePct > 0 ? i.increasePct : 0;
-  const lines: DhlLine[] = [{ key: "freight", kind: "FREIGHT", name: table.name, detail: `${kg} kg · ${zone}${inc ? ` · ${r2(freight).toFixed(2)} + ${inc} %` : ""}`, amount: r2(freight * (1 + inc / 100)), fuel: true }];
+  const est: DhlBasis | undefined = inc ? "ESTIMATED" : undefined;
+  const lines: DhlLine[] = [{ key: "freight", kind: "FREIGHT", name: table.name, detail: `${kg} kg · ${zone}${inc ? ` · ${r2(freight).toFixed(2)} + ${inc} %` : ""}`, amount: r2(freight * (1 + inc / 100)), fuel: true, basis: est }];
   const prem = i.premium ? table.premium[i.premium] : undefined;
-  if (prem != null) lines.push({ key: "premium", kind: "PREMIUM", name: i.premium, detail: "", amount: r2(prem), fuel: true });
+  if (prem != null) lines.push({ key: "premium", kind: "PREMIUM", name: i.premium, detail: inc ? `${r2(prem).toFixed(2)} + ${inc} %` : "", amount: r2(prem * (1 + inc / 100)), fuel: true, basis: est });
 
   // Automatic, from the pieces. Account terms win over the published list.
   const n = (f: (p: DhlPieceOut) => boolean) => out.reduce((a, p) => a + (f(p) ? p.qty : 0), 0);
-  const auto: { k: DhlAuto; name: string; count: number; usd: number | null; exempt: boolean }[] = [
-    { k: "oversize", name: DHL_NAMES.oversize, count: n((p) => p.oversize), usd: terms.oversizePiece?.usdPerPiece ?? perPiece(DHL_NAMES.oversize), exempt: false },
-    { k: "overweight", name: DHL_NAMES.overweight, count: n((p) => p.overweight), usd: terms.overweightPiece?.usdPerPiece ?? perPiece(DHL_NAMES.overweight), exempt: !!terms.overweightPiece?.exempt },
-    { k: "nonConveyable", name: DHL_NAMES.nonConveyable, count: n((p) => p.nonConveyable), usd: perPiece(DHL_NAMES.nonConveyable), exempt: false },
+  const au = dhlAutoUsd(t, i.account, eff, inc);
+  const auto: { k: DhlAuto; name: string; count: number; usd: number | null; exempt: boolean; basis?: DhlBasis }[] = [
+    { k: "oversize", name: DHL_NAMES.oversize, count: n((p) => p.oversize), ...au.oversize },
+    { k: "overweight", name: DHL_NAMES.overweight, count: n((p) => p.overweight), ...au.overweight },
+    { k: "nonConveyable", name: DHL_NAMES.nonConveyable, count: n((p) => p.nonConveyable), ...au.nonConveyable },
   ];
   for (const a of auto) {
     if (!a.count) continue;
     if (a.exempt) { notes.push("OVERWEIGHT_EXEMPT"); lines.push({ key: a.k, kind: "AUTO", name: a.name, detail: `${a.count} × 0.00`, amount: 0, fuel: false, exempt: true }); continue; }
     if (a.usd == null || i.autoOff.includes(a.k)) continue;
-    lines.push({ key: a.k, kind: "AUTO", name: a.name, detail: `${a.count} × ${a.usd.toFixed(2)}`, amount: r2(a.usd * a.count), fuel: fa(a.name) });
+    lines.push({ key: a.k, kind: "AUTO", name: a.name, detail: `${a.count} × ${a.usd.toFixed(2)}`, amount: r2(a.usd * a.count), fuel: fa(a.name), basis: a.basis });
   }
 
   // Optional, ticked by the person.
@@ -381,10 +444,11 @@ export function dhlCalc(t: DhlTariff, i: DhlInput): DhlResult {
   for (const x of picked) {
     if (exemptFor(x.p, terms)) { lines.push({ key: x.id, kind: "OPTION", name: x.p.name, detail: "", amount: 0, fuel: false, exempt: true }); continue; }
     const a = optionAmount(x.p, x.n, ctx);
-    lines.push({ key: x.id, kind: "OPTION", name: x.p.name, detail: a.detail, amount: a.amount, fuel: fa(x.p.name) });
+    lines.push({ key: x.id, kind: "OPTION", name: x.p.name, detail: a.detail, amount: a.amount, fuel: fa(x.p.name), basis: x.p.basis });
   }
-  const reduced = terms.goGreenPlusCarbonReduced?.usdPerKg;
-  if (reduced != null && i.options.some((o) => o.id === "a:goGreenReduced")) lines.push({ key: "a:goGreenReduced", kind: "OPTION", name: DHL_NAMES.goGreenReduced, detail: `${kg} kg × ${reduced.toFixed(2)}`, amount: r2(reduced * kg), fuel: fa(DHL_NAMES.goGreenReduced) });
+  const reduced0 = terms.goGreenPlusCarbonReduced?.usdPerKg;
+  const reduced = reduced0 == null ? null : r2(reduced0 * (1 + inc / 100));
+  if (reduced != null && i.options.some((o) => o.id === "a:goGreenReduced")) lines.push({ key: "a:goGreenReduced", kind: "OPTION", name: DHL_NAMES.goGreenReduced, detail: `${kg} kg × ${reduced.toFixed(2)}`, amount: r2(reduced * kg), fuel: fa(DHL_NAMES.goGreenReduced), basis: est });
 
   if (i.demandUsdKg > 0) lines.push({ key: "demand", kind: "DEMAND", name: DHL_NAMES.demand, detail: `${kg} kg × ${i.demandUsdKg.toFixed(2)}`, amount: r2(i.demandUsdKg * kg), fuel: fa(DHL_NAMES.demand) });
 

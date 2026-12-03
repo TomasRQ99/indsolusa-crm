@@ -3378,6 +3378,8 @@ input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
 .dhl-stale .dhl-lines, .dhl-stale .dhl-apply { opacity: 0.55; }
 .dhl .note ul { margin: 0; padding-left: 18px; }
 .dhl-insure { display: flex; flex-direction: column; gap: 8px; }
+.dhl-key > p { grid-column: 1 / -1; }
+.dhl-lines small.dhl-basis { white-space: nowrap; }
 .dhl .note.attn.dhl-est { flex-direction: row; }
 /* Cost settlement: "Llenar con IA" (the supplier's proforma read by the AI, proposed, then accepted by the person). */
 .aif { display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 90px; }

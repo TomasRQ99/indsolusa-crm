@@ -7327,5 +7327,161 @@
     "dhl24DescargueDirectoCop": 141026
    }
   }
- }
+ },
+ "surchargeRevisions": [
+  {
+   "validFrom": "2027-01-01",
+   "updated": "2026-12-01",
+   "source": "https://mydhl.express.dhl/co/es/ship/surcharges.html",
+   "note": "Valores internacionales publicados por DHL (lista pública) para 2027; enviados por el dueño el 2026-12-03. Reemplazan al valor del mismo nombre en publishedSurchargesUsd desde validFrom. ALTO RIESGO no se incluye: la página muestra '2.35 USD o 2.35 USD por kg', por confirmar con DHL.",
+   "items": [
+    {
+     "name": "MERCANCIAS PELIGROSAS",
+     "netCharge": "170.00 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 170
+     }
+    },
+    {
+     "name": "CANTIDADES EXCEPTUADAS (EQ)",
+     "netCharge": "19.00 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 19
+     }
+    },
+    {
+     "name": "HIELO SECO UN1845",
+     "netCharge": "30.00 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 30
+     }
+    },
+    {
+     "name": "BIENES DE CONSUMO ID8000",
+     "netCharge": "41.00 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 41
+     }
+    },
+    {
+     "name": "BATERIAS DE ION DE LITIO (PI 966)",
+     "netCharge": "13.50 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 13.5
+     }
+    },
+    {
+     "name": "BATERÍAS DE METAL DE LITIO (PI 969)",
+     "netCharge": "13.50 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 13.5
+     }
+    },
+    {
+     "name": "ENTREGA EN AREA REMOTA",
+     "netCharge": "44.00 USD o 0.80 USD por kg, si es superior",
+     "calc": {
+      "type": "perKgWithMin",
+      "usdPerKg": 0.8,
+      "minUsd": 44
+     }
+    },
+    {
+     "name": "RECOLECCIÓN EN AREA REMOTA",
+     "netCharge": "44.00 USD o 0.80 USD por kg, si es superior",
+     "calc": {
+      "type": "perKgWithMin",
+      "usdPerKg": 0.8,
+      "minUsd": 44
+     }
+    },
+    {
+     "name": "DESTINO RESTRINGIDO",
+     "netCharge": "57.50 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 57.5
+     }
+    },
+    {
+     "name": "CORRECCIÓN DE DIRECCIÓN",
+     "netCharge": "26.50 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 26.5
+     }
+    },
+    {
+     "name": "INGRESO MANUAL DE INFORMACIÓN",
+     "netCharge": "14.00 USD",
+     "calc": {
+      "type": "perShipment",
+      "usd": 14
+     }
+    },
+    {
+     "name": "PALLET NO APILABLE",
+     "netCharge": "371.50 USD",
+     "calc": {
+      "type": "perPiece",
+      "usd": 371.5
+     }
+    },
+    {
+     "name": "PIEZA CON SOBREPESO",
+     "netCharge": "137.50 USD",
+     "calc": {
+      "type": "perPiece",
+      "usd": 137.5
+     }
+    },
+    {
+     "name": "PIEZA EXCEDIDA DE TAMAÑO",
+     "netCharge": "25.50 USD",
+     "calc": {
+      "type": "perPiece",
+      "usd": 25.5
+     }
+    },
+    {
+     "name": "NON-CONVEYABLE PIECE - IRREGULAR",
+     "netCharge": "25.50 USD",
+     "calc": {
+      "type": "perPiece",
+      "usd": 25.5
+     }
+    },
+    {
+     "name": "NON-CONVEYABLE PIECE - WEIGHT",
+     "netCharge": "25.50 USD",
+     "calc": {
+      "type": "perPiece",
+      "usd": 25.5
+     }
+    }
+   ]
+  }
+ ],
+ "highlightedSurcharges": [
+  "MERCANCIAS PELIGROSAS",
+  "CANTIDADES EXCEPTUADAS (EQ)",
+  "HIELO SECO UN1845",
+  "BIENES DE CONSUMO ID8000",
+  "BATERIAS DE ION DE LITIO (PI 966)",
+  "BATERÍAS DE METAL DE LITIO (PI 969)",
+  "ENTREGA EN AREA REMOTA",
+  "RECOLECCIÓN EN AREA REMOTA",
+  "ALTO RIESGO",
+  "DESTINO RESTRINGIDO",
+  "CORRECCIÓN DE DIRECCIÓN",
+  "INGRESO MANUAL DE INFORMACIÓN",
+  "PALLET NO APILABLE",
+  "NON-CONVEYABLE PIECE - IRREGULAR"
+ ]
 }
