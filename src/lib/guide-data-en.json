@@ -186,7 +186,7 @@
    "Open a supplier: review the real times to dispatch and what was quoted versus what was bought.",
    "Start a need for one of their products with [[Crear y abrir]]."
   ],
-  "expect": "Facts only; there are no supplier scores. The Suppliers list has the column “Rating” (the average the team gave, out of 5, and on how many purchases) and the link “Well rated”, which keeps only those of 4 or more. On each supplier's page, the block “TEAM RATING” shows each point and each rated purchase."
+  "expect": "SOLU measures the facts; the team gives the rating. The Suppliers list has the column “Rating” (the average the team gave, out of 5, and on how many purchases) and the link “Well rated”, which keeps only those of 4 or more. On each supplier's page, the block “TEAM RATING” shows each point and each rated purchase."
  },
  "localizar": {
   "t": "Find parts",

@@ -364,7 +364,7 @@
     "Abre un proveedor: revisa los tiempos reales hasta despacho y lo cotizado frente a lo comprado.",
     "Inicia una necesidad para uno de sus productos con [[Crear y abrir]]."
    ],
-   "expect": "Solo hechos; no hay puntajes de proveedores. La lista de Proveedores tiene la columna «Calificación» (el promedio que le dio el equipo, sobre 5, y en cuántas compras) y el enlace «Bien calificados», que deja solo los de 4 o más. En la página de cada proveedor, el bloque «CALIFICACIÓN DEL EQUIPO» muestra cada punto y cada compra calificada."
+   "expect": "Los hechos los mide SOLU; la calificación la pone el equipo. La lista de Proveedores tiene la columna «Calificación» (el promedio que le dio el equipo, sobre 5, y en cuántas compras) y el enlace «Bien calificados», que deja solo los de 4 o más. En la página de cada proveedor, el bloque «CALIFICACIÓN DEL EQUIPO» muestra cada punto y cada compra calificada."
   },
   {
    "id": "localizar",
