@@ -9,6 +9,7 @@ import { HUNT_STALE_MS, LEADS_MAX, LEADS_PER_ROUND, contactNote, confidenceLabel
 import { HuntWaiting } from "@/components/HuntWaiting";
 import { HuntForm } from "@/components/HuntForm";
 import { LeadMailLink, MAIL_LABEL, WebLeadCard, mailHint } from "@/components/WebLeadCard";
+import { HISTORY_SWING, SCORE_MAX, knownSuppliers, scoreLeads } from "@/lib/lead-score";
 import { moreLeads, saveLead, startHunt } from "../actions";
 
 export default async function HuntPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; l?: string; n?: string }> }) {
@@ -53,7 +54,11 @@ export default async function HuntPage({ params, searchParams }: { params: Promi
     answers.equivalents ? t("acepta equivalentes", "equivalents accepted") : null,
     answers.details || null,
   ].filter(Boolean).join(" · ");
-  const groups = (["HIGH", "MEDIUM", "LOW"] as const).map((c) => ({ c, leads: hunt.leads.filter((l) => l.confidence === c) })).filter((g) => g.leads.length);
+  // Puntaje de cada vendedor (owner, 2026-12-03): by rule, from what the search stored; inside each group the best first.
+  const scores = scoreLeads(hunt.leads, () => answers.country || "Colombia", await knownSuppliers(hunt.leads));
+  const pts = (l: { id: string }) => scores.get(l.id)?.total ?? 0;
+  const best = hunt.leads.length > 1 ? [...hunt.leads].sort((a, b) => pts(b) - pts(a))[0] : null;
+  const groups = (["HIGH", "MEDIUM", "LOW"] as const).map((c) => ({ c, leads: hunt.leads.filter((l) => l.confidence === c).sort((a, b) => pts(b) - pts(a)) })).filter((g) => g.leads.length);
   const HINT: Record<string, string> = {
     HIGH: t("El número de parte exacto se vio en la página del vendedor.", "The exact part number was seen on the seller's page."),
     MEDIUM: t("Todo indica que la tienen, pero falta comprobarlo en la página.", "Everything suggests they have it, but it still has to be checked on the page."),
@@ -145,12 +150,13 @@ export default async function HuntPage({ params, searchParams }: { params: Promi
             <>
               <p className="wl-count">{t(`${hunt.leads.length} vendedor(es) encontrados:`, `${hunt.leads.length} seller(s) found:`)} {groups.map((g) => <span key={g.c} className={`sig ${g.c === "HIGH" ? "ok" : g.c === "MEDIUM" ? "attn" : "wait"}`}>{g.leads.length} · {confidenceLabel(g.c, t)}</span>)}</p>
               <p className="src" style={{ margin: "0 0 12px" }}>{t("La confianza dice qué tan seguro es que ESE vendedor tiene ESTA pieza. No califica al vendedor ni su precio. Lo que se ve en una página es una referencia: la oferta real es la que el vendedor te confirme.", "Confidence says how sure it is that THAT seller has THIS piece. It does not rate the seller or the price. What a page shows is a reference: the real offer is what the seller confirms to you.")}</p>
+              <p className="src" id="puntaje" style={{ margin: "0 0 12px" }}><b>{t("El puntaje (de 0 a 100) sí compara a los vendedores", "The score (0 to 100) does compare the sellers")}</b>{t(`: confianza ${SCORE_MAX.trust}, precio ${SCORE_MAX.price}, disponibilidad ${SCORE_MAX.availability}, ubicación ${SCORE_MAX.place}, contacto ${SCORE_MAX.contact} y tipo de vendedor ${SCORE_MAX.kind}. Si ya le compramos, la calificación del equipo le suma o le resta hasta ${HISTORY_SWING}. En cada vendedor, «Por qué este puntaje» muestra la cuenta.`, `: confidence ${SCORE_MAX.trust}, price ${SCORE_MAX.price}, availability ${SCORE_MAX.availability}, location ${SCORE_MAX.place}, contact ${SCORE_MAX.contact} and kind of seller ${SCORE_MAX.kind}. If we already bought from them, the team's rating adds or takes away up to ${HISTORY_SWING}. On each seller, “Why this score” shows the sum.`)}{best && <> {t("Mejor puntaje:", "Best score:")} <a href={`#l-${best.id}`}><b>{best.seller}</b> ({pts(best)})</a>.</>}</p>
               {groups.map((g) => (
                 <section key={g.c} className="jblock loc-sec">
                   <div className="jbh"><b>{confidenceLabel(g.c, t).toUpperCase()}</b><span className="grow" /><span className="src">{HINT[g.c]}</span></div>
                   <div className="loc-list">
                     {g.leads.map((l) => (
-                      <WebLeadCard key={l.id} l={l} t={t} n2={i.n2} mailedAt={mailed.get(l.id)} day={i.day} openContact={sp.l === l.id && !!sp.err?.startsWith("contacto")}>
+                      <WebLeadCard key={l.id} l={l} t={t} n2={i.n2} score={scores.get(l.id)} mailedAt={mailed.get(l.id)} day={i.day} openContact={sp.l === l.id && !!sp.err?.startsWith("contacto")}>
                         {l.deal ? (
                           <div className="wl-save">
                             <span>

@@ -3405,3 +3405,14 @@ input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
 .rate-track i.low { background: var(--attn); }
 .loc-chip.good { background: var(--ok-soft, var(--surface-sunken)); color: var(--ok); font-weight: 600; }
 @media (max-width: 560px) { .rate-bar { grid-template-columns: 1fr 36px; } .rate-bar .rate-track, .rate-bar .src { grid-column: 1 / -1; } }
+
+/* Puntaje de cada vendedor encontrado en internet (owner, 2026-12-03): the number on the card and the sum behind it. */
+.wl-score { font-weight: 700; }
+.wl-why { margin: 6px 0 0; }
+.wl-why > summary { cursor: pointer; display: inline-block; }
+.wl-score-t { width: 100%; margin: 6px 0; font-size: 13px; border-collapse: collapse; }
+.wl-score-t th { text-align: left; font-weight: 600; white-space: nowrap; padding: 3px 10px 3px 0; vertical-align: top; }
+.wl-score-t td { padding: 3px 10px 3px 0; vertical-align: top; border: 0; }
+.wl-score-t td.n { white-space: nowrap; text-align: right; }
+.wl-known { margin: 6px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 560px) { .wl-score-t th { white-space: normal; } }

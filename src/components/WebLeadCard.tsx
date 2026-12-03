@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { closedText, confidenceLabel, kindLabel, reasonText } from "@/lib/web-hunt";
+import { scoreTone, type LeadScore } from "@/lib/lead-score";
+import { GOOD_FROM, WEAK_UNDER, scoreText } from "@/lib/supplier-rating";
 import { findLeadContact, setLeadContact } from "@/app/(app)/localizar/internet/actions";
 
 export type WebLeadView = {
@@ -14,7 +16,7 @@ type T = (es: string, en: string) => string;
 const TONE: Record<string, string> = { HIGH: "ok", MEDIUM: "attn", LOW: "wait" };
 
 /** One seller found on the internet: who it is, how sure SOLU is and why, the direct link, and how to reach them. */
-export function WebLeadCard({ l, t, n2, mailedAt, day, from = "hunt", openContact, children }: { l: WebLeadView; t: T; n2: (v: number) => string; mailedAt?: Date | null; day?: (d: Date) => string; from?: string; openContact?: boolean; children?: ReactNode }) {
+export function WebLeadCard({ l, t, n2, mailedAt, day, from = "hunt", openContact, score, children }: { l: WebLeadView; t: T; n2: (v: number) => string; mailedAt?: Date | null; day?: (d: Date) => string; from?: string; openContact?: boolean; score?: LeadScore; children?: ReactNode }) {
   const cond = l.condition === "REFURBISHED" ? t("reacondicionada", "refurbished") : l.condition === "USED" ? t("usada", "used") : l.condition === "NEW" ? t("nueva", "new") : null;
   return (
     <article className={`wl wl-${l.confidence.toLowerCase()}`} id={`l-${l.id}`}>
@@ -23,8 +25,27 @@ export function WebLeadCard({ l, t, n2, mailedAt, day, from = "hunt", openContac
         <span className="loc-chip">{kindLabel(l.sellerKind, t)}</span>
         {l.country && <span className="src">{l.country}</span>}
         <span className="grow" />
+        {score && <span className={`sig ${scoreTone(score.total)} wl-score`}>{t(`Puntaje ${score.total} de 100`, `Score ${score.total} of 100`)}</span>}
         <span className={`sig ${TONE[l.confidence] ?? "wait"}`}>{confidenceLabel(l.confidence, t)}</span>
       </div>
+      {score && (
+        <details className="wl-why">
+          <summary className="link small">{t("Por qué este puntaje", "Why this score")}</summary>
+          <table className="wl-score-t">
+            <tbody>
+              {score.parts.map((p) => (
+                <tr key={p.key}>
+                  <th scope="row">{t(p.es, p.en)}</th>
+                  <td className="n mono">{p.key === "history" ? `${p.points > 0 ? "+" : ""}${p.points}` : `${p.points} ${t("de", "of")} ${p.max}`}</td>
+                  <td>{t(p.whyEs, p.whyEn)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <span className="src">{t("El puntaje lo calcula SOLU con reglas fijas a partir de lo que se vio en internet; no es una opinión de la IA. Lo que no se sabe no suma: al confirmarlo con el vendedor, la opción puede ser mejor de lo que dice el número.", "SOLU works out the score with fixed rules from what was seen on the internet; it is not the AI's opinion. What is not known adds nothing: once confirmed with the seller, the option may be better than the number says.")}</span>
+        </details>
+      )}
+      {score?.known && <p className="wl-known"><a href={`/suppliers/${score.known.id}#calificacion`}>{t(`Ya es proveedor nuestro: ${score.known.name}`, `Already a supplier of ours: ${score.known.name}`)}</a>{score.known.avg != null ? <span className={`sig ${score.known.avg >= GOOD_FROM ? "ok" : score.known.avg < WEAK_UNDER ? "risk" : "attn"}`}>{t(`calificación del equipo ${scoreText(score.known.avg, true)} de 5`, `team rating ${scoreText(score.known.avg, false)} of 5`)}</span> : <span className="src">{t("el equipo aún no lo ha calificado", "the team has not rated it yet")}</span>}</p>}
       {l.title && <div className="wl-title">{l.title}</div>}
       <ul className="loc-why">
         {l.reasons.map((r) => <li key={r}>{reasonText(r, t)}</li>)}

@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { aiConfigured, aiSpentThisMonth, monthlyCap } from "@/lib/ai";
 import { LeadMailLink, WebLeadCard } from "@/components/WebLeadCard";
 import { HuntForm } from "@/components/HuntForm";
-import { HUNT_STALE_MS, contactNote, huntStart, leadsMailedAt } from "@/lib/web-hunt";
+import { HUNT_STALE_MS, contactNote, huntStart, leadsMailedAt, type HuntAnswers } from "@/lib/web-hunt";
+import { knownSuppliers, scoreLeads } from "@/lib/lead-score";
 import { leadAsSource, unsaveLead } from "@/app/(app)/localizar/internet/actions";
 
 type T = (es: string, en: string) => string;
@@ -19,6 +20,14 @@ export async function NeedWebLeads({ dealId, t, n2, day, editable, tab, searchFo
     db.webHunt.findMany({ where: { dealId, status: { in: ["DONE", "RUNNING"] } }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, query: true, status: true, userName: true, createdAt: true, answers: true, _count: { select: { leads: true } } } }),
     aiSpentThisMonth(),
   ]);
+  // The same score as on the search result: each saved seller is compared with all the sellers of its own search.
+  const huntIds = [...new Set(leads.map((l) => l.huntId))];
+  const [peers, ownHunts] = huntIds.length ? await Promise.all([
+    db.webLead.findMany({ where: { huntId: { in: huntIds } } }),
+    db.webHunt.findMany({ where: { id: { in: huntIds } }, select: { id: true, answers: true } }),
+  ]) : [[], []];
+  const destOf = (huntId: string) => (ownHunts.find((h) => h.id === huntId)?.answers as HuntAnswers | null)?.country || "Colombia";
+  const scores = scoreLeads(peers, destOf, await knownSuppliers(peers));
   const cNote = contactNote(ok, err, n, t);
   const mailed = await leadsMailedAt(leads.map((l) => l.id));
   const cap = monthlyCap();
@@ -55,7 +64,7 @@ export async function NeedWebLeads({ dealId, t, n2, day, editable, tab, searchFo
           <div className="jbh" style={{ marginTop: 14 }}><b>{t("OPCIONES GUARDADAS EN ESTA NECESIDAD", "OPTIONS SAVED ON THIS NEED")}</b><span className="grow" /><span className="sig info">{leads.length}</span></div>
           <div className="loc-list">
             {leads.map((l) => (
-              <WebLeadCard key={l.id} l={l} t={t} n2={n2} mailedAt={mailed.get(l.id)} day={day} from={`deal:${tab}`}>
+              <WebLeadCard key={l.id} l={l} t={t} n2={n2} score={scores.get(l.id)} mailedAt={mailed.get(l.id)} day={day} from={`deal:${tab}`}>
                 <div className="wl-save">
                   {l.supplier ? (
                     <span><span className="sig ok">{t("Es la fuente de esta Necesidad", "It is this Need's source")}</span> <Link href={`/suppliers/${l.supplier.id}`}>{t(`Abrir el proveedor ${l.supplier.name}`, `Open supplier ${l.supplier.name}`)}</Link></span>
