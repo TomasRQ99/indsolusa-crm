@@ -100,7 +100,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
   const au = est ? acct?.next : acct;
   const count = (f: (p: (typeof live)[number]) => boolean) => real.reduce((a, p) => a + (f(p) ? p.qty : 0), 0);
   const autos: { k: DhlAuto; name: string; n: number; usd: number | null; why: string }[] = [
-    { k: "oversize", name: DHL_NAMES.oversize, n: count((p) => p.oversize), usd: au?.oversizeUsd ?? null, why: t(`un lado de más de ${block.limits.oversizeAnyDimensionOverCm} cm`, `one side over ${block.limits.oversizeAnyDimensionOverCm} cm`) },
+    { k: "oversize", name: DHL_NAMES.oversize, n: count((p) => p.oversize), usd: au?.oversizeUsd ?? null, why: block.limits.oversizeSecondDimensionOverCm != null ? t(`el lado más largo de más de ${block.limits.oversizeAnyDimensionOverCm} cm, o el segundo de más de ${block.limits.oversizeSecondDimensionOverCm} cm`, `the longest side over ${block.limits.oversizeAnyDimensionOverCm} cm, or the second over ${block.limits.oversizeSecondDimensionOverCm} cm`) : t(`un lado de más de ${block.limits.oversizeAnyDimensionOverCm} cm`, `one side over ${block.limits.oversizeAnyDimensionOverCm} cm`) },
     { k: "overweight", name: DHL_NAMES.overweight, n: count((p) => p.overweight), usd: au?.overweightUsd ?? null, why: t(`más de ${block.limits.overweightPieceOverKg} kg de peso real o volumétrico`, `over ${block.limits.overweightPieceOverKg} kg actual or volumetric`) },
     { k: "nonConveyable", name: DHL_NAMES.nonConveyable, n: count((p) => p.nonConveyable), usd: au?.nonConveyableUsd ?? null, why: t(`peso real entre ${block.limits.nonConveyableWeightKg.from} y ${block.limits.nonConveyableWeightKg.to} kg`, `actual weight between ${block.limits.nonConveyableWeightKg.from} and ${block.limits.nonConveyableWeightKg.to} kg`) },
   ];
@@ -321,7 +321,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
         </table>
         <div className="duty-go">
           <button type="button" className="btn secondary sm" onClick={() => { setRows((rs) => [...rs, EMPTY]); touch(); }}>{t("+ Agregar caja", "+ Add box")}</button>
-          {real.length > 0 && <span className="src">{t(`Suma ${kgf(sumKg)} kg → peso cobrable `, `Adds up to ${kgf(sumKg)} kg → chargeable weight `)}<b>{kgf(chargeKg)} kg</b>{t(" (hasta 30 kg sube al medio kilo siguiente; de ahí en adelante, al kilo siguiente).", " (up to 30 kg it goes up to the next half kilo; above that, to the next kilo).")}</span>}
+          {real.length > 0 && <span className="src">{t(`Suma ${kgf(sumKg)} kg → peso cobrable `, `Adds up to ${kgf(sumKg)} kg → chargeable weight `)}<b>{kgf(chargeKg)} kg</b>{t(" (cada caja sube al medio kilo siguiente hasta 30 kg y, de ahí en adelante, al kilo siguiente; luego se suman).", " (each box goes up to the next half kilo up to 30 kg and, above that, to the next kilo; then they are added).")}</span>}
         </div>
       </div>
 

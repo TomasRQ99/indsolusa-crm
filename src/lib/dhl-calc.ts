@@ -7,7 +7,7 @@
 //
 // ASSUMPTIONS that DHL's files do not state (owner: "keep each one in a single clearly named place"; to be confirmed
 // against real DHL invoices). Each has its own function or constant below, marked ASSUMPTION n:
-//   1. Chargeable weight = greater of actual and volumetric PER PIECE, then summed        → pieceChargeKg()
+//   1. Chargeable weight = greater of actual and volumetric PER PIECE, rounded up PER PIECE, then summed → pieceChargeKg()
 //   2. Which surcharges the fuel % applies to                                              → FUEL_APPLIES_BY_DEFAULT
 //   3. Bodegaje uses the chargeable weight and is skipped with DHL24 descargue directo     → bodegajeCop()
 //   4. The customs discount tier changes only agenciamiento and DHL24                      → tierValues()
@@ -40,7 +40,7 @@ export type DhlTariff = {
   meta: { title: string; validFrom: string; validTo: string };
   limits: {
     volumetricDivisorCm3PerKg: number; maxShipmentKg: number; maxPieceKg: number; maxPieceLengthCm: number;
-    oversizeAnyDimensionOverCm: number; overweightPieceOverKg: number; nonConveyableWeightKg: { from: number; to: number };
+    oversizeAnyDimensionOverCm: number; oversizeSecondDimensionOverCm?: number; overweightPieceOverKg: number; nonConveyableWeightKg: { from: number; to: number };
     saturdayDelivery: { maxShipmentKg: number; maxPieceKg: number };
   };
   accounts: Record<string, { discountPercentAlreadyApplied?: Record<string, number>; products: Record<string, DhlRateTable>; accountSurcharges?: AccountTerms }>;
@@ -102,7 +102,7 @@ export type DhlLine = { key: string; kind: "FREIGHT" | "PREMIUM" | "AUTO" | "OPT
   basis?: DhlBasis };
 export type DhlBasis = "PUBLISHED" | "ESTIMATED";
 export type DhlCustomsLine = { key: string; name: string; detail: string; amount: number };
-export type DhlPieceOut = DhlPieceIn & { volKg: number; chargeKg: number; oversize: boolean; overweight: boolean; nonConveyable: boolean };
+export type DhlPieceOut = DhlPieceIn & { volKg: number; rawKg?: number; chargeKg: number; oversize: boolean; overweight: boolean; nonConveyable: boolean };
 export type DhlError = { code: "DOMESTIC" | "COUNTRY" | "NO_ROUTE" | "ACCOUNT" | "PIECES" | "MAX_SHIPMENT" | "MAX_PIECE" | "MAX_LENGTH" | "SATURDAY" | "ENVELOPE" | "NO_RATE"; a?: string };
 export type DhlNote = "NO_FUEL" | "OUT_OF_VALIDITY" | "ESTIMATED_INCREASE" | "DOCS_AS_PARCEL" | "NO_TRM" | "OVERWEIGHT_EXEMPT";
 export type DhlResult = {
@@ -174,24 +174,29 @@ export function dhlHasAreaSplit(t: DhlTariff, product: DhlProduct | null, origin
 }
 
 // ---------- weight ----------
-/** ASSUMPTION 1. Each piece is charged by the greater of its actual and its volumetric weight; the pieces are then
- *  added. (The other reading compares the two totals of the shipment once.) */
-export function pieceChargeKg(p: DhlPieceIn, divisor: number): { volKg: number; chargeKg: number } {
+/** ASSUMPTION 1. Each piece is charged by the greater of its actual and its volumetric weight, ROUNDED UP PIECE BY
+ *  PIECE (owner, 2026-12-03: "round each box", as the team's Excel did), and the pieces are then added. `rawKg` is
+ *  the greater weight before rounding. */
+export function pieceChargeKg(p: DhlPieceIn, divisor: number): { volKg: number; rawKg: number; chargeKg: number } {
   const volKg = (p.l * p.w * p.h) / divisor;
-  return { volKg, chargeKg: Math.max(p.kg, volKg) };
+  const rawKg = Math.max(p.kg, volKg);
+  return { volKg, rawKg, chargeKg: roundChargeable(rawKg) };
 }
 
-/** Up to 30 kg the total goes up to the next half kilo; above 30 kg, to the next whole kilo. */
+/** Up to 30 kg a weight goes up to the next half kilo; above 30 kg, to the next whole kilo. Applied to each piece,
+ *  and once more to their sum (two half kilos can add up past 30 kg, where the table has whole kilos only). */
 export function roundChargeable(totalKg: number): number {
   const x = Math.round(totalKg * 1e6) / 1e6;
   return x <= 30 ? Math.ceil(x * 2 - 1e-9) / 2 : Math.ceil(x - 1e-9);
 }
 
-/** ASSUMPTION 5. Oversize: one side over the limit. Overweight: actual or volumetric weight over the limit.
+/** ASSUMPTION 5. Oversize: the longest side over the limit, or the second-longest over its own limit when the file
+ *  has one (owner, 2026-12-03: apply DHL's "second-longest side over 80 cm"). Overweight: actual or volumetric weight over the limit.
  *  Non-conveyable: actual weight inside DHL's band, and never on a piece that is already oversize or overweight
  *  (even when the account does not pay the overweight charge). */
 export function pieceFlags(p: DhlPieceIn, volKg: number, lim: DhlTariff["limits"]) {
-  const oversize = Math.max(p.l, p.w, p.h) > lim.oversizeAnyDimensionOverCm;
+  const sides = [p.l, p.w, p.h].sort((a, b) => b - a);
+  const oversize = sides[0] > lim.oversizeAnyDimensionOverCm || (lim.oversizeSecondDimensionOverCm != null && sides[1] > lim.oversizeSecondDimensionOverCm);
   const overweight = Math.max(p.kg, volKg) > lim.overweightPieceOverKg;
   const nonConveyable = !oversize && !overweight && p.kg >= lim.nonConveyableWeightKg.from && p.kg <= lim.nonConveyableWeightKg.to;
   return { oversize, overweight, nonConveyable };
@@ -410,7 +415,7 @@ export function dhlCalc(t: DhlTariff, i: DhlInput): DhlResult {
   if (picked.some((x) => x.p.name === DHL_NAMES.saturday) && (kg > lim.saturdayDelivery.maxShipmentKg || out.some((p) => p.kg > lim.saturdayDelivery.maxPieceKg))) errors.push({ code: "SATURDAY", a: `${lim.saturdayDelivery.maxShipmentKg}/${lim.saturdayDelivery.maxPieceKg}` });
   let shipType: DhlShipType = i.shipType;
   const notes: DhlNote[] = [];
-  if (shipType === "ENVELOPE" && (!table.envelope || sumKg > table.envelope.maxKg + 1e-9)) errors.push({ code: "ENVELOPE", a: String(table.envelope?.maxKg ?? "") });
+  if (shipType === "ENVELOPE" && (!table.envelope || out.reduce((a, p) => a + (p.rawKg ?? p.chargeKg) * p.qty, 0) > table.envelope.maxKg + 1e-9)) errors.push({ code: "ENVELOPE", a: String(table.envelope?.maxKg ?? "") });
   if (shipType === "DOCUMENT" && !table.documents?.[kg.toFixed(1)]) { shipType = "PARCEL"; notes.push("DOCS_AS_PARCEL"); }
   if (errors.length) return { ok: false, errors };
 

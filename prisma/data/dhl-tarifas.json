@@ -22,6 +22,7 @@
   "maxPieceKg": 1000,
   "maxPieceLengthCm": 300,
   "oversizeAnyDimensionOverCm": 100,
+  "oversizeSecondDimensionOverCm": 80,
   "overweightPieceOverKg": 70,
   "nonConveyableWeightKg": {
    "from": 25,
@@ -1088,7 +1089,8 @@
    },
    "accountSurcharges": {
     "shipmentValueProtection": {
-     "exempt": true
+     "exempt": false,
+     "note": "El tarifario de la cuenta lo marca exento; el dueño pidió el 2026-12-03 que el seguro salga con un valor real: se cobra la tarifa publicada (17.50 USD o 1.00% del valor, el mayor)."
     },
     "oversizePiece": {
      "usdPerPiece": 33
@@ -3284,7 +3286,8 @@
    },
    "accountSurcharges": {
     "shipmentValueProtection": {
-     "exempt": true
+     "exempt": false,
+     "note": "El tarifario de la cuenta lo marca exento; el dueño pidió el 2026-12-03 que el seguro salga con un valor real: se cobra la tarifa publicada (17.50 USD o 1.00% del valor, el mayor)."
     },
     "oversizePiece": {
      "usdPerPiece": 33
