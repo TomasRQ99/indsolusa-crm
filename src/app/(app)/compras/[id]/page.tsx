@@ -9,6 +9,7 @@ import { SpoFreight } from "@/components/SpoFreight";
 import { SpoReceipt } from "@/components/SpoReceipt";
 import { SpoRating } from "@/components/SpoRating";
 import { EarlyArrivalNote } from "@/components/EarlyArrivalNote";
+import { SagrilaftNote } from "@/components/Sagrilaft";
 import { fullReadiness } from "@/lib/pr-auth";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -120,6 +121,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
       <OpenOnLand />
       {sp.ok && okMsg[sp.ok] && <div className="note okn">{okMsg[sp.ok]}</div>}
       <EarlyArrivalNote spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
+      <SagrilaftNote supplierId={spo.supplierId} t={t} />
       {sp.err && errMsg[sp.err] && <div className="note risk">{errMsg[sp.err]}</div>}
 
       <header className="jh">

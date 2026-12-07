@@ -457,7 +457,7 @@
     "Abre un proveedor: revisa los tiempos reales hasta despacho y lo cotizado frente a lo comprado.",
     "Inicia una necesidad para uno de sus productos con [[Crear y abrir]]."
    ],
-   "expect": "Los hechos los mide SOLU; la calificación la pone el equipo. La lista de Proveedores tiene la columna «Calificación» (el promedio que le dio el equipo, sobre 5, y en cuántas compras) y el enlace «Bien calificados», que deja solo los de 4 o más. En la página de cada proveedor, el bloque «CALIFICACIÓN DEL EQUIPO» muestra cada punto y cada compra calificada. La columna «Reputación» y el bloque «REPUTACIÓN INTERNA» resumen en un número, de 0 a 100, la puntualidad que midió SOLU, la calificación del equipo y los reportes."
+   "expect": "Los hechos los mide SOLU; la calificación la pone el equipo. La lista de Proveedores tiene la columna «Calificación» (el promedio que le dio el equipo, sobre 5, y en cuántas compras) y el enlace «Bien calificados», que deja solo los de 4 o más. En la página de cada proveedor, el bloque «CALIFICACIÓN DEL EQUIPO» muestra cada punto y cada compra calificada. La columna «Reputación» y el bloque «REPUTACIÓN INTERNA» resumen en un número, de 0 a 100, la puntualidad que midió SOLU, la calificación del equipo y los reportes. La columna «SAGRILAFT» y el primer bloque de la página del proveedor, «SAGRILAFT · ESTUDIO DEL PROVEEDOR», dicen si su estudio anual está vigente, por vencer, vencido o sin hacer; el enlace «SAGRILAFT pendiente» deja solo los proveedores a los que les compramos sin estudio vigente."
   },
   {
    "id": "reputacion-proveedor",
@@ -471,6 +471,22 @@
     "No hay nada que llenar: la reputación cambia sola cada vez que se registra la llegada completa de una compra, y cuando alguien califica o reporta al proveedor en la orden de compra."
    ],
    "expect": "La mitad de la reputación es la puntualidad y la otra mitad la calificación del equipo; si solo hay una de las dos, vale esa. Puntualidad: cada compra recibida completa vale 100 si llegó a tiempo o antes, 60 si llegó hasta 3 días tarde, 30 hasta 7 días tarde y 0 con más de 7 días. Cada reporte resta: 25 si mintió sobre el producto o dejó de responder, 8 los demás (un «Entregó tarde» que SOLU ya midió no se cuenta dos veces). Con un reporte de que mintió o dejó de responder, la reputación no pasa de 45. Niveles: Muy confiable desde 80, Confiable desde 60, Con reservas desde 40, Poco confiable por debajo. Un proveedor nuevo no tiene mala reputación: no tiene ninguna. La reputación ordena a los proveedores al pedir cotización, se ve al elegir proveedor y le suma o le resta hasta 10 puntos al «Puntaje» de un vendedor encontrado en internet que ya es proveedor nuestro."
+  },
+  {
+   "id": "sagrilaft-proveedor",
+   "m": "mercado",
+   "t": "SAGRILAFT: estudio anual del proveedor",
+   "path": "MERCADO → Clientes y proveedores → Proveedores → un proveedor → SAGRILAFT · ESTUDIO DEL PROVEEDOR",
+   "why": "Con cada proveedor nuevo, y después una vez al año, hay que revisar que la empresa y sus socios no aparezcan en listas de lavado de activos, financiación del terrorismo o armas, y confirmar en Google Maps que la empresa existe. SOLU guarda el registro y su PDF en el archivo del proveedor, cuenta el año y avisa cuando falta.",
+   "steps": [
+    "Abre [[Proveedores]]. La columna «SAGRILAFT» dice cómo está cada uno: «Sin estudio», «Vigente hasta…», «Vence en … d», «Vencido…» o «No pasa». El enlace «SAGRILAFT pendiente» deja solo los proveedores a los que les estamos comprando y que no tienen estudio vigente.",
+    "Abre el proveedor. El primer bloque es «SAGRILAFT · ESTUDIO DEL PROVEEDOR». Abre «Registrar el estudio SAGRILAFT» (si ya hay uno dice «Registrar la revisión de este año»).",
+    "Haz clic en [[Buscar la empresa en Google Maps]]: se abre Google Maps en otra pestaña con el nombre del proveedor. Confirma que la empresa existe y copia la dirección y el enlace del lugar. Al lado están las listas para consultar a mano: «OFAC (lista Clinton)», «Naciones Unidas» y «Unión Europea».",
+    "Llena «Fecha del estudio» y «Resultado» (son lo único obligatorio). Marca en «Qué se revisó» lo que se hizo, escribe los socios y el representante legal que se consultaron, pega la dirección y el enlace de Google Maps, y sube el «PDF del estudio».",
+    "Haz clic en [[Guardar estudio]].",
+    "Si el PDF llega después, en ese mismo registro abre «Agregar el PDF», elige el archivo y haz clic en [[Subir archivo]]."
+   ],
+   "expect": "El estudio vale un año desde su fecha. El encabezado del bloque queda en «SAGRILAFT vigente hasta…»; 30 días antes cambia a «vence en … días», y al cumplirse el año a «vencido». Un registro sin PDF queda marcado «Falta: el PDF del estudio» hasta que se suba. Cada estudio queda en el archivo del proveedor con su fecha, su resultado, lo que se revisó, quién lo registró y sus archivos; no se edita: la revisión del año siguiente es un registro nuevo (solo Gerencia puede quitar uno registrado por error). Cuando un proveedor no tiene estudio vigente, SOLU lo dice en la Necesidad (pestaña Localizar, si ya se eligió ese proveedor), en la orden de compra, en el estudio de mercado y en la campana de Gerencia, Dirección, Finanzas y el Negociador operativo. Es un aviso: no bloquea la compra. Con resultado «No pasa», el aviso sale en rojo y dice que no se le debe comprar hasta que Gerencia lo revise. SOLU no hace el estudio ni consulta las listas: guarda lo que la persona o la firma contratada encontró."
   },
   {
    "id": "localizar",
@@ -591,10 +607,43 @@
     "En «BUSCAR LA PIEZA EN INTERNET», justo debajo de la pieza, abre [[Buscar esta pieza en internet]] (si ya hay búsquedas dice «Buscar más opciones en internet»), revisa lo que se va a buscar y haz clic en [[Buscar en internet]]: no hay que ir a Mercado. Cuando termine, guarda los vendedores que sirvan: quedan aquí, en «OPCIONES GUARDADAS EN ESTA NECESIDAD», con su enlace directo, su contacto y el botón «Enviar un correo con la solicitud». Para seguir con uno, haz clic en [[Usar como fuente]]: queda como proveedor y como la fuente de la Necesidad.",
     "En «2 · FOTOS», sube la foto de la placa o de la pieza y haz clic en [[Subir fotos]]. Con el número de parte o una foto basta; las dos es mejor.",
     "En «3 · DÓNDE BUSCARLA», lee la lista: son los proveedores con los que ya trabajamos, ordenados para esta pieza, cada uno con su razón (ya nos la vendió, nos la cotizó, maneja la marca, compras recibidas).",
+    "Antes de decidir, mira los dos bloques que siguen. En «ESTUDIO DE MERCADO DE COMPRA», [[Abrir el estudio de mercado]] muestra lado a lado todos los precios y la disponibilidad que SOLU ya tiene de la pieza. En «POSICIÓN ARANCELARIA Y RESTRICCIONES», [[Revisar con IA]] dice bajo qué posición entra al país de destino y si algo restringe su transporte o su importación.",
     "En «4 · ¿YA ESTÁ LOCALIZADA?», escribe cuál es exactamente la pieza, elige el proveedor si ya lo sabes y haz clic en [[La pieza está localizada]].",
     "Para avisarle al cliente cómo va, haz clic en [[Escribir al cliente: avance de su solicitud]]: el correo ya viene escrito con lo que SOLU sabe de la Necesidad."
    ],
-   "expect": "Al marcarla localizada, el paso «Localizar» queda en verde y sigue «Fuente». Sin número de parte, la lista de proveedores solo puede ordenarse por su historia general. Las fotos quedan en la Necesidad y se pueden adjuntar a los correos del cliente. Si la pieza no era esa, «No era esa pieza» la devuelve a sin localizar."
+   "expect": "Al marcarla localizada, el paso «Localizar» queda en verde y sigue «Fuente». Sin número de parte, la lista de proveedores solo puede ordenarse por su historia general. Las fotos quedan en la Necesidad y se pueden adjuntar a los correos del cliente. Si la pieza no era esa, «No era esa pieza» la devuelve a sin localizar. Si el proveedor elegido no tiene el estudio SAGRILAFT vigente, encima de «4 · ¿YA ESTÁ LOCALIZADA?» sale un aviso con el enlace «Registrar el estudio»: no bloquea, pero hay que hacerlo antes de comprarle."
+  },
+  {
+   "id": "estudio-mercado",
+   "m": "comercial",
+   "t": "Estudio de mercado de compra",
+   "path": "COMERCIAL → Necesidades → una tarjeta → Localizar → ESTUDIO DE MERCADO DE COMPRA",
+   "why": "Antes de elegir a quién comprarle, ver lado a lado todos los precios y la disponibilidad que SOLU ya tiene de la pieza: lo que nos cotizaron los proveedores, lo que pagamos antes y lo que publican los vendedores en internet. SOLU compara; la decisión es del negociador y queda escrita.",
+   "steps": [
+    "En la Necesidad, abre la pestaña [[Localizar]] y baja al bloque «ESTUDIO DE MERCADO DE COMPRA». Dice cuántas opciones hay hoy y cuántas tienen precio. Haz clic en [[Abrir el estudio de mercado]].",
+    "Lee la tabla de cada pieza: una fila por vendedor, de la más barata a la más cara. «De dónde sale el dato» dice si es una «Cotización del proveedor a nosotros», «Lo que pagamos la última vez» o un «Precio publicado en internet», con su fecha y qué tan firme es. «≈ USD» es el precio pasado a dólares con la tasa de mercado de hoy, para comparar monedas distintas; «Total» lo multiplica por la cantidad de la Necesidad.",
+    "Mira las marcas: «Precio más bajo» y «Entrega más rápida». En «Qué sabemos del vendedor» están su «Puntaje» (si salió de la búsqueda en internet), su «Reputación» (si ya le compramos), «SAGRILAFT vigente» y las alertas con ⚠: cotización vencida, compra antigua, precio muy por debajo de los demás, sin estudio SAGRILAFT.",
+    "Si faltan precios, el bloque «LO QUE FALTA PARA DECIDIR MEJOR» dice qué hacer y lleva allá con el enlace «Ir»: buscar la pieza en internet, pedir cotización a varios proveedores o escribirles a los vendedores que no publican el precio.",
+    "Marca en la tabla el círculo de la opción con la que vas a seguir, escribe en «Por qué esta opción» qué pesó más y haz clic en [[Guardar estudio y decisión]].",
+    "Para imprimirlo o dejarlo en PDF, haz clic en [[Imprimir / guardar PDF]]."
+   ],
+   "expect": "Arriba salen el número de opciones, el precio más bajo, la mediana (el precio del medio) y el más alto. SOLU no inventa precios ni elige: muestra lo que ya está guardado. Un precio muy por debajo de los demás (40 % o más bajo la mediana) no recibe la marca «Precio más bajo»: recibe una alerta para confirmar que es original, nueva y la misma referencia. Al guardar, el estudio queda en «ESTUDIOS GUARDADOS» tal como estaba ese día, con tu nombre, la opción elegida y el porqué; aunque después lleguen precios nuevos, el guardado no cambia. Elegir aquí no cambia la fuente de la Necesidad: eso se hace en Localizar («Usar como fuente») o en Fuente. Sin número de parte, SOLU no puede traer cotizaciones ni compras anteriores de esa referencia."
+  },
+  {
+   "id": "posicion-arancelaria",
+   "m": "comercial",
+   "t": "Posición arancelaria y restricciones",
+   "path": "COMERCIAL → Necesidades → una tarjeta → Localizar → POSICIÓN ARANCELARIA Y RESTRICCIONES",
+   "why": "Saber, antes de elegir proveedor y prometer fecha, bajo qué posición arancelaria entra la pieza al país de destino y si algo restringe su transporte, su entrada al país o su salida del país de origen. Una restricción descubierta tarde es mercancía detenida en aduana.",
+   "steps": [
+    "En la Necesidad, abre la pestaña [[Localizar]] y baja al bloque «POSICIÓN ARANCELARIA Y RESTRICCIONES». Se revisa con las piezas guardadas en «1 · LA PIEZA».",
+    "Elige el «País de destino»: viene el país del cliente y, si no lo tiene, Colombia. Si ya sabes de dónde sale la pieza, elige «Sale de (país del proveedor)» y «Fabricado en»; si no, déjalos en «Todavía no sé» y «No sé: que la IA lo busque».",
+    "Haz clic en [[Revisar con IA]]. Tarda de 1 a 3 minutos y puedes seguir trabajando en la Necesidad.",
+    "Lee la tabla de piezas: la «Posición arancelaria» sale completa (la línea del país de destino) solo cuando la IA la vio en el arancel; si no, salen 6 dígitos y los demás los confirma la agencia de aduana. Al lado está qué cubre esa posición y, si hay duda entre dos, qué lo decide.",
+    "Lee los cuatro grupos: «TRANSPORTE», «ENTRADA AL PAÍS DE DESTINO», «SALIDA DEL PAÍS DE ORIGEN» y «OTROS». Cada dato trae su nivel («Sin restricción encontrada», «Por confirmar», «Requiere permiso o trámite» o «Prohibido»), «Qué hacer» y la fuente con su enlace.",
+    "Cuando lo confirmes con la agencia de aduana o el transportador, anótalo en el cuadro de abajo y haz clic en [[Marcar como revisada]]."
+   ],
+   "expect": "El encabezado del bloque muestra el nivel más fuerte que se encontró, y «Revisada» cuando alguien la marcó, con su nombre y la fecha. La etiqueta de confianza de cada dato la pone SOLU por regla: alta si sale de una página oficial que la búsqueda sí encontró, media si la página no es oficial, baja si no se pudo comprobar la fuente. Es una indicación para confirmar con la agencia de aduana y el transportador, no un concepto oficial. El resultado queda guardado en la Necesidad y también aparece arriba en el estudio de mercado; «Revisar otra vez con IA» hace una revisión nueva. Si la IA no está conectada o falla, SOLU lo dice y no cambia nada. Para calcular cuánto se paga de arancel e impuestos, usa «Calcular impuestos con IA» en la Liquidación de costos."
   },
   {
    "id": "journey-catchup",
@@ -1271,7 +1320,7 @@
     "En la columna derecha, LISTA PARA LIBERAR muestra cada punto con «✓» o «!». Cada punto es un enlace: haz clic y SOLU te lleva a donde se resuelve. Cuando no tenga pendientes, haz clic en [[Liberar Supplier PO]].",
     "En PLAN DE PAGO, haz clic en [[Solicitar este pago]] en cada hito. Si después hay que cambiar la orden: [[Crear nueva versión]]."
    ],
-   "expect": "Las solicitudes de pago van a Administración → Pagos a proveedores para verificación. Si la lista dice «Falta: pedir la autorización de esta compra» (por ejemplo, primera compra a un proveedor nuevo), haz clic en esa línea y pídela en el requerimiento. Si dice «Falta: que se autorice esta compra», la lista nombra quién puede hacerlo: esa persona entra con su usuario, abre el enlace y hace clic en «Autorizar». Quien la pide no la autoriza, salvo Gerencia: si la pidió Gerencia, ella misma puede autorizarla y queda registrado así. Si una Necesidad quedó con una orden de más en borrador (un duplicado), ábrela y, debajo del botón de liberar, usa «Descartar este borrador»: mientras exista, el paso «Compra» la espera. Preparar otra vez la misma orden ya no crea un duplicado: SOLU abre la que existe. Si subes el costo de la orden después de que la compra fue autorizada, esa autorización ya no la cubre: arriba, junto al requerimiento, SOLU avisa «La autorización anterior ya no cubre esta compra» y hay que pedirla otra vez. Al liberar la orden, la nota «Colocar la compra al proveedor…» que SOLU dejó como siguiente movimiento de la Necesidad al aceptar la OC se quita sola; un siguiente movimiento escrito por una persona no se toca."
+   "expect": "Las solicitudes de pago van a Administración → Pagos a proveedores para verificación. Si la lista dice «Falta: pedir la autorización de esta compra» (por ejemplo, primera compra a un proveedor nuevo), haz clic en esa línea y pídela en el requerimiento. Si dice «Falta: que se autorice esta compra», la lista nombra quién puede hacerlo: esa persona entra con su usuario, abre el enlace y hace clic en «Autorizar». Quien la pide no la autoriza, salvo Gerencia: si la pidió Gerencia, ella misma puede autorizarla y queda registrado así. Si una Necesidad quedó con una orden de más en borrador (un duplicado), ábrela y, debajo del botón de liberar, usa «Descartar este borrador»: mientras exista, el paso «Compra» la espera. Preparar otra vez la misma orden ya no crea un duplicado: SOLU abre la que existe. Si subes el costo de la orden después de que la compra fue autorizada, esa autorización ya no la cubre: arriba, junto al requerimiento, SOLU avisa «La autorización anterior ya no cubre esta compra» y hay que pedirla otra vez. Al liberar la orden, la nota «Colocar la compra al proveedor…» que SOLU dejó como siguiente movimiento de la Necesidad al aceptar la OC se quita sola; un siguiente movimiento escrito por una persona no se toca. Si el proveedor de la orden no tiene el estudio SAGRILAFT vigente, arriba de la orden sale un aviso con el enlace «Registrar el estudio». Es un aviso: no bloquea la orden."
   },
   {
    "id": "calificar-proveedor",

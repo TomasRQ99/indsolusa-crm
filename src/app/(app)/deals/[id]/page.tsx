@@ -53,6 +53,10 @@ import { ProductRows } from "@/components/ProductRows";
 import { DutyCheck } from "@/components/DutyCheck";
 import { SheetAiFill } from "@/components/SheetAiFill";
 import { dutyBlock } from "@/lib/duty-check";
+import { TariffCheck } from "@/components/TariffCheck";
+import { tariffBlock } from "@/lib/tariff-check";
+import { studyGlance } from "@/lib/purchase-study";
+import { SagrilaftNote } from "@/components/Sagrilaft";
 import { DhlCalc } from "@/components/DhlCalc";
 import { dhlBlock } from "@/lib/dhl-store";
 import { quoteAdjustPending } from "@/lib/quote-reminder";
@@ -124,6 +128,8 @@ export default async function JourneyPage({
   // "Calcular impuestos con IA" on the cost sheet: today's saved values and the last check of this Need.
   const duty = tab === "source" && editable ? await dutyBlock(deal.id) : null;
   const dhl = tab === "source" && editable ? await dhlBlock(deal.id) : null;
+  // Localizar (owner, 2026-12-07): the purchase market study in one line, and the tariff heading and restrictions check.
+  const [study, tariff] = tab === "locate" ? await Promise.all([studyGlance(deal.id), tariffBlock(deal.id)]) : [null, null];
   const self = `/deals/${deal.id}`;
   const backUrl = tab === "resumen" ? self : `${self}?tab=${tab}`;
 
@@ -769,6 +775,24 @@ export default async function JourneyPage({
             <span className="src">{t("un correo por proveedor, ya escrito con las piezas de esta Necesidad", "one email per supplier, already written with this Need's pieces")}</span>
           </p>
         </section>
+
+        {study && (
+          <section className="jblock" id="estudio">
+            <div className="jbh"><b>{t("ESTUDIO DE MERCADO DE COMPRA", "PURCHASE MARKET STUDY")}</b><span className="grow" />{study.last ? <span className="sig ok">{t(`Decisión guardada · ${i.date(study.last.createdAt)}`, `Decision saved · ${i.date(study.last.createdAt)}`)}</span> : study.priced >= 2 ? <span className="sig info">{t(`${study.priced} precios para comparar`, `${study.priced} prices to compare`)}</span> : <span className="sig wait">{t("Faltan precios para comparar", "Prices to compare are missing")}</span>}</div>
+            <p className="small muted">{t("Todos los precios y la disponibilidad que SOLU ya tiene de esta pieza, lado a lado y en dólares: lo que nos cotizaron los proveedores, lo que pagamos antes y lo que publican los vendedores en internet. Sirve para decidir a quién comprarle y dejar escrito por qué.", "Every price and availability SOLU already holds for this piece, side by side and in dollars: what suppliers quoted us, what we paid before and what sellers publish on the internet. It helps decide who to buy from and leave written why.")}</p>
+            <p className="small">
+              {study.total === 0
+                ? t("Todavía no hay opciones: busca la pieza en internet (arriba) o pide cotización a varios proveedores (bloque 3) y aparecerán aquí.", "There are no options yet: search the internet for the piece (above) or ask several suppliers for a quote (block 3) and they will appear here.")
+                : <>{t(`Hoy hay ${study.total} opción(es), ${study.priced} con precio`, `Today there are ${study.total} option(s), ${study.priced} with a price`)}{study.minUsd != null && study.maxUsd != null && study.priced >= 2 ? t(`: de USD ${i.n2(study.minUsd)} a USD ${i.n2(study.maxUsd)} por unidad.`, `: from USD ${i.n2(study.minUsd)} to USD ${i.n2(study.maxUsd)} per unit.`) : "."}</>}
+              {study.last?.chosenLabel ? <> {t("Se eligió", "Chosen")}: <b>{study.last.chosenLabel}</b> ({study.last.decidedByName}).</> : null}
+            </p>
+            <p className="small" style={{ marginTop: 8 }}><Link className="btn" href={`${self}/estudio`}>{t("Abrir el estudio de mercado", "Open the market study")}</Link></p>
+          </section>
+        )}
+
+        {tariff && <TariffCheck lang={user.lang === "EN" ? "EN" : "ES"} dealId={deal.id} pieces={tariff.pieces} last={tariff.last} defaults={tariff.defaults} editable={canEditOps(user, deal.ownerId)} />}
+
+        {deal.locatedSupplierId && <SagrilaftNote supplierId={deal.locatedSupplierId} t={t} />}
 
         <section className={`jblock${deal.locatedAt ? "" : " loc-pending"}`} id="localizada">
           <div className="jbh"><b>{t("4 · ¿YA ESTÁ LOCALIZADA?", "4 · IS IT LOCATED?")}</b><span className="grow" />{deal.locatedAt ? <span className="sig ok">{t(`Localizada · ${i.day(deal.locatedAt)}`, `Located · ${i.day(deal.locatedAt)}`)}</span> : <span className="sig attn">{t("Sin localizar", "Not located")}</span>}</div>

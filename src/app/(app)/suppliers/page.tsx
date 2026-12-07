@@ -5,6 +5,7 @@ import { makeI18n } from "@/lib/i18n";
 import { createSupplier, updateSupplier } from "../operaciones/actions";
 import { GOOD_FROM, WEAK_UNDER, isGood, ratingSummaries, scoreText } from "@/lib/supplier-rating";
 import { repLevel, reputations } from "@/lib/supplier-reputation";
+import { lastReviews, pendingReviews, reviewStatus, stateTone } from "@/lib/sagrilaft";
 
 export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ nuevo?: string; volver?: string; ok?: string; prov?: string; f?: string }> }) {
   const user = await requireUser();
@@ -22,7 +23,12 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   // The internal reputation, 0 to 100: punctuality SOLU measured, the team's rating and the reports.
   const reps = await reputations();
   const onlyGood = sp.f === "buenos";
-  const shown = onlyGood ? suppliers.filter((s) => isGood(ratings.get(s.id))).sort((a, b) => (ratings.get(b.id)!.avg ?? 0) - (ratings.get(a.id)!.avg ?? 0)) : suppliers;
+  // SAGRILAFT: the last study of each supplier; «SAGRILAFT pendiente» = the ones we are buying from without a valid one.
+  const now = new Date();
+  const [reviews, pending] = await Promise.all([lastReviews(), pendingReviews(now)]);
+  const pendingIds = new Set(pending.map((p) => p.id));
+  const onlyPending = sp.f === "sagrilaft";
+  const shown = onlyGood ? suppliers.filter((s) => isGood(ratings.get(s.id))).sort((a, b) => (ratings.get(b.id)!.avg ?? 0) - (ratings.get(a.id)!.avg ?? 0)) : onlyPending ? suppliers.filter((s) => pendingIds.has(s.id)) : suppliers;
   const goodCount = suppliers.filter((s) => isGood(ratings.get(s.id))).length;
 
   return (
@@ -66,13 +72,19 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       <p className="small" id="filtro-calificacion">
         {onlyGood
           ? <><b>{t(`Bien calificados (${goodCount})`, `Well rated (${goodCount})`)}</b> · <Link href="/suppliers">{t("Ver todos", "See all")}</Link></>
-          : <><b>{t(`Todos (${suppliers.length})`, `All (${suppliers.length})`)}</b> · <Link href="/suppliers?f=buenos#filtro-calificacion">{t(`Bien calificados (${goodCount})`, `Well rated (${goodCount})`)}</Link></>}
-        <span className="src"> · {t(`calificación del equipo de ${GOOD_FROM} en adelante, sobre 5`, `team rating of ${GOOD_FROM} or more, out of 5`)}{t(", y sin reportes de que mintió o dejó de responder", ", and no reports that it lied or stopped answering")}</span>
+          : onlyPending
+            ? <><b>{t(`SAGRILAFT pendiente (${pending.length})`, `SAGRILAFT pending (${pending.length})`)}</b> · <Link href="/suppliers">{t("Ver todos", "See all")}</Link></>
+            : <><b>{t(`Todos (${suppliers.length})`, `All (${suppliers.length})`)}</b> · <Link href="/suppliers?f=buenos#filtro-calificacion">{t(`Bien calificados (${goodCount})`, `Well rated (${goodCount})`)}</Link></>}
+        {!onlyPending && <> · <Link href="/suppliers?f=sagrilaft#filtro-calificacion" className={pending.length ? "risk-t" : undefined}>{t(`SAGRILAFT pendiente (${pending.length})`, `SAGRILAFT pending (${pending.length})`)}</Link></>}
+        <span className="src"> · {onlyPending
+          ? t("proveedores con una orden de compra abierta o del último año, sin estudio SAGRILAFT vigente", "suppliers with an open purchase order or one in the last year, without a valid SAGRILAFT study")
+          : <>{t(`calificación del equipo de ${GOOD_FROM} en adelante, sobre 5`, `team rating of ${GOOD_FROM} or more, out of 5`)}{t(", y sin reportes de que mintió o dejó de responder", ", and no reports that it lied or stopped answering")}</>}</span>
       </p>
       {onlyGood && !shown.length && <p className="note">{t("Todavía no hay proveedores bien calificados. Se califican en la orden de compra, cuando llegan los productos.", "There are no well-rated suppliers yet. They are rated on the purchase order, once the products arrive.")}</p>}
+      {onlyPending && !shown.length && <p className="note okn">{t("Todos los proveedores a los que les estamos comprando tienen su estudio SAGRILAFT vigente.", "Every supplier we are buying from has a valid SAGRILAFT study.")}</p>}
       <div className="card flush">
         <table>
-          <thead><tr><th>{t("Proveedor", "Supplier")}</th><th>{t("Reputación", "Reputation")}</th><th>{t("Calificación", "Rating")}</th><th>{t("Contacto", "Contact")}</th><th>{t("Perfil bancario", "Bank profile")}</th><th className="n">Supplier PO</th><th /></tr></thead>
+          <thead><tr><th>{t("Proveedor", "Supplier")}</th><th>{t("Reputación", "Reputation")}</th><th>{t("Calificación", "Rating")}</th><th>SAGRILAFT</th><th>{t("Contacto", "Contact")}</th><th>{t("Perfil bancario", "Bank profile")}</th><th className="n">Supplier PO</th><th /></tr></thead>
           <tbody>
             {shown.map((s) => (
               <tr key={s.id} id={s.id}>
@@ -81,6 +93,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
                 <td>{(() => { const r = ratings.get(s.id); return r && r.avg != null
                   ? <Link href={`/suppliers/${s.id}#calificacion`} className={`sig ${r.avg >= GOOD_FROM ? "ok" : r.avg < WEAK_UNDER ? "risk" : "attn"}`}>{scoreText(r.avg, i.es)} {t("de 5", "of 5")} · {r.count}</Link>
                   : <span className="src">{t("sin calificar", "not rated")}</span>; })()}{(() => { const r = ratings.get(s.id); const n = r ? r.problems.reduce((a, x) => a + x.count, 0) : 0; return n ? <Link href={`/suppliers/${s.id}#reportes`} className={`sig ${r!.serious ? "risk" : "attn"} block-chip`}>{t(`${n} reporte${n === 1 ? "" : "s"}`, `${n} report${n === 1 ? "" : "s"}`)}</Link> : null; })()}</td>
+                <td>{(() => { const st = reviewStatus(reviews.get(s.id), now); return <Link href={`/suppliers/${s.id}#sagrilaft`} className={`sig ${st.state === "NONE" && !pendingIds.has(s.id) ? "wait" : stateTone(st.state)}`}>{st.state === "NONE" ? t("Sin estudio", "No study") : st.state === "REJECTED" ? t("No pasa", "Does not pass") : st.state === "EXPIRED" ? t(`Vencido ${i.date(st.validUntil!)}`, `Expired ${i.date(st.validUntil!)}`) : st.state === "SOON" ? t(`Vence en ${st.days} d`, `Runs out in ${st.days} d`) : t(`Vigente hasta ${i.date(st.validUntil!)}`, `Valid until ${i.date(st.validUntil!)}`)}</Link>; })()}</td>
                 <td className="small">{s.email ?? "—"}<span className="src">{s.phone ?? ""}</span>{s.website && <span className="src block">{s.website.replace(/^https?:\/\//, "")}</span>}</td>
                 <td>
                   {s.bankVerifiedAt ? (
@@ -107,7 +120,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
                 </td>
               </tr>
             ))}
-            {suppliers.length === 0 && <tr><td colSpan={6} className="empty"><b>{t("Aún no hay proveedores", "No suppliers yet")}</b></td></tr>}
+            {suppliers.length === 0 && <tr><td colSpan={8} className="empty"><b>{t("Aún no hay proveedores", "No suppliers yet")}</b></td></tr>}
           </tbody>
         </table>
       </div>

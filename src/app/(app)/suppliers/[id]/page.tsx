@@ -11,12 +11,15 @@ import { createNeedFromContext } from "../../productos/actions";
 import { replyLabel, supplierEvidence } from "@/lib/supplier-evidence";
 import { GOOD_FROM, RATING_POINTS, WEAK_UNDER, isGood, problemLabel, scoreText, summarize } from "@/lib/supplier-rating";
 import { REP_LEVELS, repLevel, repWhy, reputations } from "@/lib/supplier-reputation";
+import { SagrilaftBlock } from "@/components/Sagrilaft";
+import { isGerencia } from "@/lib/permissions";
 
-export default async function Supplier360({ params }: { params: Promise<{ id: string }> }) {
+export default async function Supplier360({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
   const { id } = await params;
+  const sp = await searchParams;
   const [s, customers] = await Promise.all([
     db.supplier.findUnique({ where: { id }, include: supplierInclude }),
     db.account.findMany({ where: { deals: { some: { supplierPos: { some: { supplierId: id } } } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
@@ -132,6 +135,7 @@ export default async function Supplier360({ params }: { params: Promise<{ id: st
 
       <div className="jbody">
         <div className="jmain">
+          <SagrilaftBlock supplier={s} t={t} day={i.date} ok={sp.ok} err={sp.err} gerencia={isGerencia(user)} />
           <section className="jblock" id="reputacion">
             <div className="jbh"><b>{t("REPUTACIÓN INTERNA", "INTERNAL REPUTATION")}</b><span className="grow" />{rep?.score == null ? <span className="sig wait">{t("Sin historia todavía", "No history yet")}</span> : <span className={`sig ${repLevel(rep.score).tone}`}>{rep.score} {t("de 100", "of 100")} · {t(repLevel(rep.score).es, repLevel(rep.score).en)}</span>}</div>
             {rep?.score == null ? (

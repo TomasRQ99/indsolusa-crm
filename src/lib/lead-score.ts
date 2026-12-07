@@ -35,8 +35,8 @@ const COL = new Set(["colombia", "co", "col"]);
 /** One word for a country written in different ways, so "USA" and "Estados Unidos" are the same place. */
 export const countryKey = (v: string | null | undefined) => { const f = fold(v ?? ""); return !f ? "" : USA.has(f) ? "usa" : COL.has(f) ? "colombia" : f; };
 
-const IN_STOCK = /in stock|en stock|en existencia|disponible|available|ships today|ship today|same day|entrega inmediata|inmediat|ready to ship|listo para despacho|\b\d+\s*(pcs|pieces|units|unidades|piezas|und)\b/i;
-const NO_STOCK = /out of stock|agotad|sin existencia|sin stock|no disponible|not available|unavailable|backorder|back order|discontinu|descontinuad|obsolet|sold out|bajo pedido|on request|lead time|plazo de|semanas|weeks/i;
+export const IN_STOCK = /in stock|en stock|en existencia|disponible|available|ships today|ship today|same day|entrega inmediata|inmediat|ready to ship|listo para despacho|\b\d+\s*(pcs|pieces|units|unidades|piezas|und)\b/i;
+export const NO_STOCK = /out of stock|agotad|sin existencia|sin stock|no disponible|not available|unavailable|backorder|back order|discontinu|descontinuad|obsolet|sold out|bajo pedido|on request|lead time|plazo de|semanas|weeks/i;
 
 /** The score of each seller. Prices are compared only between sellers of the same search and the same currency. */
 export function scoreLeads(leads: Lead[], deliveryCountry: (huntId: string) => string, known: Map<string, KnownSupplier>): Map<string, LeadScore> {

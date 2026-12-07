@@ -14,6 +14,7 @@ import { adminAttention } from "./admin-attention";
 import { teamAttention } from "./team-attention";
 import { projectAttention } from "./projects";
 import { arrivalTitle, earlyArrivalsOpen } from "./early-arrival";
+import { pendingReviews } from "./sagrilaft";
 
 // Attention for the shell: a module shows a counter only when it holds objects that
 // need THIS person (amber = needs movement or clarity, red = result at risk).
@@ -88,7 +89,10 @@ export async function shellAttention(user: SessionUser, i: I18n) {
 
   // Good news that asks for one action: a purchase arrived earlier than expected and the customer has not been told.
   const early = await earlyArrivalsOpen({ ownerIds: manager || user.role === "NEGOCIADOR_OPERATIVO" ? null : [user.id] });
+  // SAGRILAFT: one line for whoever buys or answers for the company, when a supplier we are buying from has no valid study.
+  const sag = manager || user.role === "NEGOCIADOR_OPERATIVO" || user.role === "FINANZAS" ? await pendingReviews() : [];
   const alerts: Alert[] = [
+    ...(sag.length ? [{ key: "sagrilaft", tone: (sag.some((x) => x.status.state === "REJECTED") ? "risk" : "attn") as "attn" | "risk", href: sag.length === 1 ? `/suppliers/${sag[0].id}#sagrilaft` : "/suppliers?f=sagrilaft#filtro-calificacion", text: sag.length === 1 ? t(`SAGRILAFT pendiente: ${sag[0].name} no tiene estudio vigente`, `SAGRILAFT pending: ${sag[0].name} has no valid study`) : t(`SAGRILAFT pendiente: ${sag.length} proveedores a los que les compramos no tienen estudio vigente`, `SAGRILAFT pending: ${sag.length} suppliers we buy from have no valid study`) }] : []),
     ...early.map((e) => ({ key: `ea${e.id}`, tone: e.earlyDays < 0 ? "attn" as const : "ok" as const, href: `/compras/${e.id}#anticipada`, text: `${arrivalTitle(e.earlyDays, t, false)}: ${e.code} · ${e.earlyDays < 0 ? t(`revisa si hay que avisarle a ${e.deal.account.name}`, `check whether ${e.deal.account.name} must be told`) : t(`avísale a ${e.deal.account.name}`, `tell ${e.deal.account.name}`)}` })),
     ...broken.map((r) => ({ key: `b${r.id}`, tone: "risk" as const, href: `/administracion/cobrar?f=${r.id}`, text: t(`Compromiso incumplido: ${r.account.name} · ${i.money(r.cash.balance)}`, `Commitment missed: ${r.account.name} · ${i.money(r.cash.balance)}`) })),
     ...toVerify.map((p) => ({ key: `v${p.id}`, tone: "risk" as const, href: `/administracion/pagos-proveedores/${p.id}`, text: t(`Verificar datos bancarios de ${p.supplierPo.supplier.name}`, `Verify ${p.supplierPo.supplier.name}'s bank data`) })),

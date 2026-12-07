@@ -462,6 +462,8 @@ model Deal {
   sourcingSearches      SourcingSearch[]
   webHunts              WebHunt[]
   dutyChecks            DutyCheck[]
+  tariffChecks          TariffCheck[]
+  purchaseStudies       PurchaseStudy[]
   dhlCalcs              DhlCalc[]
   webLeads              WebLead[]
   supplyOptions         SupplyOption[]
@@ -979,6 +981,7 @@ model Supplier {
   internalPurchases    InternalPurchase[]
   webLeads             WebLead[]
   ratings              SupplierRating[]
+  reviews              SupplierReview[]
 }
 
 model SupplierPO {
@@ -6440,4 +6443,102 @@ model MeetingAgent {
   id       String   @id @default("main")
   seenAt   DateTime
   computer String   @default("")
+}
+
+// ---------- Estudio de mercado de compra · SAGRILAFT · Posición arancelaria (owner, 2026-12-07) ----------
+
+/// "Estudio de mercado de compra" (owner, 2026-12-07): while locating a piece, every price and availability SOLU
+/// already holds for it (internet search, supplier quotes, earlier purchases) side by side. A row is written only
+/// when the negotiator saves the study with a decision: the comparison is kept exactly as it was that day.
+model PurchaseStudy {
+  id            String   @id @default(cuid())
+  dealId        String
+  deal          Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// the comparison as it was when saved: lib/purchase-study.ts Study
+  snapshot      Json
+  /// the option the negotiator chose (key of a row in the snapshot), how it read, and why
+  chosenKey     String?
+  chosenLabel   String?
+  reason        String?
+  decidedById   String
+  decidedByName String
+  createdAt     DateTime @default(now())
+
+  @@index([dealId, createdAt])
+}
+
+/// SAGRILAFT (owner, 2026-12-07): the yearly study of a supplier — the company and its partners against money
+/// laundering / terrorism financing lists, and a Google Maps check that the company exists. Made for every new
+/// supplier and once a year. The study's PDF stays in the supplier's file (SupplierReviewFile).
+model SupplierReview {
+  id             String               @id @default(cuid())
+  supplierId     String
+  supplier       Supplier             @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  /// the day the study was made (not the day it was typed in)
+  reviewedAt     DateTime
+  /// reviewedAt + 1 year
+  validUntil     DateTime
+  /// FIRST | ANNUAL
+  kind           String
+  /// CLEAR | FINDINGS | REJECTED
+  result         String
+  /// what was checked: COMPANY | PARTNERS | MAPS
+  checks         String[]             @default([])
+  /// partners and legal representative that were looked up
+  partners       String?
+  /// who made the study (the firm, the tool, or the person)
+  provider       String?
+  mapsUrl        String?
+  mapsAddress    String?
+  note           String?
+  recordedById   String
+  recordedByName String
+  createdAt      DateTime             @default(now())
+  files          SupplierReviewFile[]
+
+  @@index([supplierId, reviewedAt])
+}
+
+model SupplierReviewFile {
+  id        String         @id @default(cuid())
+  reviewId  String
+  review    SupplierReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  /// STUDY | MAPS
+  kind      String
+  fileName  String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime       @default(now())
+
+  @@index([reviewId])
+}
+
+/// "Posición arancelaria y restricciones" (owner, 2026-12-07): the AI classifies the pieces of a Need and looks up
+/// what restricts moving them to the destination country (transport, import, export, other). An indication a person
+/// confirms with the customs broker, never a ruling; "confirmed*" is that person's word.
+model TariffCheck {
+  id            String    @id @default(cuid())
+  dealId        String
+  deal          Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// what was asked: {from, madeIn, to, pieces: [{n, code, description, qty}]}
+  input         Json
+  lang          String    @default("ES")
+  /// RUNNING | DONE | FAILED
+  status        String    @default("RUNNING")
+  failCode      String?
+  failNote      String?
+  /// lib/tariff.ts TariffResult
+  result        Json?
+  confirmedAt   DateTime?
+  confirmedBy   String?
+  confirmedNote String?
+  searches      Int       @default(0)
+  costUsd       Decimal?  @db.Decimal(10, 5)
+  userId        String?
+  userName      String
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([dealId, createdAt])
 }

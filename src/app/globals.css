@@ -3353,6 +3353,57 @@ a.co-opt:hover { border-color: var(--brand); }
 .duty .note ul, .duty-res > .src ul { margin: 4px 0 0; padding-left: 18px; }
 .duty .note.attn { flex-direction: column; gap: 2px; }
 input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
+/* Need · Localizar: "Posición arancelaria y restricciones" (the AI's findings by area; a person confirms them). */
+.tar-res { margin-top: 10px; }
+.tar-pieces td { vertical-align: top; }
+.tar-area { display: flex; flex-direction: column; gap: 6px; }
+.tar-area-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.tar-area-h b { font-size: 12px; letter-spacing: .05em; }
+.tar-f { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; padding: 8px 12px; background: var(--surface); min-width: 0; }
+.tar-f.ok { border-left-color: var(--ok); }
+.tar-f.attn { border-left-color: var(--attn); }
+.tar-f.risk { border-left-color: var(--risk); }
+.tar-f-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tar-f-h .grow { flex: 1 1 0; }
+.tar-f p { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.tar-f .tar-act { background: var(--surface-sunken); border-radius: 6px; padding: 4px 8px; }
+.tar-confirm { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.tar-confirm label { flex: 1 1 320px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+/* Supplier · SAGRILAFT: the yearly study, its record and its PDF. */
+.sag-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.sag-list > li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+.sag-list > li.on { border-color: var(--brand); }
+.sag-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sag-checks { margin: 6px 0; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.sag-checks li { border: 0; padding: 0; }
+.sag-checks li.no { color: var(--ink-2); }
+.tar-res .note.attn { flex-direction: column; gap: 2px; }
+.tar-res .note ul, .tar-res > .src ul { margin: 4px 0 0; padding-left: 18px; }
+.sag-checks li.yes { color: var(--ok); }
+.sag-file { display: block; overflow-wrap: anywhere; }
+.sag-add { margin-top: 4px; }
+.sag-new { margin-top: 10px; }
+.sag-set { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sag-set legend { font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
+.jform .sag-set label.sag-opt, .sag-opt { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.sag-opt input { width: auto; flex: none; margin-top: 3px; }
+/* Need · "Estudio de mercado de compra": every known price for the piece side by side. */
+.ms-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.ms-top > div { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--surface); min-width: 0; align-items: flex-start; }
+.ms-top .k { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2); }
+.ms-top b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.ms-table td { vertical-align: top; }
+.ms-table tr.on td { background: var(--brand-soft); }
+.ms-table td.n { text-align: right; white-space: nowrap; }
+.ms-table .block-chip { display: flex; width: fit-content; margin: 3px 0 0 auto; }
+.ms-table td:not(.n) .block-chip { margin-left: 0; }
+.ms-flags { margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; color: var(--attn); font-size: 12px; }
+.ms-flags li::before { content: "⚠ "; }
+.ms-gaps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+@media print {
+  .no-print { display: none !important; }
+  .ms .jblock { break-inside: avoid; }
+}
 /* Cost settlement: "Calculadora DHL" (freight, surcharges and customs agency from the contract rate cards). */
 .dhl .duty-q label small, .dhl-tick small, .dhl-lines small { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
 /* The Need's form styles every label as a tall column (.jw .jform label): the tick rows must win over it. */
