@@ -224,4 +224,15 @@ test("oversize: longest side over 100 cm, or second-longest over 80 cm", () => {
   assert.equal(n(90, 80, 80), false);
 });
 
+// DHL's own quote on MyDHL, 2026-12-07 (Spain → Uruguay, 3.5 kg, account 4738): transport 320.87 − discount 208.57,
+// Demand Surcharge 1.93, fuel 39.69, total 153.92. The fuel is 34.75 % of (112.30 + 1.93).
+test("matches DHL's own quote: Spain to Uruguay 3.5 kg, demand 1.93 for the shipment, fuel 34.75 %", () => {
+  const r = ok(dhlCalc(t, base({ origin: "ES", dest: "UY", pieces: [{ qty: 1, kg: 3.5, l: 45, w: 25, h: 12 }], fuelPct: 34.75, demandUsd: 1.93, demandUsdKg: 5 })));
+  const line = (k: string) => r.lines.find((l) => l.key === k)?.amount;
+  assert.equal(line("freight"), 112.3);
+  assert.equal(line("demand"), 1.93);
+  assert.equal(line("fuel"), 39.69);
+  assert.equal(r.transportUsd, 153.92);
+});
+
 console.log(process.exitCode ? "DHL calculator: there are failures" : `DHL calculator: ${passed} tests passed`);

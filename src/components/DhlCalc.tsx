@@ -37,7 +37,9 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
   const [dutiesUsd, setDutiesUsd] = useState(str(was?.dutiesTaxesUsd));
   const [declared, setDeclared] = useState(str(was?.declaredValueUsd ?? block.defaults.declaredUsd));
   const [fuel, setFuel] = useState(was?.fuelPct != null ? String(was.fuelPct) : block.settings.fuelPct != null ? String(block.settings.fuelPct) : "");
-  const [demand, setDemand] = useState(str(was?.demandUsdKg ?? block.settings.demandUsdKg));
+  // DHL's own quote shows the demand surcharge as one amount for the shipment: that is the way it is asked first.
+  const [demandBy, setDemandBy] = useState<"TOTAL" | "KG">((was?.demandUsd ?? 0) > 0 ? "TOTAL" : (was?.demandUsdKg ?? 0) > 0 ? "KG" : "TOTAL");
+  const [demand, setDemand] = useState((was?.demandUsd ?? 0) > 0 ? str(was?.demandUsd) : (was?.demandUsdKg ?? 0) > 0 ? str(was?.demandUsdKg) : "");
   const [nextYear, setNextYear] = useState((was?.increasePct ?? 0) > 0);
   const wc = was?.customs;
   const [cOn, setCOn] = useState(wc?.on ?? false);
@@ -149,7 +151,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
     NO_RATE: t("No hay tarifa para ese peso y esa zona en la tabla.", "There is no rate for that weight and zone in the table."),
   }[e.code]);
   const noteText = (k: DhlNote) => ({
-    NO_FUEL: t("SIN RECARGO POR COMBUSTIBLE: no escribiste el % de combustible del mes. DHL siempre lo cobra: este total está incompleto.", "WITHOUT FUEL SURCHARGE: you did not type this month's fuel %. DHL always charges it: this total is incomplete."),
+    NO_FUEL: t("Este total no incluye el recargo por combustible. Si lo quieres sumar, escribe el % y calcula de nuevo.", "This total does not include the fuel surcharge. To add it, type the % and calculate again."),
     OUT_OF_VALIDITY: t(`Estas tarifas valen del ${block.validFrom} al ${block.validTo} y la fecha de hoy está por fuera: pídele a DHL las tarifas vigentes y confirma el valor.`, `These rates are valid from ${block.validFrom} to ${block.validTo} and today is outside that: ask DHL for the current rates and confirm the amount.`),
     ESTIMATED_INCREASE: t(`ESTIMADO ${nextY}: el flete es la tarifa de ${thisY} más el aumento anunciado. Los recargos van con el valor de ${nextY} que DHL ya publicó; los que DHL no ha publicado, con el de ${thisY} más el aumento. La agencia de aduana va con los valores de ${thisY}. Cuando DHL entregue las tarifas de ${nextY}, se reemplazan y este aviso desaparece.`, `ESTIMATE ${nextY}: the freight is the ${thisY} rate plus the announced increase. Surcharges use the ${nextY} amount DHL has already published; those DHL has not published use the ${thisY} amount plus the increase. The customs agency uses the ${thisY} amounts. When DHL hands over the ${nextY} rates, they replace these and this notice goes away.`),
     DOCS_AS_PARCEL: t("Los documentos de más de 2 kg se cobran con la tarifa de paquete.", "Documents over 2 kg are charged at the parcel rate."),
@@ -167,7 +169,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
       pieces: real.map(({ qty, kg, l, w, h }) => ({ qty, kg, l, w, h })), autoOff,
       options: ticked.map((o) => ({ id: o.id, n: opts[o.id] ? num(opts[o.id]!) : null })),
       dutiesTaxesUsd: num(dutiesUsd), declaredValueUsd: num(declared),
-      fuelPct: fuel.trim() === "" ? null : Number(fuel.replace(",", ".")), demandUsdKg: num(demand),
+      fuelPct: fuel.trim() === "" ? null : Number(fuel.replace(",", ".")), demandUsdKg: demandBy === "KG" ? num(demand) : 0, demandUsd: demandBy === "TOTAL" ? num(demand) : 0,
       customs: { on: cOn && !!customsKind, tier: cfg.tier, ivaPct: cfg.ivaPct, dhl24, bodegajeWithDhl24: bodAnyway, onlineProcess: online, parciales, lines: num(cLines), dutiesTaxesCop: num(dutiesCop), days: num(days), trm: num(trm) || null, exportItems: expItems },
     };
     setBusy(true);
@@ -339,12 +341,19 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
 
       <div className="duty-q">
         <label>{t("Recargo por combustible del mes (%)", "This month's fuel surcharge (%)")}
-          <input type="number" min="0" max="200" step="0.01" inputMode="decimal" value={fuel} onChange={(e) => { setFuel(e.currentTarget.value); touch(); }} placeholder={t("Míralo en mydhl.express.dhl", "See mydhl.express.dhl")} className={fuel.trim() === "" ? "dhl-miss" : undefined} />
-          <small>{fuel.trim() === "" ? t("Obligatorio: DHL lo publica cada mes y no está en las tarifas.", "Required: DHL publishes it every month and it is not in the rate cards.") : t("Es el último que se escribió: confirma que sea el de este mes.", "It is the last one typed: confirm it is this month's.")}</small>
+          <input type="number" min="0" max="200" step="0.01" inputMode="decimal" value={fuel} onChange={(e) => { setFuel(e.currentTarget.value); touch(); }} placeholder={t("Míralo en mydhl.express.dhl", "See mydhl.express.dhl")} />
+          <small>{fuel.trim() === "" ? t("Opcional: si lo dejas vacío, el precio sale sin este recargo. DHL lo cobra sobre la tarifa ya con descuento.", "Optional: if you leave it empty, the price comes without this surcharge. DHL charges it on the rate after the discount.") : t("Es el último que se escribió: confirma que sea el de esta semana. DHL lo cobra sobre la tarifa ya con descuento.", "It is the last one typed: confirm it is this week's. DHL charges it on the rate after the discount.")}</small>
+          {fuel.trim() !== "" && Number(fuel.replace(",", ".")) > 0 && Number(fuel.replace(",", ".")) < 20 && <small className="dhl-low" role="status">{t("Este % parece bajo. En MyDHL se saca así: «Recargo por Combustible» ÷ («Cargos de transporte» − «Descuento aplicado» + «Demand Surcharge») × 100. No lo dividas por la tarifa sin descuento.", "This % looks low. In MyDHL it is worked out like this: “Recargo por Combustible” ÷ (“Cargos de transporte” − “Descuento aplicado” + “Demand Surcharge”) × 100. Do not divide it by the rate before the discount.")}</small>}
         </label>
-        <label>{t("Extracargo por demanda (USD por kg)", "Demand surcharge (USD per kg)")}
-          <input type="number" min="0" step="0.01" inputMode="decimal" value={demand} onChange={(e) => { setDemand(e.currentTarget.value); touch(); }} placeholder="0" />
-          <small>{t("Solo en las temporadas que define DHL. Si no hay, déjalo en 0.", "Only in the seasons DHL defines. If there is none, leave it at 0.")}</small>
+        <label>{t("Extracargo por demanda (USD)", "Demand surcharge (USD)")}
+          <span className="dhl-pair">
+            <input type="number" min="0" step="0.01" inputMode="decimal" value={demand} onChange={(e) => { setDemand(e.currentTarget.value); touch(); }} placeholder="0" />
+            <select value={demandBy} onChange={(e) => { setDemandBy(e.currentTarget.value === "KG" ? "KG" : "TOTAL"); touch(); }} aria-label={t("Cómo se escribe el extracargo por demanda", "How the demand surcharge is typed")}>
+              <option value="TOTAL">{t("total del envío", "shipment total")}</option>
+              <option value="KG">{t("por kg", "per kg")}</option>
+            </select>
+          </span>
+          <small>{demandBy === "TOTAL" ? t("Escribe el valor que muestra MyDHL en «Demand Surcharge». Si no hay, déjalo en 0.", "Type the amount MyDHL shows under “Demand Surcharge”. If there is none, leave it at 0.") : t("SOLU lo multiplica por el peso cobrable. Si no hay, déjalo en 0.", "SOLU multiplies it by the chargeable weight. If there is none, leave it at 0.")}</small>
         </label>
       </div>
 
@@ -427,7 +436,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
             <b>{t("Resultado", "Result")}: {cn(calc.input.origin)} → {cn(calc.input.dest)} · {productName(R.product)}</b>
             <span className="src">{t(`Cuenta ${R.account}${R.discountPct != null ? ` (descuento ${R.discountPct} % ya incluido)` : ""} · zona ${R.zone} · ${R.pieceCount} caja(s) · peso real ${kgf(R.actualKg)} kg · volumétrico ${kgf(R.volumetricKg)} kg · cobrable ${kgf(R.chargeableKg)} kg · ${calc.userName}, ${day(calc.at)}`, `Account ${R.account}${R.discountPct != null ? ` (discount ${R.discountPct} % already included)` : ""} · zone ${R.zone} · ${R.pieceCount} box(es) · actual ${kgf(R.actualKg)} kg · volumetric ${kgf(R.volumetricKg)} kg · chargeable ${kgf(R.chargeableKg)} kg · ${calc.userName}, ${day(calc.at)}`)}</span>
           </div>
-          {R.notes.filter((k) => k !== "OVERWEIGHT_EXEMPT").map((k) => <p key={k} className={`note ${k === "NO_FUEL" || k === "OUT_OF_VALIDITY" ? "risk" : "attn"}${k === "ESTIMATED_INCREASE" ? " dhl-est" : ""}`} role="status" style={{ margin: 0 }}>{noteText(k)}</p>)}
+          {R.notes.filter((k) => k !== "OVERWEIGHT_EXEMPT").map((k) => <p key={k} className={`note ${k === "OUT_OF_VALIDITY" ? "risk" : "attn"}${k === "ESTIMATED_INCREASE" ? " dhl-est" : ""}`} role="status" style={{ margin: 0 }}>{noteText(k)}</p>)}
           <table className="duty-lines dhl-lines">
             <tbody>
               {R.pieces.map((p, i) => (

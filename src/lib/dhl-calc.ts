@@ -87,6 +87,8 @@ export type DhlInput = {
   /** Monthly fuel %, typed. Null = not typed: the result comes without fuel, and says so. */
   fuelPct: number | null;
   demandUsdKg: number;
+  /** Demand surcharge as ONE amount for the whole shipment (what DHL's own quote shows). Over 0 = used instead of the per-kg rate. */
+  demandUsd?: number;
   /** Estimated yearly increase over the rate tables, % (owner, 2026-12-03: "in 2027 the prices will increase
    *  7,70 %"). 0 = the tables as they are. Applied to the freight, the premium delivery and every surcharge
    *  DHL has not published a newer value for (see dhlSurcharges); the result says it is an estimate. */
@@ -455,7 +457,8 @@ export function dhlCalc(t: DhlTariff, i: DhlInput): DhlResult {
   const reduced = reduced0 == null ? null : r2(reduced0 * (1 + inc / 100));
   if (reduced != null && i.options.some((o) => o.id === "a:goGreenReduced")) lines.push({ key: "a:goGreenReduced", kind: "OPTION", name: DHL_NAMES.goGreenReduced, detail: `${kg} kg × ${reduced.toFixed(2)}`, amount: r2(reduced * kg), fuel: fa(DHL_NAMES.goGreenReduced), basis: est });
 
-  if (i.demandUsdKg > 0) lines.push({ key: "demand", kind: "DEMAND", name: DHL_NAMES.demand, detail: `${kg} kg × ${i.demandUsdKg.toFixed(2)}`, amount: r2(i.demandUsdKg * kg), fuel: fa(DHL_NAMES.demand) });
+  if ((i.demandUsd ?? 0) > 0) lines.push({ key: "demand", kind: "DEMAND", name: DHL_NAMES.demand, detail: "", amount: r2(i.demandUsd ?? 0), fuel: fa(DHL_NAMES.demand) });
+  else if (i.demandUsdKg > 0) lines.push({ key: "demand", kind: "DEMAND", name: DHL_NAMES.demand, detail: `${kg} kg × ${i.demandUsdKg.toFixed(2)}`, amount: r2(i.demandUsdKg * kg), fuel: fa(DHL_NAMES.demand) });
 
   const fuelBase = sum(lines.filter((l) => l.fuel).map((l) => l.amount));
   const fuelPct = i.fuelPct != null && i.fuelPct >= 0 ? i.fuelPct : null;

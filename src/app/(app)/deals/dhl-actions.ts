@@ -36,7 +36,7 @@ function clean(raw: (Partial<DhlInput> & { nextYear?: boolean }) | null | undefi
     autoOff: (Array.isArray(raw?.autoOff) ? raw.autoOff : []).filter((k): k is DhlAuto => k === "oversize" || k === "overweight" || k === "nonConveyable"),
     options: (Array.isArray(raw?.options) ? raw.options : []).slice(0, 80).map((o) => ({ id: String(o?.id ?? "").slice(0, 24), n: nn(o?.n, 0, 1e7) })).filter((o) => /^(p\d+|a:\w+)$/.test(o.id)),
     dutiesTaxesUsd: n(raw?.dutiesTaxesUsd, 0, 1e9), declaredValueUsd: n(raw?.declaredValueUsd, 0, 1e9),
-    fuelPct: nn(raw?.fuelPct, 0, 200), demandUsdKg: n(raw?.demandUsdKg, 0, 1000),
+    fuelPct: nn(raw?.fuelPct, 0, 200), demandUsdKg: n(raw?.demandUsdKg, 0, 1000), demandUsd: n(raw?.demandUsd, 0, 100000),
     increasePct: expired || raw?.nextYear ? cfg.nextYearPct : 0,
     fuelApplies: cfg.fuelApplies,
     customs: {

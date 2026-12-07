@@ -3368,7 +3368,6 @@ input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
 .dhl-t td input { width: 78px; min-width: 0; text-align: right; }
 .dhl-t .r { text-align: right; white-space: nowrap; }
 .dhl-t td small { display: block; font-size: 11px; color: var(--attn); white-space: normal; }
-.dhl input.dhl-miss { border-color: var(--risk); background: var(--risk-soft); }
 .dhl input.dhl-n { width: 130px; margin-top: 4px; }
 .dhl-more { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
 .dhl-more > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
@@ -3466,3 +3465,8 @@ td > .block-chip { display: table; }
 .early-acts form { margin: 0; }
 .early-done { margin: 0 0 12px; }
 .dot.ok { background: var(--ok); }
+
+.dhl .dhl-pair { display: flex; gap: 6px; }
+.dhl .dhl-pair > input { flex: 1 1 0; min-width: 0; }
+.dhl .dhl-pair > select { flex: 0 0 auto; width: auto; }
+.dhl small.dhl-low { color: var(--attn, #9a6700); font-weight: 600; }
