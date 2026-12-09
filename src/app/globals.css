@@ -3332,6 +3332,18 @@ a.co-opt:hover { border-color: var(--brand); }
 .wl-form .wide { grid-column: 1 / -1; }
 .wl-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .wl-go .src { flex: 1 1 260px; }
+.hunt-photo { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface-sunken); }
+.hunt-photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hunt-photo-row .src { flex: 1 1 260px; }
+.hunt-photo .note { margin: 0; }
+.hunt-photo-read { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.hunt-photo-read img { width: 120px; max-height: 120px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-sunken); }
+.hunt-photo-read > div { flex: 1 1 280px; min-width: 0; display: grid; gap: 6px; }
+.hunt-photo-read dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 14px; }
+.hunt-photo-read dt { color: var(--ink-3); }
+.hunt-photo-read dd { margin: 0; overflow-wrap: anywhere; }
+.hunt-photo-read p { margin: 0; }
+.hunt-photo-ok { color: var(--ok); font-weight: 600; }
 .wl-prev { margin: 8px 0; display: grid; gap: 4px; font-size: 13px; }
 .wl-wait { display: flex; align-items: center; gap: 12px; }
 .wl-spin { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--brand); animation: wl-spin 0.9s linear infinite; }

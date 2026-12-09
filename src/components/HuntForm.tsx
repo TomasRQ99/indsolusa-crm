@@ -1,5 +1,6 @@
 import { startHunt } from "@/app/(app)/localizar/internet/actions";
 import type { HuntAnswers } from "@/lib/web-hunt";
+import { HuntPhotoFill } from "@/components/HuntPhotoFill";
 
 type T = (es: string, en: string) => string;
 
@@ -19,6 +20,7 @@ export function HuntForm({ t, q, dealId, partId, needs, answers, showQuery, fixe
   return (
     <form action={startHunt} className="wl-form">
       {partId && <input type="hidden" name="part" value={partId} />}
+      {showQuery && <HuntPhotoFill lang={t("ES", "EN") === "EN" ? "EN" : "ES"} />}
       {showQuery
         ? <label className="wide">{t("Pieza que buscas (número de parte, nombre o marca)", "Piece you are looking for (part number, name or brand)")}<input name="q" required minLength={3} maxLength={200} defaultValue={q} /></label>
         : <input type="hidden" name="q" value={q} />}
