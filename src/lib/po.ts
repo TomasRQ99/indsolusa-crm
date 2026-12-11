@@ -258,8 +258,9 @@ export function buildPo(po: PoFull, i: I, floorPct: number | null, ctx?: AcceptC
     ...(ctx?.credit ? [{ ok: ctx.credit.ok, text: t(ctx.credit.text.es, ctx.credit.text.en), href: ctx.credit.ok ? "/administracion/cupos" : "#cupo" }] : []),
     ...(ctx?.importFeas ? [{ ok: ctx.importFeas.ok, text: t(ctx.importFeas.text.es, ctx.importFeas.text.en) }] : []),
     // Eságara Protection Gate before accepting the Deal (module 10 v1.1 §44): the protected economics of the quote.
+    // Informational since C-25: under the reference is the decision of whoever quoted, it never stops accepting.
     ...(q && q.protSale != null && q.protCost != null && Number(q.protSale) > 0 && floorPct != null
-      ? (() => { const p = Math.round(((Number(q.protSale) - Number(q.protCost)) / Number(q.protSale)) * 10000) / 100; return [{ ok: p >= floorPct, text: p >= floorPct ? t(`Eságara protegida ${i.pct2(p)}: dentro de la política`, `Protected Eságara ${i.pct2(p)}: within policy`) : t(`Eságara protegida ${i.pct2(p)}, por debajo de la referencia: decisión de quien cotizó`, `Protected Eságara ${i.pct2(p)}, below the reference: the decision of whoever quoted`), href: `/cotizaciones/${q.id}` }]; })()
+      ? (() => { const p = Math.round(((Number(q.protSale) - Number(q.protCost)) / Number(q.protSale)) * 10000) / 100; return [{ ok: true, text: p >= floorPct ? t(`Eságara protegida ${i.pct2(p)}: dentro de la política`, `Protected Eságara ${i.pct2(p)}: within policy`) : t(`Eságara protegida ${i.pct2(p)}, por debajo de la referencia: decisión de quien cotizó`, `Protected Eságara ${i.pct2(p)}, below the reference: the decision of whoever quoted`), href: `/cotizaciones/${q.id}` }]; })()
       : []),
   ];
   const canAccept = !accepted && !rejected && pre.every((p) => p.ok);
