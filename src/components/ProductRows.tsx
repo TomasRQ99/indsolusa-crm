@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ESAGARA_MAX_PCT, priceForEsagara, pricesKept } from "@/lib/cost-lines";
+import { ESAGARA_MAX_PCT, priceForEsagara, pricesKept, repriceByCost, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
 import { improvePieceText } from "@/app/(app)/deals/piece-ai";
 import { PIECES_EVENT, type PiecesEvent } from "@/components/SheetAiFill";
 
@@ -86,7 +86,11 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       const p = rawPct === "" ? null : Number(rawPct);
       // With the box still on the Eságara the prices already leave, saving keeps them: the rows keep showing them.
       const stays = p != null && live.current.sale > 0 && pricesKept(live.current.sale, cost, p, live.current.waiting);
-      const target = p != null && Number.isFinite(p) && p >= 0 && p <= ESAGARA_MAX_PCT && !stays ? priceForEsagara(cost, p) : null;
+      // A price typed in «Precio de venta» decides instead of the Eságara (the sheet's result box says which: priceBy).
+      const typed = typedPrice((form.elements.namedItem("priceBy") as HTMLInputElement | null)?.value, (form.elements.namedItem("salePrice") as HTMLInputElement | null)?.value);
+      const target = typed != null
+        ? (typedPriceMoves(live.current.sale, typed, live.current.waiting) ? typed : null)
+        : p != null && Number.isFinite(p) && p >= 0 && p <= ESAGARA_MAX_PCT && !stays ? priceForEsagara(cost, p) : null;
       setEnv((o) => (o.cur === cur && o.target === target ? o : { cur, target }));
     };
     read();
@@ -155,6 +159,12 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
     return { v: r.price, calc: false };
   };
   const anyCalc = !fixed && allCosted && env.target != null && total > 0;
+  // What the products will add up to after saving, with the same rule the save uses (unit prices to the cent):
+  // the result box says so when it is not exactly the total asked for.
+  const units = (r: Row) => Math.max(1, Math.round(numOf(r.qty)) || 1);
+  const nextSale = !fixed && env.target != null && real.length > 0
+    ? Math.round(repriceByCost(real.map((r) => ({ qty: units(r), unitPrice: r.price, unitCost: numOf(r.cost) > 0 ? numOf(r.cost) : null })), env.target).reduce((a, p, k) => a + units(real[k]) * Math.round(p * 100), 0)) / 100
+    : 0;
   const title = t("Precio por pieza", "Price per piece");
   const has = count === 0
     ? t("Todavía no hay piezas.", "There are no pieces yet.")
@@ -163,7 +173,7 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       : t(`Esta Necesidad tiene ${count} ${count === 1 ? "pieza" : "piezas"}.`, `This Need has ${count} ${count === 1 ? "piece" : "pieces"}.`);
 
   return (
-    <div ref={box} className="liq-prod" id="productos-costo" data-sale={saleNow} data-waiting={waiting ? "1" : "0"}>
+    <div ref={box} className="liq-prod" id="productos-costo" data-sale={saleNow} data-waiting={waiting ? "1" : "0"} data-next={nextSale}>
       <input type="hidden" name="pi_rows" value="1" />
       <div className="liq-prod-h">
         <b><span className="liq-count">{count}</span>{title}</b>

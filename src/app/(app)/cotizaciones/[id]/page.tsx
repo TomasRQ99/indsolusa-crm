@@ -95,6 +95,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
     solucion: t("Solución y promesa guardadas.", "Solution and promise saved."),
     costos: t("Costos guardados. SOLU recalculó la economía esperada.", "Costs saved. SOLU recalculated the expected economics."),
     "costos-precio": t("Costos guardados. SOLU puso el precio de venta en los productos según la Eságara que escribiste: revísalo en «PRODUCTOS EN EL DOCUMENTO».", "Costs saved. SOLU put the sale price on the products from the Eságara you typed: check it under “PRODUCTS ON THE DOCUMENT”."),
+    "costos-precio-escrito": t("Costos guardados. SOLU puso en los productos el precio de venta que escribiste: revísalo en «PRODUCTOS EN EL DOCUMENTO».", "Costs saved. SOLU put the sale price you typed on the products: check it under “PRODUCTS ON THE DOCUMENT”."),
     "tasa-mercado": t("Tasa actualizada a la del mercado. SOLU recalculó la economía esperada.", "Rate updated to the market's. SOLU recalculated the expected economics."),
     condiciones: t("Condiciones guardadas.", "Terms saved."),
     vendedor: t("Empresa que vende actualizada.", "Selling company updated."),
@@ -366,7 +367,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       <form action={saveCosts.bind(null, q.id)} className="liq-sheet" id="costos">
         <div className="liq-head">
           <b>{t("Liquidación de costos", "Cost settlement")}</b>
-          <span className="src">{t("Primero los productos, uno por fila, con lo que cobra el proveedor por cada uno; después los costos de traerlos, cada uno en su fila (lo que no aplique se deja en 0). Abajo escribes la Eságara que quieres ganar y SOLU calcula el precio de venta mientras escribes.", "First the products, one per row, with what the supplier charges for each; then the costs of bringing them, each on its row (leave at 0 what doesn't apply). Below you type the Eságara you want to earn and SOLU calculates the sale price as you type.")}</span>
+          <span className="src">{t("Primero los productos, uno por fila, con lo que cobra el proveedor por cada uno; después los costos de traerlos, cada uno en su fila (lo que no aplique se deja en 0). Abajo escribes la Eságara que quieres ganar y SOLU calcula el precio de venta mientras escribes; si ya sabes el precio, lo escribes en «Precio de venta» y SOLU calcula la Eságara.", "First the products, one per row, with what the supplier charges for each; then the costs of bringing them, each on its row (leave at 0 what doesn't apply). Below you type the Eságara you want to earn and SOLU calculates the sale price as you type; if you already know the price, you type it under “Sale price” and SOLU calculates the Eságara.")}</span>
         </div>
         <div className="liq-wide"><SheetAiFill lang={user.lang} dealId={q.dealId} saveLabel={t("Guardar costos", "Save costs")} /></div>
         <ProductRows lang={user.lang} what="quote" items={prodRows} seeded={prodSeed.seeded} />
@@ -406,7 +407,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <CostTotal lang={user.lang} sale={B.sale} pct={B.cost > 0 ? esagaraPctOf(B.sale, B.cost) : null} lines={q.lines.length} threshold={policy.threshold} saved={{ supplier: cur.supplier, freight: cur.freight, other: otherGross }} note={q.changeNote} askAlways={q.rev > 0} />
         <div className="liq-foot">
           <button type="submit">{t("Guardar costos", "Save costs")}</button>
-          <span className="src">{t("Al guardar, SOLU guarda los productos de las filas y le pone a cada uno su precio de venta según la Eságara que escribiste.", "On save, SOLU saves the products of the rows and gives each one its sale price from the Eságara you typed.")}</span>
+          <span className="src">{t("Al guardar, SOLU guarda los productos de las filas y le pone a cada uno su precio de venta según la Eságara o el precio de venta que escribiste.", "On save, SOLU saves the products of the rows and gives each one its sale price from the Eságara or the sale price you typed.")}</span>
         </div>
         <p className="small" style={{ margin: 0 }}>{t("En el PDF del cliente", "On the customer's PDF")}: <b>{t("El precio incluye", "Price includes")}:</b> {priceIncludes(q, user.lang === "EN" ? "EN" : "ES")}. <span className="src">{t("Sale de los costos de esta hoja que tienen valor. El cliente ve los nombres, nunca nuestros costos ni la Eságara.", "It comes from the costs on this sheet that have an amount. The customer sees the names, never our costs or the Eságara.")}</span></p>
       </form>

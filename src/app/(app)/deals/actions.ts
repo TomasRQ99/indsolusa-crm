@@ -9,7 +9,7 @@ import { optionalDate, optionalId, optionalText, parseForm, requiredText } from 
 import { refreshApp } from "@/lib/revalidate";
 import { nextCode, today } from "@/lib/domain";
 import { CAUSE_KEYS } from "@/lib/causes";
-import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost } from "@/lib/cost-lines";
+import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
 import { linesTotal, sumMoney, money2, mulMoney } from "@/lib/money";
 import { BASE_CURRENCY, cleanCurrency } from "@/lib/currencies";
 import { marketRate, rateSourceText } from "@/lib/fx-market";
@@ -345,11 +345,14 @@ export async function saveSourcing(id: string, fd: FormData) {
   const newCost = sumMoney([supplierUsd ?? cur.supplierCost, num(fd, "freightCost") ?? cur.freightCost, sheet ? otherTotal(parts) : num(fd, "otherCosts") ?? cur.otherCosts]);
   const rawPct = String(fd.get("esagaraPct") ?? "").trim().replace(",", ".");
   const wantPct = rawPct === "" ? null : Number(rawPct);
-  const target = committed ? null : priceForEsagara(newCost, wantPct);
+  // A price typed in «Precio de venta» is taken as typed (owner, 2026-12-11); otherwise the Eságara gives it.
+  const typed = committed ? null : typedPrice(fd.get("priceBy"), fd.get("salePrice"));
+  const target = committed ? null : typed ?? priceForEsagara(newCost, wantPct);
   // The price also moves when a product has no price yet (a product just added) and every product has its cost.
   const itemsSale = linesTotal(cur.items, (l) => l.qty, (l) => l.unitPrice);
   const saleNow = itemsSale > 0 ? itemsSale : Number(cur.amount);
-  const reprice = target != null && !pricesKept(saleNow, newCost, wantPct!, allCosted(cur.items) && cur.items.some((it) => !(Number(it.unitPrice) > 0)));
+  const waiting = allCosted(cur.items) && cur.items.some((it) => !(Number(it.unitPrice) > 0));
+  const reprice = target != null && (typed != null ? typedPriceMoves(saleNow, typed, waiting) : !pricesKept(saleNow, newCost, wantPct!, waiting));
   const prices = reprice ? repriceByCost(cur.items, target!) : [];
   const newAmount = reprice ? (cur.items.length ? linesTotal(cur.items.map((it, n) => ({ qty: it.qty, p: prices[n] })), (l) => l.qty, (l) => l.p) : target!) : null;
   if (reprice) await db.$transaction(cur.items.flatMap((it, n) => (prices[n] !== Number(it.unitPrice) ? [db.dealItem.update({ where: { id: it.id }, data: { unitPrice: prices[n] } })] : [])));

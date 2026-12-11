@@ -14,7 +14,7 @@ import { scopeState } from "@/lib/scope";
 import { costDrops } from "@/lib/esagara-rules";
 import { makeI18n } from "@/lib/i18n";
 import { money2, mulMoney, sumMoney } from "@/lib/money";
-import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost } from "@/lib/cost-lines";
+import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
 import { syncItemPrices } from "@/lib/item-prices";
 import { clearQuoteAdjust } from "@/lib/quote-reminder";
 import { COST_STATUS } from "@/lib/proposal-rules";
@@ -223,9 +223,12 @@ export async function saveCosts(id: string, fd: FormData) {
   const lines = await db.quoteLine.findMany({ where: { quoteId: id }, orderBy: { position: "asc" }, select: { id: true, qty: true, unitPrice: true, unitCost: true } });
   const newCost = sumMoney([fxRate ? mulMoney(newSupplier, fxRate) : money2(newSupplier), num(fd, "freightCost") ?? 0, otherCosts]);
   const wantPct = num(fd, "esagaraPct");
-  const target = priceForEsagara(newCost, wantPct);
+  // A price typed in «Precio de venta» is taken as typed (owner, 2026-12-11); otherwise the Eságara gives it.
+  const typed = typedPrice(fd.get("priceBy"), fd.get("salePrice"));
+  const target = typed ?? priceForEsagara(newCost, wantPct);
   // The price also moves when a product has no price yet (a product just added) and every product has its cost.
-  const reprice = target != null && lines.length > 0 && !pricesKept(saleOf(lines), newCost, wantPct!, allCosted(lines) && lines.some((l) => !(Number(l.unitPrice) > 0)));
+  const waiting = allCosted(lines) && lines.some((l) => !(Number(l.unitPrice) > 0));
+  const reprice = target != null && lines.length > 0 && (typed != null ? typedPriceMoves(saleOf(lines), typed, waiting) : !pricesKept(saleOf(lines), newCost, wantPct!, waiting));
   const prices = reprice ? repriceByCost(lines, target!) : [];
   await db.$transaction(lines.flatMap((l, n) => (reprice && prices[n] !== Number(l.unitPrice) ? [db.quoteLine.update({ where: { id: l.id }, data: { unitPrice: prices[n] } })] : [])));
   await db.quote.update({
@@ -256,7 +259,7 @@ export async function saveCosts(id: string, fd: FormData) {
   });
   // The reminder "adjust this quote: the Need changed" is answered by saving this sheet.
   await clearQuoteAdjust(q.deal.id);
-  back(id, reprice ? "ok=costos-precio" : "ok=costos");
+  back(id, reprice ? (typed != null ? "ok=costos-precio-escrito" : "ok=costos-precio") : "ok=costos");
 }
 
 /** Terms printed on the document and the customer's decision path. */

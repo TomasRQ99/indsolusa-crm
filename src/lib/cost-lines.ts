@@ -57,6 +57,26 @@ export function pricesKept(sale: MoneyIn, cost: MoneyIn, typed: number, waiting:
   return !waiting && !esagaraTyped(sale, cost, typed);
 }
 
+// ---------- The price can be typed too (owner, 2026-12-11) ----------
+// The sheet has two boxes that follow each other: «Eságara que quieres ganar» and «Precio de venta». The one the
+// person typed last decides; the form says which in `priceBy` ("price" = the price box). A typed price is taken as
+// typed, to the cent, and the Eságara is whatever it leaves (it may be under the reference or even a loss: the sheet
+// says so in red and it is the person's decision, like every low Eságara since 2026-11-27).
+
+/** The sale price the person typed in «Precio de venta», or null when the Eságara is the one that decides. */
+export function typedPrice(by: unknown, raw: unknown): number | null {
+  if (by !== "price") return null;
+  const s = String(raw ?? "").trim().replace(",", ".");
+  const n = s === "" ? NaN : Number(s);
+  return Number.isFinite(n) && n > 0 && n <= 1e11 ? money2(n.toFixed(6)) : null;
+}
+
+/** With a typed price, saving moves the prices unless the products already add up to it and none of them is
+ *  waiting for its price. Same rule on the two save actions and on the screen. */
+export function typedPriceMoves(sale: MoneyIn, typed: number, waiting: boolean): boolean {
+  return waiting || Math.abs(money2(sale) - typed) > 0.005;
+}
+
 /** New unit prices so the lines add up to `target`: same proportion as today's prices; with no prices yet, the same
  *  price per unit. Unit prices are rounded to the cent, so the total can be off by a few cents. */
 export function repriceLines(lines: { qty: number; unitPrice: MoneyIn }[], target: number): number[] {
