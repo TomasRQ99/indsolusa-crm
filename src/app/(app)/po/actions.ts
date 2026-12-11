@@ -14,6 +14,7 @@ import { quoteNo } from "@/lib/quote";
 import { quoteFloor } from "@/lib/esagara-gate";
 import { ACKABLE, isAckable, buildPo, poInclude, type Ack } from "@/lib/po";
 import { acceptCtx } from "@/lib/po-accept";
+import { PLACE_PURCHASE_MOVE } from "@/lib/purchasing";
 import { saleOf } from "@/lib/quote";
 import { canEdit } from "@/lib/permissions";
 
@@ -277,7 +278,7 @@ export async function acceptPo(id: string) {
           promisedDate: B.promiseDate, promiseText: `Entrega de la PO ${po.number}`,
           ...(deal.originalPromisedDate ? {} : { originalPromisedDate: B.promiseDate }),
           waitingFor: null, waitingUntil: null,
-          nextMove: `Colocar la compra al proveedor${r?.scenarioLabel ? ` (${r.scenarioLabel})` : ""} para cumplir el ${i.date(B.promiseDate)}`.slice(0, 200),
+          nextMove: `${PLACE_PURCHASE_MOVE}${r?.scenarioLabel ? ` (${r.scenarioLabel})` : ""} para cumplir el ${i.date(B.promiseDate)}`.slice(0, 200),
           nextMoveDate: today(),
           ...(costDelta ? { freightCost: sumMoney([deal.freightCost, costDelta]) } : {}),
           ...(B.priceAccepted ? { amount: sumMoney([saleOf(po.lines), priceDelta]) } : priceDelta ? { amount: sumMoney([deal.amount, priceDelta]) } : {}),

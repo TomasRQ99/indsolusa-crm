@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ESAGARA_MAX_PCT, priceForEsagara } from "@/lib/cost-lines";
+import { ESAGARA_MAX_PCT, priceForEsagara, pricesKept } from "@/lib/cost-lines";
 import { improvePieceText } from "@/app/(app)/deals/piece-ai";
 import { PIECES_EVENT, type PiecesEvent } from "@/components/SheetAiFill";
 
@@ -57,6 +57,12 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
   const count = real.length;
   const noCost = real.filter((r) => !(numOf(r.cost) > 0)).length;
   const allCosted = count > 0 && noCost === 0;
+  // What the products add up to at the prices they have today, and whether one of them is still waiting for its
+  // price: what the save rule looks at (pricesKept). The result box below the sheet reads both from here.
+  const saleNow = Math.round(real.reduce((a, r) => a + Math.max(1, Math.round(numOf(r.qty)) || 1) * r.price * 100, 0)) / 100;
+  const waiting = allCosted && real.some((r) => !(r.price > 0));
+  const live = useRef({ sale: 0, waiting: false });
+  live.current = { sale: saleNow, waiting };
 
   // The sheet's "Productos" box is the sum of the rows.
   useEffect(() => {
@@ -78,7 +84,9 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       const cost = Math.round((val("supplierCost") * (rate || 1) + OTHER.reduce((a, k) => a + val(k), 0) - val("creditAmount")) * 100) / 100;
       const rawPct = String((form.elements.namedItem("esagaraPct") as HTMLInputElement | null)?.value ?? "").trim().replace(",", ".");
       const p = rawPct === "" ? null : Number(rawPct);
-      const target = p != null && Number.isFinite(p) && p >= 0 && p <= ESAGARA_MAX_PCT ? priceForEsagara(cost, p) : null;
+      // With the box still on the Eságara the prices already leave, saving keeps them: the rows keep showing them.
+      const stays = p != null && live.current.sale > 0 && pricesKept(live.current.sale, cost, p, live.current.waiting);
+      const target = p != null && Number.isFinite(p) && p >= 0 && p <= ESAGARA_MAX_PCT && !stays ? priceForEsagara(cost, p) : null;
       setEnv((o) => (o.cur === cur && o.target === target ? o : { cur, target }));
     };
     read();
@@ -155,7 +163,7 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       : t(`Esta Necesidad tiene ${count} ${count === 1 ? "pieza" : "piezas"}.`, `This Need has ${count} ${count === 1 ? "piece" : "pieces"}.`);
 
   return (
-    <div ref={box} className="liq-prod" id="productos-costo">
+    <div ref={box} className="liq-prod" id="productos-costo" data-sale={saleNow} data-waiting={waiting ? "1" : "0"}>
       <input type="hidden" name="pi_rows" value="1" />
       <div className="liq-prod-h">
         <b><span className="liq-count">{count}</span>{title}</b>

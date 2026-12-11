@@ -101,6 +101,15 @@ export function spoTotal(lines: { qty: number; unitCost: Prisma.Decimal | number
   return linesTotal(lines, (l) => l.qty, (l) => l.unitCost);
 }
 
+/** How the next move that SOLU writes on the Need begins when a customer PO is accepted. */
+export const PLACE_PURCHASE_MOVE = "Colocar la compra al proveedor";
+
+/** Releasing the supplier order does what that note asked for, so the note is taken off and the Need shows what
+ *  really comes next (found 2026-12-11: a Need kept saying "place the purchase" with the order already placed and
+ *  confirmed). Any other next move, typed by a person, is left as it is. */
+export const placePurchaseDone = (tx: Prisma.TransactionClient, dealId: string) =>
+  tx.deal.updateMany({ where: { id: dealId, nextMove: { startsWith: PLACE_PURCHASE_MOVE } }, data: { nextMove: null, nextMoveDate: null } });
+
 // href = where that point is resolved: every line of the list is a link to its place.
 type Check = { ok: boolean; text: string; fix?: string; info?: boolean; href?: string };
 

@@ -9,7 +9,7 @@ import { optionalDate, optionalId, optionalText, parseForm, requiredText } from 
 import { refreshApp } from "@/lib/revalidate";
 import { nextCode, today } from "@/lib/domain";
 import { CAUSE_KEYS } from "@/lib/causes";
-import { allCosted, esagaraPctOf, otherTotal, priceForEsagara, productRows, productsCost, repriceByCost } from "@/lib/cost-lines";
+import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost } from "@/lib/cost-lines";
 import { linesTotal, sumMoney, money2, mulMoney } from "@/lib/money";
 import { BASE_CURRENCY, cleanCurrency } from "@/lib/currencies";
 import { marketRate, rateSourceText } from "@/lib/fx-market";
@@ -349,7 +349,7 @@ export async function saveSourcing(id: string, fd: FormData) {
   // The price also moves when a product has no price yet (a product just added) and every product has its cost.
   const itemsSale = linesTotal(cur.items, (l) => l.qty, (l) => l.unitPrice);
   const saleNow = itemsSale > 0 ? itemsSale : Number(cur.amount);
-  const reprice = target != null && (esagaraPctOf(saleNow, newCost) !== Math.round(wantPct! * 100) / 100 || (allCosted(cur.items) && cur.items.some((it) => !(Number(it.unitPrice) > 0))));
+  const reprice = target != null && !pricesKept(saleNow, newCost, wantPct!, allCosted(cur.items) && cur.items.some((it) => !(Number(it.unitPrice) > 0)));
   const prices = reprice ? repriceByCost(cur.items, target!) : [];
   const newAmount = reprice ? (cur.items.length ? linesTotal(cur.items.map((it, n) => ({ qty: it.qty, p: prices[n] })), (l) => l.qty, (l) => l.p) : target!) : null;
   if (reprice) await db.$transaction(cur.items.flatMap((it, n) => (prices[n] !== Number(it.unitPrice) ? [db.dealItem.update({ where: { id: it.id }, data: { unitPrice: prices[n] } })] : [])));

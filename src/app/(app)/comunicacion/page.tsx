@@ -6,6 +6,7 @@ import { makeI18n } from "@/lib/i18n";
 import { loadThreads, threadScope } from "@/lib/comm-store";
 import { draftReply, missingInfo } from "@/lib/comm";
 import { mailConfig } from "@/lib/mail";
+import { phoneDigits } from "@/lib/customer-fields";
 import { Popovers } from "@/components/Popovers";
 import { applyToJourney, closeThread, decideItem, linkContact, registerMessage, sendReply, syncEmails } from "./actions";
 import { aiConfigured } from "@/lib/ai";
@@ -159,7 +160,7 @@ export default async function ComunicacionPage({ searchParams }: { searchParams:
   const defaultDeal = th?.dealId ?? openDeals.find((d) => inferredJourney.startsWith(d.code ?? "~"))?.id ?? "new";
   const firstName = th?.contact?.firstName ?? strip(th?.partyName).split(" ")[0] ?? "";
   const draft = th ? draftReply({ firstName, me: user.name.split(" ")[0], items: live }) : "";
-  const phone = th?.channel === "WHATSAPP" ? (th.partyAddr ?? th.contact?.phone ?? "").replace(/[^\d]/g, "") : "";
+  const phone = th?.channel === "WHATSAPP" ? phoneDigits(th.partyAddr ?? th.contact?.phone) : "";
 
   const ItemRow = ({ x }: { x: (typeof items)[number] }) => {
     const inf = x.basis === "INFERENCE" && x.status !== "CORRECTED";

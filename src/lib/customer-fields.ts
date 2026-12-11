@@ -255,14 +255,25 @@ export const cleanDial = (v: unknown) => {
 /**
  * A phone is stored in one piece, country code first: "+57 6016010213".
  * If the person already typed a "+", their number is kept as written.
+ * An extension typed after the number ("ext. 24045", "extensión 12", "x 12", "#12") is kept, always written
+ * " ext. 24045" (found 2026-12-11: "540 307 4050 ext. 24045" was being stored as "540 307 4050 . 24045").
  */
 export function joinPhone(dial: unknown, number: unknown): string | null {
-  const n = String(number ?? "").replace(/[^\d+()\-.\s]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  const raw = String(number ?? "").trim();
+  const m = raw.match(/^(.*?\d)[\s,;.]*(?:ext(?:ensi[oó]n)?\.?|x|#)\s*:?\s*(\d{1,8})$/i);
+  const ext = m ? ` ext. ${m[2]}` : "";
+  const n = (m ? m[1] : raw).replace(/[^\d+()\-.\s]/g, "").replace(/\s+/g, " ").trim().slice(0, 40 - ext.length);
   if (!n.replace(/\D/g, "")) return null;
-  if (n.startsWith("+")) return n;
+  if (n.startsWith("+")) return n + ext;
   const d = cleanDial(dial);
-  return d ? `${d} ${n}` : n;
+  return (d ? `${d} ${n}` : n) + ext;
 }
+
+/** The number to dial from a stored phone, digits only: the extension is left out (it is asked for after the call
+ *  connects, and a link that carried it would call another number). "+1 540 307 4050 ext. 24045" → "15403074050". */
+export const phoneDigits = (phone?: string | null) => String(phone ?? "").replace(/\s*ext\.?\s*\d+\s*$/i, "").replace(/\D/g, "");
+/** The link that calls a stored phone. */
+export const telHref = (phone: string) => `tel:${phone.trim().startsWith("+") ? "+" : ""}${phoneDigits(phone)}`;
 
 /** The country whose phone code starts this stored phone, if any (Colombia and the United States win a tie). */
 export function phoneCountry(phone?: string | null) {

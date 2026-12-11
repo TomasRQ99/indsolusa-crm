@@ -863,7 +863,7 @@ export default async function JourneyPage({
                 <input id="dl-creditAmount" className="liq-val" name="creditAmount" type="number" min="0" step="0.01" defaultValue={Number(deal.creditAmount)} />
                 <label className="liq-wide plain">{t("¿De dónde sale el crédito a favor? (solo si escribiste uno)", "Where does the credit come from? (only if you typed one)")}<input name="creditSrc" maxLength={200} defaultValue={deal.creditSrc ?? ""} placeholder={t("Nota crédito, saldo con el transportador…", "Credit note, balance with the carrier…")} /></label>
               </div>
-              <CostTotal lang={user.lang} sale={Number(deal.amount)} pct={subMoney(deal.amount, J.eg.value) > 0 ? esagaraPctOf(deal.amount, subMoney(deal.amount, J.eg.value)) : null} lines={deal.items.length || 1} fixed={!!deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST"} saved={{ supplier: 0, freight: 0, other: 0 }} note={null} askAlways={false} />
+              <CostTotal lang={user.lang} sale={Number(deal.amount)} pct={subMoney(deal.amount, J.eg.value) > 0 ? esagaraPctOf(deal.amount, subMoney(deal.amount, J.eg.value)) : null} lines={deal.items.length || 1} fixed={!!deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST"} saved={{ supplier: 0, freight: 0, other: 0 }} note={null} askAlways={false} noPriceOk savedNoPrice={subMoney(deal.amount, J.eg.value) > 0 && !(Number(deal.amount) > 0)} />
             </div>
             <button type="submit">{t("Guardar fuente", "Save source")}</button>
           </form>

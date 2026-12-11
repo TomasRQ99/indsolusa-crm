@@ -41,6 +41,22 @@ export function esagaraPctOf(sale: MoneyIn, cost: MoneyIn): number | null {
   return s > 0 ? Math.round((subMoney(s, cost) / s) * 10000) / 100 : null;
 }
 
+/** Did the person change the Eságara box? It comes filled with the two-decimal Eságara that today's prices leave:
+ *  that same number means "untouched" and no price moves. Any other number sets the price, with every decimal typed
+ *  (12.4568 % over a cost of 4,710 is the way to land on exactly 5,380.20). */
+export function esagaraTyped(sale: MoneyIn, cost: MoneyIn, typed: number): boolean {
+  const now = esagaraPctOf(sale, cost);
+  return now == null || Math.abs(now - typed) > 1e-9;
+}
+
+/** Saving the sheet leaves the prices as they are when the Eságara box was not changed (esagaraTyped) and no product
+ *  is waiting for its price (`waiting`: every product has its cost and one of them has no price yet). The two save
+ *  actions and the screen use this same rule, so the screen never announces a price that saving will not put
+ *  (found 2026-12-11: a price of 5,380.20 opened showing 12.46 % and "on save it becomes 5,380.40"; it did not). */
+export function pricesKept(sale: MoneyIn, cost: MoneyIn, typed: number, waiting: boolean): boolean {
+  return !waiting && !esagaraTyped(sale, cost, typed);
+}
+
 /** New unit prices so the lines add up to `target`: same proportion as today's prices; with no prices yet, the same
  *  price per unit. Unit prices are rounded to the cent, so the total can be off by a few cents. */
 export function repriceLines(lines: { qty: number; unitPrice: MoneyIn }[], target: number): number[] {

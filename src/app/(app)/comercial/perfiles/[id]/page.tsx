@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { canEdit, canManageAll } from "@/lib/permissions";
 import { makeI18n } from "@/lib/i18n";
 import { dayInput } from "@/lib/domain";
+import { telHref } from "@/lib/customer-fields";
 import { isVideo } from "@/lib/contact-line-rules";
 import { customerProfile } from "@/lib/profiles";
 import { ASPECTS, DIARY_FIELDS, DIARY_ISSUE_TEXT, ECSA, ITEM_KINDS, MAX_PROFILE_FILES, READING_ISSUE_TEXT, canSeeReadings, type DiaryIssue } from "@/lib/profile-rules";
@@ -155,7 +156,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
               return (
                 <article key={c.id} className="card" id={`p-${c.id}`}>
                   <b>{person(c)}</b>
-                  <span className="src block">{c.title ?? t("Cargo no registrado", "No job title on file")}{c.phone && <> · <a href={`tel:${c.phone}`}>{c.phone}</a></>}{c.email && <> · <a href={`mailto:${c.email}`}>{c.email}</a></>} · <Link href={`/mercado/personas/${c.id}`}>{t("Relación y compromisos", "Relationship and commitments")}</Link></span>
+                  <span className="src block">{c.title ?? t("Cargo no registrado", "No job title on file")}{c.phone && <> · <a href={telHref(c.phone)}>{c.phone}</a></>}{c.email && <> · <a href={`mailto:${c.email}`}>{c.email}</a></>} · <Link href={`/mercado/personas/${c.id}`}>{t("Relación y compromisos", "Relationship and commitments")}</Link></span>
                   {seeReadings && (
                     <>
                       {current.length === 0 ? <p className="small muted">{t("Aún no hemos anotado cómo vive su trabajo.", "We haven't noted yet how they live their work.")}</p> : (

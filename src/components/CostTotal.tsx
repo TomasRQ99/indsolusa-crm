@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ESAGARA_MAX_PCT, priceForEsagara } from "@/lib/cost-lines";
+import { ESAGARA_MAX_PCT, priceForEsagara, pricesKept } from "@/lib/cost-lines";
 import { EXPORT_DECLARATION_OVER, EXPORT_DECLARATION_USD, exportDeclarationMissing, scaleEsagara, usualCosts } from "@/lib/liquidador";
 
 // Live result of the cost settlement sheet: adds what is typed (before saving) and shows the total cost, the
@@ -14,9 +14,9 @@ const OTHER = ["taxCost", "customsCost", "packingCost", "wireCost", "miscCost"];
 // The rows the Excel liquidador opened with an amount in (lib/liquidador.ts).
 const USUAL_ROWS = ["freightCost", "customsCost", "packingCost", "wireCost"] as const;
 
-type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number };
+type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number; /** what the product rows add up to at today's prices (0 = unknown), and whether one waits for its price */ rowsSale: number; waiting: boolean };
 
-export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, note, askAlways }: {
+export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, note, askAlways, noPriceOk, savedNoPrice }: {
   /** The price is already committed with the customer: the Eságara is shown as a result, not asked. */
   fixed?: boolean;
   lang: "ES" | "EN";
@@ -31,11 +31,17 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
   saved: { supplier: number; freight: number; other: number };
   note: string | null;
   askAlways: boolean;
+  /** The Need's sheet: the costs can be saved before there is a sale price. */
+  noPriceOk?: boolean;
+  /** The costs of this sheet were already saved without a price. */
+  savedNoPrice?: boolean;
 }) {
   const t = (es: string, en: string) => (lang === "EN" ? en : es);
   const box = useRef<HTMLDivElement>(null);
   const [v, setV] = useState<Live | null>(null);
   const nf = (n: number) => new Intl.NumberFormat(lang === "EN" ? "en-US" : "es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  // The Eságara as it was typed: it can carry more than two decimals (to land on an exact price).
+  const pf = (n: number) => new Intl.NumberFormat(lang === "EN" ? "en-US" : "es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(n);
   const { supplier, freight, other } = saved;
 
   useEffect(() => {
@@ -65,8 +71,11 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
       const rows = form.querySelector(".liq-prod") ? real.length : null;
       const costed = real.length > 0 && real.every((r) => r.c > 0);
       const empty = USUAL_ROWS.filter((k) => !(val(k) > 0)).length;
-      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, sup: sup / 100, customs: val("customsCost"), empty };
-      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty ? o : next));
+      const prod = form.querySelector<HTMLElement>(".liq-prod");
+      const rowsSale = Number(prod?.dataset.sale ?? 0) || 0;
+      const waiting = prod?.dataset.waiting === "1";
+      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, sup: sup / 100, customs: val("customsCost"), empty, rowsSale, waiting };
+      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty && o.rowsSale === next.rowsSale && o.waiting === next.waiting ? o : next));
     };
     read();
     form.addEventListener("input", read);
@@ -79,8 +88,16 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
   // The Eságara typed decides the price; with none typed, the price is what the products have today.
   const n = v?.rows ?? lines;
   const how = v?.costed ? t(", cada uno según su costo", ", each one by its cost") : null;
-  const fromPct = v ? priceForEsagara(v.cost, v.pct) : null;
-  const price = fromPct ?? sale;
+  // The same rule as saving (pricesKept): with the box still on the Eságara that today's prices leave, saving keeps
+  // those prices, so that is the price shown (12.46 in the box for a price that leaves 12.4568 % must not announce
+  // another price).
+  const calc = v ? priceForEsagara(v.cost, v.pct) : null;
+  const today = v && v.rowsSale > 0 ? v.rowsSale : sale;
+  const kept = !fixed && v != null && calc != null && today > 0 && pricesKept(today, v.cost, v.pct!, v.waiting);
+  const fromPct = kept ? null : calc;
+  const price = kept ? today : fromPct ?? sale;
+  const leaves = kept && v ? ((today - v.cost) / today) * 100 : null;
+  const p4 = (n: number) => new Intl.NumberFormat(lang === "EN" ? "en-US" : "es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n);
   const es = v ? Math.round((price - v.cost) * 100) / 100 : 0;
   const esPct = price > 0 ? (es / price) * 100 : null;
   const moves = fromPct != null && Math.abs(fromPct - sale) > 0.005;
@@ -98,10 +115,14 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
   };
   // Owner, 2026-11-30: the scale fills the Eságara by itself on a sheet that has no price yet, and the box stays
   // the person's to change. It follows the cost while nobody has typed over it; once typed (or cleared), it is left alone.
+  // 2026-12-11: on the Need's sheet the price may not be known yet. «Aún no hay precio: dejarla vacía» empties the box,
+  // and costs that were saved without a price stay without one: there the scale is only offered («Usar esta
+  // Eságara»), so opening the sheet again and saving it does not put a price nobody decided.
   const auto = useRef<string | null>(null);
+  const [noPrice, setNoPrice] = useState(!!noPriceOk && !!savedNoPrice && pct == null);
   const scalePct = scale?.pct ?? null;
   useEffect(() => {
-    if (fixed || pct != null || scalePct == null) return;
+    if (fixed || pct != null || scalePct == null || noPrice) return;
     const el = box.current?.closest("form")?.elements.namedItem("esagaraPct") as HTMLInputElement | null;
     if (!el) return;
     const next = scalePct.toFixed(2);
@@ -110,7 +131,8 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
     el.value = next;
     auto.current = next;
     el.dispatchEvent(new Event("input", { bubbles: true }));
-  }, [scalePct, fixed, pct]);
+  }, [scalePct, fixed, pct, noPrice]);
+  const leaveEmpty = () => { setNoPrice(true); put("esagaraPct", "", false); };
   const fillUsual = () => {
     const u = usualCosts(v?.sup ?? 0);
     const names: Record<(typeof USUAL_ROWS)[number], string> = { freightCost: t("Envío", "Shipping"), customsCost: t("Aduana", "Customs"), packingCost: t("Empaque", "Packing"), wireCost: t("Giro", "Bank wire") };
@@ -138,15 +160,17 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
           <div className="liq-es">
             <label htmlFor="liq-esagaraPct">{t("Eságara que quieres ganar", "Eságara you want to earn")}<small>{t("Es tuya: escríbela y ajústala. De ella sale el precio.", "It is yours: type it and adjust it. The price comes from it.")}</small></label>
             <span className="liq-pct">
-              <input id="liq-esagaraPct" name="esagaraPct" type="number" min="0" max={ESAGARA_MAX_PCT} step="0.01" inputMode="decimal" defaultValue={pct != null && pct >= 0 && pct <= ESAGARA_MAX_PCT ? pct.toFixed(2) : ""} placeholder={threshold != null ? String(threshold) : "30"} aria-describedby="liq-es-how" />
+              <input id="liq-esagaraPct" name="esagaraPct" type="number" min="0" max={ESAGARA_MAX_PCT} step="any" inputMode="decimal" defaultValue={pct != null && pct >= 0 && pct <= ESAGARA_MAX_PCT ? pct.toFixed(2) : ""} placeholder={threshold != null ? String(threshold) : "30"} aria-describedby="liq-es-how" />
               <span aria-hidden>%</span>
             </span>
           </div>
         )}
         {!fixed && scale && (
           <div className="liq-scale">
-            <span className="src">{t(`Escala del liquidador para este costo: ${scale.rule} = USD ${nf(scale.margin)}, que es una Eságara de ${nf(scale.pct)} %.${pct == null ? " SOLU la pone sola mientras no escribas otra: cámbiala cuando quieras." : ""}`, `Liquidador scale for this cost: ${scale.rule} = USD ${nf(scale.margin)}, which is an Eságara of ${nf(scale.pct)} %.${pct == null ? " SOLU fills it in by itself until you type another: change it whenever you want." : ""}`)}</span>
-            {v?.pct !== scale.pct && <button type="button" className="link small" onClick={() => put("esagaraPct", scale.pct.toFixed(2), false)}>{t("Usar esta Eságara", "Use this Eságara")}</button>}
+            <span className="src">{t(`Escala del liquidador para este costo: ${scale.rule} = USD ${nf(scale.margin)}, que es una Eságara de ${nf(scale.pct)} %.${pct != null ? "" : noPrice ? " Mientras la Eságara esté vacía, se guardan los costos sin precio de venta." : " SOLU la pone sola mientras no escribas otra: cámbiala cuando quieras."}`, `Liquidador scale for this cost: ${scale.rule} = USD ${nf(scale.margin)}, which is an Eságara of ${nf(scale.pct)} %.${pct != null ? "" : noPrice ? " While the Eságara is empty, the costs are saved with no sale price." : " SOLU fills it in by itself until you type another: change it whenever you want."}`)}</span>
+            {v?.pct !== scale.pct
+              ? <button type="button" className="link small" onClick={() => put("esagaraPct", scale.pct.toFixed(2), false)}>{t("Usar esta Eságara", "Use this Eságara")}</button>
+              : noPriceOk && pct == null && <button type="button" className="link small" onClick={leaveEmpty}>{t("Aún no hay precio: dejarla vacía", "No price yet: leave it empty")}</button>}
           </div>
         )}
         {v && (
@@ -158,8 +182,10 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
               <b className="mono">{price > 0 ? `USD ${nf(price)}` : t("escribe la Eságara o el precio del producto", "type the Eságara or the product's price")}</b>
             </div>
             <span className="src" id="liq-es-how">
-              {fromPct != null
-                ? <>{t(`Costo total ${nf(v.cost)} ÷ (1 − ${nf(v.pct ?? 0)} %) = ${nf(fromPct)}.`, `Total cost ${nf(v.cost)} ÷ (1 − ${nf(v.pct ?? 0)} %) = ${nf(fromPct)}.`)}{" "}
+              {kept && leaves != null
+                ? t(`Los productos ya tienen este precio, que deja una Eságara de ${p4(leaves)} %: al guardar no cambia. Para otro precio, escribe otra Eságara.`, `The products already have this price, which leaves an Eságara of ${p4(leaves)} %: it does not change on save. For another price, type another Eságara.`)
+                : fromPct != null
+                ? <>{t(`Costo total ${nf(v.cost)} ÷ (1 − ${pf(v.pct ?? 0)} %) = ${nf(fromPct)}.`, `Total cost ${nf(v.cost)} ÷ (1 − ${pf(v.pct ?? 0)} %) = ${nf(fromPct)}.`)}{" "}
                     {moves && (n === 0
                       ? t("Todavía no hay productos: agrega uno para que tome este precio.", "There are no products yet: add one so it takes this price.")
                       : sale > 0

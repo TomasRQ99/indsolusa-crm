@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { COUNTRIES, type Place } from "@/lib/customer-fields";
 import { addressFormat, matchRegion } from "@/lib/address-formats";
 
@@ -10,6 +10,24 @@ import { addressFormat, matchRegion } from "@/lib/address-formats";
 // ZIP code, P.O. Box…).
 
 type Lang = "ES" | "EN";
+
+/** After a form is saved the browser puts every box back to what it showed when the page opened. A box that lives in
+ *  state (country, state, "same as billing") then showed the old value ("Elegir…" on a customer that had none) while
+ *  still holding what the person chose, and a second "Guardar" stored that old or empty value over the new one
+ *  (found 2026-12-11; seen on the local copy: Colombia / Arauca saved, boxes back on United States, second save stored
+ *  United States with no state). This counts the resets of the form around `ref`: used as a `key`, it draws those
+ *  boxes again from the state. */
+function useFormResets(ref: RefObject<HTMLSelectElement | HTMLInputElement | null>) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!form) return;
+    const on = () => setN((x) => x + 1);
+    form.addEventListener("reset", on);
+    return () => form.removeEventListener("reset", on);
+  }, [ref]);
+  return n;
+}
 
 /** The state box of one country: a list to choose from where we have it, a free box elsewhere. What was already
  *  written and is not on the list stays as one more option, so nothing is lost. */
@@ -38,13 +56,15 @@ export function PlaceBoxes({ lang, prefix, value, need = false }: { lang: Lang; 
   const n = (k: string) => (prefix ? `${prefix}${k}` : k[0].toLowerCase() + k.slice(1));
   const [country, setCountry] = useState(value?.country ?? "");
   const [region, setRegion] = useState(() => matchRegion(value?.country, value?.region) ?? value?.region ?? "");
+  const first = useRef<HTMLSelectElement>(null);
+  const resets = useFormResets(first);
   const f = addressFormat(country);
   const star = need ? " *" : "";
   const regionNeeded = need && f.regionNeeded;
   return (
     <>
       <label>{t("País", "Country")}{star}
-        <select name={n("Country")} required={need} value={country} onChange={(e) => { const c = e.currentTarget.value; setCountry(c); setRegion((r) => regionFor(c, r)); }}>
+        <select key={resets} ref={first} name={n("Country")} required={need} value={country} onChange={(e) => { const c = e.currentTarget.value; setCountry(c); setRegion((r) => regionFor(c, r)); }}>
           <option value="">{t("Elegir…", "Choose…")}</option>
           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
         </select>
@@ -55,7 +75,7 @@ export function PlaceBoxes({ lang, prefix, value, need = false }: { lang: Lang; 
       <div className="adr-row">
         <label>{t("Ciudad", "City")}{star}<input name={n("City")} required={need} maxLength={120} defaultValue={value?.city ?? ""} autoComplete="off" /></label>
         <label>{f.region[en ? 1 : 0]}{regionNeeded ? " *" : ""}
-          <RegionInput lang={lang} name={n("Region")} country={country} value={region} onChange={setRegion} required={regionNeeded} />
+          <RegionInput key={resets} lang={lang} name={n("Region")} country={country} value={region} onChange={setRegion} required={regionNeeded} />
         </label>
       </div>
       <div className="adr-row">
@@ -72,10 +92,12 @@ export function PlaceBoxes({ lang, prefix, value, need = false }: { lang: Lang; 
 export function ShippingBlock({ lang, shipping, same = true, need = false }: { lang: Lang; shipping?: Place | null; same?: boolean; need?: boolean }) {
   const t = (es: string, en: string) => (lang === "EN" ? en : es);
   const [eq, setEq] = useState(same);
+  const box = useRef<HTMLInputElement>(null);
+  const resets = useFormResets(box);
   return (
     <>
       <b className="adr-h">{t("Dirección de envío", "Shipping address")}</b>
-      <label className="adr-same"><input type="checkbox" name="shipSame" value="1" checked={eq} onChange={(e) => setEq(e.target.checked)} /> <span>{t("Igual a la de facturación", "Same as billing")}</span></label>
+      <label className="adr-same"><input key={resets} ref={box} type="checkbox" name="shipSame" value="1" checked={eq} onChange={(e) => setEq(e.target.checked)} /> <span>{t("Igual a la de facturación", "Same as billing")}</span></label>
       {eq
         ? <span className="src">{t("La mercancía se envía a la dirección de facturación. Si va a otro lugar, quita la marca y escribe la dirección de envío.", "The goods are shipped to the billing address. If they go elsewhere, untick the box and type the shipping address.")}</span>
         : <PlaceBoxes lang={lang} prefix="ship" value={shipping} need={need} />}

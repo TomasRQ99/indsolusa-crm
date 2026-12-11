@@ -14,7 +14,7 @@ import { scopeState } from "@/lib/scope";
 import { costDrops } from "@/lib/esagara-rules";
 import { makeI18n } from "@/lib/i18n";
 import { money2, mulMoney, sumMoney } from "@/lib/money";
-import { allCosted, esagaraPctOf, otherTotal, priceForEsagara, productRows, productsCost, repriceByCost } from "@/lib/cost-lines";
+import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost } from "@/lib/cost-lines";
 import { syncItemPrices } from "@/lib/item-prices";
 import { clearQuoteAdjust } from "@/lib/quote-reminder";
 import { COST_STATUS } from "@/lib/proposal-rules";
@@ -225,7 +225,7 @@ export async function saveCosts(id: string, fd: FormData) {
   const wantPct = num(fd, "esagaraPct");
   const target = priceForEsagara(newCost, wantPct);
   // The price also moves when a product has no price yet (a product just added) and every product has its cost.
-  const reprice = target != null && lines.length > 0 && (esagaraPctOf(saleOf(lines), newCost) !== Math.round(wantPct! * 100) / 100 || (allCosted(lines) && lines.some((l) => !(Number(l.unitPrice) > 0))));
+  const reprice = target != null && lines.length > 0 && !pricesKept(saleOf(lines), newCost, wantPct!, allCosted(lines) && lines.some((l) => !(Number(l.unitPrice) > 0)));
   const prices = reprice ? repriceByCost(lines, target!) : [];
   await db.$transaction(lines.flatMap((l, n) => (reprice && prices[n] !== Number(l.unitPrice) ? [db.quoteLine.update({ where: { id: l.id }, data: { unitPrice: prices[n] } })] : [])));
   await db.quote.update({

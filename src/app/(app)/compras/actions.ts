@@ -13,7 +13,7 @@ import { refreshApp } from "@/lib/revalidate";
 import { addDays, nextCode, today } from "@/lib/domain";
 import { makeI18n } from "@/lib/i18n";
 import { money2, mulMoney, sumMoney } from "@/lib/money";
-import { buildSpo, isDomestic, matchSupplier, milestones, purchaseRequirement, spoInclude, spoTotal } from "@/lib/purchasing";
+import { buildSpo, isDomestic, matchSupplier, milestones, placePurchaseDone, purchaseRequirement, spoInclude, spoTotal } from "@/lib/purchasing";
 
 const dayOf = (s: FormDataEntryValue | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${String(s)}T00:00:00Z`) : null);
 const txt = (fd: FormData, k: string, max = 300) => {
@@ -108,6 +108,11 @@ export async function saveDraft(id: string, fd: FormData) {
   const plan = milestones(total, spo.supplier.advancePct, today(), shipBy);
   await db.$transaction([
     ...lines.map((l) => db.supplierPOLine.update({ where: { id: l.id }, data: { unitCost: l.unitCost } })),
+    // The purchase requirement behind this order follows the costs typed here (found 2026-12-11: the order said
+    // USD 4,710 and its authorization still showed USD 2,300). Its authorization shows and covers what will really
+    // be paid; an approval given for less stops covering it. Quantities belong to the requirement and are not touched.
+    ...lines.map((l, n) => db.purchaseRequirementLine.updateMany({ where: { pr: { supplierPoId: id }, position: spo.lines[n].position }, data: { expectedUnitCost: l.unitCost } })),
+    db.purchaseRequirement.updateMany({ where: { supplierPoId: id }, data: { neededBy: shipBy } }),
     db.paymentRequirement.deleteMany({ where: { supplierPoId: id, payments: { none: {} } } }),
     db.supplierPO.update({
       where: { id },
@@ -134,6 +139,7 @@ export async function releaseSpo(id: string) {
   await db.$transaction(async (tx) => {
     const n = await tx.supplierPO.updateMany({ where: { id, releasedAt: null }, data: { releasedAt: now, releasedByName: user.name, amount: B.total } });
     if (n.count === 0) return;
+    await placePurchaseDone(tx, spo.dealId);
     // Milestone dates count from the release day.
     for (const r of spo.requirements) {
       const m = plan[r.position];

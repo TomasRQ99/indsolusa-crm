@@ -4,6 +4,7 @@ import { canManageAll } from "@/lib/permissions";
 import { makeI18n } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { dayInput } from "@/lib/domain";
+import { telHref } from "@/lib/customer-fields";
 import { VALUE_KINDS } from "@/lib/goal-rules";
 import { contactLine, contactLineCompany, getContactLinePolicy, type LineRow } from "@/lib/contact-line";
 import { CHANNEL_LABEL, OUTCOMES, ago, isVideo, outcomeOf, span } from "@/lib/contact-line-rules";
@@ -174,7 +175,7 @@ export default async function ContactLinePage({ searchParams }: { searchParams: 
                   {company.contacts.length > 0 && (
                     <div className="cl-sec">
                       <b>{t("Personas", "People")}</b>
-                      <ul className="mk-ul">{company.contacts.slice(0, 6).map((c) => <li key={c.id} className="small">{c.firstName} {c.lastName}{c.title && <span className="muted"> · {c.title}</span>}{c.phone && <> · <a href={`tel:${c.phone}`}>{c.phone}</a></>}{c.email && <> · <a href={`mailto:${c.email}`}>{c.email}</a></>}</li>)}</ul>
+                      <ul className="mk-ul">{company.contacts.slice(0, 6).map((c) => <li key={c.id} className="small">{c.firstName} {c.lastName}{c.title && <span className="muted"> · {c.title}</span>}{c.phone && <> · <a href={telHref(c.phone)}>{c.phone}</a></>}{c.email && <> · <a href={`mailto:${c.email}`}>{c.email}</a></>}</li>)}</ul>
                     </div>
                   )}
                   <div className="cl-sec">
