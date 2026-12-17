@@ -899,7 +899,7 @@
   "steps": [
    "On the Need, open Dispatch, click [[+ Nuevo despacho]], choose the units and [[Crear despacho]]. Open it from the list.",
    "Record what the customer requires with [[+ Agregar requisito del cliente]] and mark it fulfilled.",
-   "Click [[Salió hacia el cliente]].",
+   "Click [[Salió hacia el cliente]]. If accounting hasn't delivered the documents you requested yet, the delivery says “Waiting documents” and, to leave anyway, you must write why.",
    "On delivery: who received it and [[Entregado: crear remisión]]. If it could not be done: [[No se pudo entregar]].",
    "If the customer gives a goods-receipt number (MIGO or other), save it."
   ],
@@ -980,7 +980,7 @@
   "steps": [
    "Review the BILLING REQUIREMENTS list, built from the customer's billing profile.",
    "Add what is missing on each requirement: [[Pedir al cliente]] or [[Llegó: registrar]].",
-   "When the delivery says “Ready to Bill?”, click [[Emitir factura]]. Download the PDF.",
+   "When the delivery says “Ready to Bill?”, click [[Emitir factura]]. Download the PDF. If accounting already made the invoice before the delivery, its number, date and total are already filled in.",
    "Record its state in accounting under [[Puente contable]]: ID confirmed, sent and waiting for its ID, or we do not know whether it was created."
   ],
   "expect": "The invoice PDF does not carry bank details yet: the company's bank profile has not been verified."
@@ -2282,5 +2282,31 @@
    "If the PDF arrives later, on that same record open “Add the PDF”, choose the file and click [[Subir archivo]]."
   ],
   "expect": "The study is good for one year from its date. The block's heading reads “SAGRILAFT valid until…”; 30 days before, it changes to “runs out in … days”, and when the year is up to “expired”. A record without a PDF stays marked “Missing: the study's PDF” until it is uploaded. Every study stays in the supplier's file with its date, its result, what was checked, who recorded it and its files; it is not edited: next year's review is a new record (only Management can remove one recorded by mistake). When a supplier has no valid study, SOLU says so on the Need (Locate tab, once that supplier is chosen), on the purchase order, in the market study and in the bell of Management, Direction, Finance and the Operations negotiator. It is a warning: it does not block the purchase. With the result “Does not pass”, the warning is red and says not to buy from it until Management reviews it. SOLU does not make the study or look up the lists: it keeps what the person or the hired firm found."
+ },
+ "pedir-documentos": {
+  "t": "Request the delivery note and the invoice from accounting",
+  "why": "The delivery note and the invoice are ready before the goods leave, without chasing anyone by email.",
+  "steps": [
+   "On the Need, Execution tab, find DOCUMENTS FROM ACCOUNTING and open [[Solicitar documentos a contabilidad]]. It appears once you accepted the customer's PO.",
+   "Choose what you need: delivery note and invoice, or just one of them. For a partial delivery, change the units. The note is optional.",
+   "Click [[Enviar a contabilidad]].",
+   "If accounting asks something, the bell tells you: write the answer and click [[Responder a contabilidad]].",
+   "When it says “Documents ready”, open the delivery note and the invoice right there and dispatch.",
+   "If you first asked only for the delivery note, ask for the invoice later on the same request with [[Pedir también la factura]]."
+  ],
+  "expect": "The request has its own number (DOC) and stays in the Need's history. If the goods must leave before the documents are there, SOLU asks you to write why. A request that is no longer useful is removed with [[Cancelar solicitud]], writing the reason; once the goods left it can't be cancelled."
+ },
+ "adm-documentos": {
+  "t": "Documents to prepare (delivery notes and invoices)",
+  "why": "One list with the delivery notes and invoices the negotiators need to deliver, the oldest first.",
+  "steps": [
+   "Open the request, or click [[Tomar esta solicitud]]: whoever takes it is in charge, and it stops ringing in everyone else's bell.",
+   "Check WHAT IS DELIVERED and DETAILS FOR THE DOCUMENTS: products, prices, tax ID, address, customer PO and terms.",
+   "If information is missing, use [[Devolver con una pregunta]]. The request waits for the answer of the person who asked.",
+   "Write the delivery note number and attach its file (PDF or photo, up to 5 MB).",
+   "Invoice: if the Colombian company sells, write the number and date of the electronic invoice and attach its PDF. If the United States company sells, SOLU sets the number aside and creates it with [[Crear la factura en PDF con SOLU]].",
+   "Click [[Documentos listos]]. To keep what you have without notifying yet: [[Guardar sin avisar]]."
+  ],
+  "expect": "The person who asked gets the notice and opens them from the Need. Only Finance, Administration and Management can mark them ready. When the goods are delivered, Billing already carries that invoice's number, date and total. They can be corrected until the invoice is recorded."
  }
 }

@@ -75,6 +75,10 @@ export function assertCanEditOps(u: U, ownerId: string) {
   if (!canEditOps(u, ownerId)) throw new Error("No tienes permiso para cambiar este registro. / You do not have permission to change this record.");
 }
 
+/** Documents for a delivery (owner, 2026-12-17): everyone in Finanzas or Administración receives the requests and the
+ *  first to take one is responsible. Gerencia can do it too. Never the negotiator who asks. */
+export const canPrepareDocs = (u: U) => u.role === "GERENCIA" || isMoneyRole(u.role);
+
 /** Credit authority (user decision 2026-11-10): credit limits, terms and credit exceptions are decided by
  *  Finanzas or Gerencia, never by the person who asks. Director Comercial sees and supports requests. */
 export function canDecideCredit(u: U) {

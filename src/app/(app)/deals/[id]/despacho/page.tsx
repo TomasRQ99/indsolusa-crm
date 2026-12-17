@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { canEdit, canEditOps } from "@/lib/permissions";
 import { DealDispatchOrders } from "@/components/DealDispatchOrders";
+import { DocRequests } from "@/components/DocRequests";
 import { makeI18n } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { dayInput, today } from "@/lib/domain";
@@ -12,7 +13,7 @@ type Item = { code: string | null; description: string; qty: number };
 
 // Comercial C6 · v1.3 §58 Dispatch Instruction: the customer obligation Operations must execute, prefilled from
 // the accepted PO, the quote, the customer's payment map and reception rules (no re-typing).
-export default async function DispatchPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; po?: string }> }) {
+export default async function DispatchPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; po?: string; docs?: string }> }) {
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
@@ -136,6 +137,7 @@ export default async function DispatchPage({ params, searchParams }: { params: P
         </>
       )}
       <DealDispatchOrders dealId={d.id} lang={i.es ? "ES" : "EN"} canOps={canEditOps(user, d.ownerId)} canOwner={editable} />
+      <DocRequests dealId={d.id} user={user} back={`/deals/${d.id}/despacho`} flash={sp.docs} />
     </div>
   );
 }

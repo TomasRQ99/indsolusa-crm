@@ -460,5 +460,14 @@
  "revisar y corregir": "Review and correct",
  "sacar al asistente de la reunion": "Take the assistant out of the meeting",
  "ver lo que escribio": "See what it wrote",
- "anotar en el cliente": "Record on the customer"
+ "anotar en el cliente": "Record on the customer",
+ "cancelar solicitud": "Cancel request",
+ "crear la factura en pdf con solu": "Create the invoice PDF with SOLU",
+ "documentos listos": "Documents ready",
+ "enviar a contabilidad": "Send to accounting",
+ "guardar sin avisar": "Save without notifying",
+ "pedir tambien la factura": "Request the invoice too",
+ "responder a contabilidad": "Answer accounting",
+ "solicitar documentos a contabilidad": "Request documents from accounting",
+ "tomar esta solicitud": "Take this request"
 }

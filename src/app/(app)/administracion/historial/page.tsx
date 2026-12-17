@@ -18,6 +18,8 @@ const MODELS: Record<string, { es: string; en: string; href?: (id: string) => st
   CashReserve: { es: "Dinero restringido o reservado", en: "Restricted or reserved money", href: () => "/administracion/tesoreria#reservas" },
   CashPlanItem: { es: "Movimiento del plan de caja", en: "Cash plan movement", href: () => "/administracion/tesoreria#plan" },
   SupplierInvoice: { es: "Factura de proveedor", en: "Supplier invoice", href: (id) => `/administracion/pagar#f-${id}` },
+  DocRequest: { es: "Documentos pedidos a contabilidad", en: "Documents requested from accounting", href: (id) => `/administracion/documentos/${id}` },
+  DocRequestFile: { es: "Archivo de una solicitud de documentos", en: "File of a document request" },
   Budget: { es: "Presupuesto", en: "Budget", href: (id) => `/administracion/presupuesto#b-${id}` },
   BudgetEntry: { es: "Compromiso o gasto de presupuesto", en: "Budget commitment or spend" },
   InternalPurchase: { es: "Compra interna", en: "Internal purchase", href: (id) => `/administracion/compras-internas/${id}` },

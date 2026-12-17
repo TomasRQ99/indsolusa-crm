@@ -114,6 +114,7 @@ export const MODULES: NavModule[] = [
     // Módulo 14: many sections, shown one group at a time. FIN = the roles that run the money side.
     tabs: [
       { href: "/administracion", es: "Inicio", en: "Home", group: "hoy" },
+      { href: "/administracion/documentos", es: "Documentos por elaborar", en: "Documents to prepare", group: "hoy", roles: ["GERENCIA", "FINANZAS", "ADMINISTRACION"] },
       { href: "/administracion/exposicion", es: "Riesgo de los recursos", en: "Resources at risk", group: "hoy", roles: FIN },
       { href: "/administracion/tesoreria", es: "Tesorería", en: "Treasury", group: "dinero", roles: FIN },
       { href: "/administracion/cobrar", es: "Cuentas por cobrar", en: "Receivables", group: "dinero" },

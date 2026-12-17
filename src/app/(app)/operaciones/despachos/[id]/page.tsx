@@ -7,12 +7,14 @@ import { makeI18n } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { dayInput, today } from "@/lib/domain";
 import { ShrinkFileInput } from "@/components/ShrinkFileInput";
-import { ENTRY_KINDS, EVIDENCE_KINDS, FAIL_CAUSES, MAX_DELIVERY_EVIDENCE, PHASES, RESOURCES, STATES, aging, canDeliver, canDispatch, dispatchState, type Line, type StateIn } from "@/lib/dispatch-rules";
+import { DocRequests } from "@/components/DocRequests";
+import { docsStateOf } from "@/lib/doc-request";
+import { ENTRY_KINDS, EVIDENCE_KINDS, FAIL_CAUSES, MAX_DELIVERY_EVIDENCE, PHASES, RESOURCES, STATES, aging, canDeliver, canDispatch, dispatchState, leavesWithoutDocs, type Line, type StateIn } from "@/lib/dispatch-rules";
 import { addEvidence, addRequirement, cancelOrder, markDispatched, recordAttempt, retireRequirement, saveCost, saveEntryRef, scheduleOrder, setCustomerHold, toggleCheck } from "../actions";
 
 // Operaciones O8 · one dispatch order: where it is, what holds it there and the next step.
 
-export default async function DispatchOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
+export default async function DispatchOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; docs?: string }> }) {
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
@@ -24,6 +26,7 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
     include: {
       deal: { select: { id: true, code: true, title: true, ownerId: true, promisedDate: true, account: { select: { id: true, name: true, ownerId: true, requiresReceptionCode: true, deliveryRequirements: { where: { active: true }, orderBy: { createdAt: "asc" } } } }, dispatches: { where: { supersededAt: null }, orderBy: { version: "desc" }, take: 1 } } },
       delivery: { select: { id: true, code: true, receptionCode: true, receptionKind: true, receptionAt: true, receivedByName: true, invoice: { select: { number: true, issuedAt: true } } } },
+      docRequests: { select: { state: true } },
       attempts: { orderBy: { createdAt: "asc" } },
       evidence: { orderBy: { createdAt: "asc" }, select: { id: true, kind: true, name: true, uploadedByName: true, createdAt: true } },
     },
@@ -35,7 +38,7 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
   const profileEdit = user.role === "NEGOCIADOR_OPERATIVO" || canEdit(user, d.account.ownerId);
   const reqs = d.account.deliveryRequirements;
   const checks = (o.checks ?? {}) as Record<string, { by: string; at: string }>;
-  const s: StateIn = { cancelled: !!o.cancelledAt, hasInstruction: !!ins, reqs, checks, customerHold: !!o.customerHoldSince, scheduledFor: o.scheduledFor, dispatchedAt: o.dispatchedAt, deliveredAt: o.deliveredAt, entryRequired: d.account.requiresReceptionCode, entryRef: o.delivery?.receptionCode ?? null, invoiced: !!o.delivery?.invoice };
+  const s: StateIn = { cancelled: !!o.cancelledAt, hasInstruction: !!ins, reqs, checks, customerHold: !!o.customerHoldSince, scheduledFor: o.scheduledFor, dispatchedAt: o.dispatchedAt, deliveredAt: o.deliveredAt, entryRequired: d.account.requiresReceptionCode, entryRef: o.delivery?.receptionCode ?? null, invoiced: !!o.delivery?.invoice, docs: docsStateOf(o.docRequests) };
   const st = dispatchState(s);
   const S = STATES[st.key];
   const lines = o.lines as unknown as Line[];
@@ -51,6 +54,7 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
   const errMsg: Record<string, string> = {
     permiso: t("No tienes permiso sobre este despacho.", "You don't have permission on this dispatch order."), accion: t("Ese paso no aplica en el estado actual.", "That step doesn't apply in the current state."), recurso: t("Elige cómo se entrega.", "Choose how it is delivered."), motivo: t("Escribe el motivo.", "Write the reason."),
     "no-listo": t("Aún no puede salir: falta la instrucción de Comercial, un requisito de antes de despachar o hay una espera del cliente.", "It can't leave yet: the instruction from Sales, a before-dispatch requirement, or a customer wait is pending."),
+    documentos: t("Contabilidad aún no entrega los documentos de este despacho. Si tiene que salir así, escribe por qué.", "Accounting hasn't delivered this dispatch's documents yet. If it has to leave like this, write why."),
     intento: t("Para un intento fallido indica de quién fue la causa y qué pasó.", "For a failed attempt say whose cause it was and what happened."), quien: t("Escribe quién recibió.", "Write who received it."), "al-entregar": t("Marca primero los requisitos de «Al entregar».", "Tick the \"At delivery\" requirements first."),
     entrada: t("Indica el tipo y el número de la entrada del cliente.", "Give the kind and number of the customer entry."), costo: t("Escribe el costo.", "Write the cost."), archivo: t("Elige una foto o PDF de hasta 5 MB.", "Choose a photo or PDF up to 5 MB."), lleno: t(`Ya hay ${MAX_DELIVERY_EVIDENCE} archivos en este despacho.`, `This order already has ${MAX_DELIVERY_EVIDENCE} files.`), requisito: t("Elige la fase y escribe el requisito.", "Choose the phase and write the requirement."),
   };
@@ -74,7 +78,7 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
         <dl className="qv-dl tight">
           <dt>{t("Promesa al cliente", "Customer promise")}</dt><dd className="mono">{d.promisedDate ? i.day(d.promisedDate) : "—"}</dd>
           <dt>{t("Programado para", "Scheduled for")}</dt><dd className="mono">{o.scheduledFor ? i.day(o.scheduledFor) : "—"}{o.scheduledByName && <span className="muted small"> · {o.scheduledByName}</span>}</dd>
-          <dt>{t("Despachado", "Dispatched")}</dt><dd className="mono">{o.dispatchedAt ? i.day(o.dispatchedAt) : "—"}{o.dispatchedByName && <span className="muted small"> · {o.dispatchedByName}</span>}{o.tracking && <span className="muted small"> · {t("guía", "tracking")} {o.tracking}</span>}</dd>
+          <dt>{t("Despachado", "Dispatched")}</dt><dd className="mono">{o.dispatchedAt ? i.day(o.dispatchedAt) : "—"}{o.dispatchedByName && <span className="muted small"> · {o.dispatchedByName}</span>}{o.tracking && <span className="muted small"> · {t("guía", "tracking")} {o.tracking}</span>}{o.noDocsReason && <span className="small block">{t("Salió sin los documentos de contabilidad", "Left without accounting's documents")}: {o.noDocsReason}</span>}</dd>
           <dt>{t("Entregado", "Delivered")}</dt><dd className="mono">{o.deliveredAt ? i.day(o.deliveredAt) : "—"}{o.delivery && <> · <Link href={`/operaciones/remisiones/${o.delivery.id}`}>{o.delivery.code}</Link><span className="muted small"> · {t("recibió", "received by")} {o.delivery.receivedByName}</span></>}</dd>
           <dt>{t("Entrada del cliente", "Customer entry")}</dt><dd>{o.delivery?.receptionCode ? <><b className="mono">{o.delivery.receptionCode}</b><span className="muted small"> · {o.delivery.receptionKind ? t(ENTRY_KINDS[o.delivery.receptionKind]?.es ?? "", ENTRY_KINDS[o.delivery.receptionKind]?.en ?? "") : ""}{o.delivery.receptionAt ? ` · ${i.day(o.delivery.receptionAt)}` : ""}</span></> : d.account.requiresReceptionCode ? <span className="muted">{t("Este cliente la exige para facturar", "This customer requires it to invoice")}</span> : <span className="muted">{t("No la exige", "Not required")}</span>}</dd>
           <dt>{t("Factura", "Invoice")}</dt><dd>{o.delivery?.invoice ? <span className="mono">{o.delivery.invoice.number} · {i.day(o.delivery.invoice.issuedAt)}</span> : "—"}</dd>
@@ -99,6 +103,8 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
           </dl>
         </section>
       )}
+
+      {!o.cancelledAt && <DocRequests dealId={d.id} user={user} back={here} orderId={o.id} flash={sp.docs} />}
 
       <section className="jblock" id="requisitos">
         <div className="jbh"><b>{t("LO QUE EXIGE ESTE CLIENTE", "WHAT THIS CUSTOMER REQUIRES")}</b><span className="grow" /><span className="src">{t("Perfil de entrega del cliente: sirve para todos sus despachos", "Customer delivery profile: used for all its dispatch orders")}</span></div>
@@ -143,8 +149,10 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
                 <label style={{ flex: "0 0 160px" }}>{t("Fecha programada", "Scheduled date")}<input name="scheduledFor" type="date" defaultValue={dayInput(o.scheduledFor)} /></label>
                 <button type="submit" className="secondary" style={{ flex: "0 0 auto" }}>{t("Guardar programación", "Save schedule")}</button>
               </form>
-              <form action={markDispatched.bind(null, o.id)} className="qa-row" style={{ alignItems: "flex-end", marginTop: 8 }}>
+              {leavesWithoutDocs(s) && <p className="note attn" style={{ marginTop: 8 }}>{t("Contabilidad aún no entrega los documentos que se pidieron para este despacho.", "Accounting hasn't delivered the documents requested for this dispatch yet.")} <a href="#documentos">{t("Ver la solicitud", "See the request")}</a></p>}
+              <form action={markDispatched.bind(null, o.id)} className="qa-row" style={{ alignItems: "flex-end", marginTop: 8, flexWrap: "wrap" }}>
                 <label style={{ flex: "0 0 160px" }}>{t("Fecha de salida", "Departure date")}<input name="at" type="date" defaultValue={dayInput(today())} /></label>
+                {leavesWithoutDocs(s) && <label style={{ flex: "1 1 280px" }}>{t("Por qué sale sin los documentos", "Why it leaves without the documents")}<input name="noDocsReason" required maxLength={300} /></label>}
                 <button type="submit" disabled={!canDispatch(s)} style={{ flex: "0 0 auto" }}>{t("Salió hacia el cliente", "Left for the customer")}</button>
                 {!canDispatch(s) && <span className="small muted">{t("Se habilita con la instrucción emitida y los requisitos de «Antes de despachar» cumplidos.", "Enabled once the instruction is issued and the \"Before dispatch\" requirements are done.")}</span>}
               </form>

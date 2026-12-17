@@ -132,3 +132,10 @@ Open: whether SOLU's freight quote should carry this breakdown (tariff, discount
 
 `FreightQuote.breakdown` (Json) and `freightBreakdown` in `src/lib/freight-rules.ts`: cost = tariff − discount % + piece surcharge + fuel surcharge + insurance + extra charges (export declaration, remote pickup, lithium regulation, non-stackable, other). SOLU does the sum; a total typed as well must agree; parts without a tariff are refused; a plain total without breakdown still works. The option row shows the formula. The form also shows the expected billable weight (larger of physical and volumetric by the DEFAULT weight rule).
 **Limits:** typed by hand from Importsoluciones' calculator (no connection to it or to DHL); the carrier-invoice audit still compares totals, not each part of the breakdown; the billable-weight hint was not verified on screen.
+
+## Documents from accounting on the dispatch (Cierre de órdenes, part 1), 2026-12-17
+
+`WAITING_DOCUMENTS` now also means "accounting was asked for documents and they are not ready" (`docsStateOf`). It warns
+and does not block: `leavesWithoutDocs` makes the departure ask for a one-line reason, kept in
+`DispatchOrder.noDocsReason` and on the Need's timeline. A cancelled dispatch frees its request for the next one with
+the same units; after a failed attempt the documents stay with the dispatch. Details in `administracion-14-fit-and-plan.md`.

@@ -1325,6 +1325,22 @@
    "expect": "Sale del compromiso aceptado (la OC congelada), no de la cotización editable. Sin la instrucción, la entrega no puede salir: por eso, cuando la Necesidad llega al paso de entrega, el recuadro rojo la pide primero, con el botón «Emitir la instrucción» que lleva directo al formulario. Si hay que cambiarla después, se emite una nueva versión con el porqué."
   },
   {
+   "id": "pedir-documentos",
+   "m": "operaciones",
+   "t": "Pedir la remisión y la factura a contabilidad",
+   "path": "Necesidad → Ejecución → DOCUMENTOS DE CONTABILIDAD · también en Necesidad → Despacho y en la entrega",
+   "why": "La remisión y la factura quedan listas antes de que salga la mercancía, sin perseguir a nadie por correo.",
+   "steps": [
+    "En la Necesidad, pestaña Ejecución, busca DOCUMENTOS DE CONTABILIDAD y abre [[Solicitar documentos a contabilidad]]. Aparece cuando ya aceptaste la OC del cliente.",
+    "Elige qué necesitas: remisión y factura, o solo una de las dos. Si es una entrega parcial, cambia las unidades. La nota es opcional.",
+    "Haz clic en [[Enviar a contabilidad]].",
+    "Si contabilidad pregunta algo, la campana te avisa: escribe la respuesta y haz clic en [[Responder a contabilidad]].",
+    "Cuando diga «Documentos listos», abre la remisión y la factura desde ahí mismo y despacha.",
+    "Si primero pediste solo la remisión, la factura se pide después en la misma solicitud con [[Pedir también la factura]]."
+   ],
+   "expect": "La solicitud tiene su propio número (DOC) y queda en la historia de la Necesidad. Si la mercancía tiene que salir antes de que estén los documentos, SOLU pide escribir por qué. Una solicitud que ya no sirve se quita con [[Cancelar solicitud]], escribiendo el motivo; después de que sale la mercancía ya no se cancela."
+  },
+  {
    "id": "compras",
    "m": "operaciones",
    "t": "Órdenes de compra a proveedores",
@@ -1547,7 +1563,7 @@
    "steps": [
     "En la Necesidad, abre Despacho, haz clic en [[+ Nuevo despacho]], elige las unidades y [[Crear despacho]]. Ábrelo desde la lista.",
     "Registra lo que exige el cliente con [[+ Agregar requisito del cliente]] y márcalo cumplido.",
-    "Haz clic en [[Salió hacia el cliente]].",
+    "Haz clic en [[Salió hacia el cliente]]. Si contabilidad todavía no entrega los documentos que pediste, la entrega dice «Esperando documentos» y, para salir así, hay que escribir por qué.",
     "Al entregar: quién recibió y [[Entregado: crear remisión]]. Si no se pudo: [[No se pudo entregar]].",
     "Si el cliente da número de entrada (MIGO u otro), guárdalo."
    ],
@@ -1652,7 +1668,7 @@
    "steps": [
     "Revisa la lista REQUISITOS PARA FACTURAR, construida con el perfil de facturación del cliente.",
     "Agrega lo que falte en cada requisito: [[Pedir al cliente]] o [[Llegó: registrar]].",
-    "Cuando la entrega diga «Listo para facturar», haz clic en [[Emitir factura]]. Descarga el PDF.",
+    "Cuando la entrega diga «Listo para facturar», haz clic en [[Emitir factura]]. Descarga el PDF. Si contabilidad ya hizo la factura antes de la entrega, su número, su fecha y su total ya vienen escritos.",
     "Registra su estado en contabilidad en [[Puente contable]]: ID confirmado, enviada esperando su ID, o no sabemos si se creó."
    ],
    "expect": "El PDF de la factura todavía no lleva datos bancarios: falta verificar el perfil bancario de la empresa."
@@ -1773,6 +1789,22 @@
     "Haz clic en la acción de la derecha para ir a donde se resuelve."
    ],
    "expect": "Lo que está bien aparece en una sola línea verde. Quien no es de Administración, Finanzas, Dirección o Gerencia ve lo suyo: su ficha, sus activos y sus compras."
+  },
+  {
+   "id": "adm-documentos",
+   "m": "administracion",
+   "t": "Documentos por elaborar (remisiones y facturas)",
+   "path": "ADMINISTRACIÓN → Hoy → Documentos por elaborar",
+   "why": "Una sola lista con las remisiones y facturas que los negociadores necesitan para entregar, la más antigua primero.",
+   "steps": [
+    "Abre la solicitud, o haz clic en [[Tomar esta solicitud]]: quien la toma queda a cargo y deja de sonar en la campana de los demás.",
+    "Revisa QUÉ SE ENTREGA y DATOS PARA LOS DOCUMENTOS: productos, precios, NIT, dirección, OC del cliente y plazo.",
+    "Si falta información, usa [[Devolver con una pregunta]]. La solicitud espera la respuesta de quien la pidió.",
+    "Escribe el número de la remisión y adjunta su archivo (PDF o foto, hasta 5 MB).",
+    "Factura: si vende la empresa de Colombia, escribe el número y la fecha de la factura electrónica y adjunta su PDF. Si vende la de Estados Unidos, SOLU aparta el número y la crea con [[Crear la factura en PDF con SOLU]].",
+    "Haz clic en [[Documentos listos]]. Para guardar lo que llevas sin avisar todavía: [[Guardar sin avisar]]."
+   ],
+   "expect": "Quien pidió los documentos recibe el aviso y los abre desde la Necesidad. Solo Finanzas, Administración y Gerencia pueden marcarlos listos. Cuando la mercancía se entrega, Facturación ya trae el número, la fecha y el total de esa factura. Se pueden corregir hasta que la factura queda registrada."
   },
   {
    "id": "adm-exposicion",

@@ -173,6 +173,8 @@ model User {
   projectTeamSeats ProjectTeamMember[] @relation("ProjectTeamSeat")
   mailSignatures   MailSignature[]
   meetings         Meeting[]           @relation("MeetingOwner")
+  docRequestsMade  DocRequest[]        @relation("DocRequester")
+  docRequestsTaken DocRequest[]        @relation("DocPreparer")
 }
 
 /// A person's email signature as a picture (owner, 2026-11-26): several per person, each with a name; one is the
@@ -490,6 +492,7 @@ model Deal {
   customerClaims        CustomerClaim[]
   productExperiences    ProductExperience[]
   meetings              Meeting[]
+  docRequests           DocRequest[]
 
   @@index([stage])
   @@index([ownerId])
@@ -1121,6 +1124,7 @@ model Delivery {
   /// O8 customer entry reference: MIGO | GR | ENTRY | WAREHOUSE | CUSTOM (the number itself is receptionCode)
   receptionKind   String?
   receptionAt     DateTime?
+  docRequests     DocRequest[]
 
   @@index([dealId])
 }
@@ -3934,8 +3938,11 @@ model DispatchOrder {
   createdByName      String
   createdAt          DateTime  @default(now())
 
-  attempts DeliveryAttempt[]
-  evidence DeliveryEvidence[]
+  attempts     DeliveryAttempt[]
+  evidence     DeliveryEvidence[]
+  docRequests  DocRequest[]
+  /// The goods left although accounting's documents were not ready: why.
+  noDocsReason String?
 
   @@index([dealId])
 }
@@ -6545,4 +6552,73 @@ model TariffCheck {
   finishedAt    DateTime?
 
   @@index([dealId, createdAt])
+}
+
+/// Documents asked of accounting for one delivery (owner, 2026-12-17): delivery note, invoice or both. Rules in
+/// src/lib/doc-request.ts. BillingRequest is another thing: it asks the customer for evidence.
+model DocRequest {
+  id              String         @id @default(cuid())
+  code            String         @unique
+  dealId          String
+  deal            Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dispatchOrderId String?
+  dispatchOrder   DispatchOrder? @relation(fields: [dispatchOrderId], references: [id], onDelete: SetNull)
+  deliveryId      String?
+  delivery        Delivery?      @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+  /// [{dealItemId, code, description, qty}]
+  lines           Json
+  wantsRemision   Boolean
+  wantsInvoice    Boolean
+  note            String?
+  /// REQUESTED | IN_PROGRESS | READY | RETURNED | CANCELLED
+  state           String         @default("REQUESTED")
+  requestedById   String
+  requestedBy     User           @relation("DocRequester", fields: [requestedById], references: [id])
+  requestedAt     DateTime       @default(now())
+  takenById       String?
+  takenBy         User?          @relation("DocPreparer", fields: [takenById], references: [id])
+  takenAt         DateTime?
+  remisionNumber  String?
+  /// Typed by accounting (DIAN) or set aside by SOLU when the selling company invoices with SOLU.
+  invoiceNumber   String?
+  invoiceDate     DateTime?
+  /// Legal total, with IVA, in invoiceCurrency: fills in the invoice after the delivery.
+  invoiceTotal    Decimal?       @db.Decimal(16, 2)
+  invoiceCurrency String?
+  question        String?
+  questionByName  String?
+  questionAt      DateTime?
+  answer          String?
+  answeredByName  String?
+  answeredAt      DateTime?
+  readyAt         DateTime?
+  readyByName     String?
+  cancelledAt     DateTime?
+  cancelledByName String?
+  cancelReason    String?
+
+  files DocRequestFile[]
+
+  @@index([dealId])
+  @@index([state])
+  @@index([dispatchOrderId])
+  @@index([deliveryId])
+}
+
+model DocRequestFile {
+  id             String     @id @default(cuid())
+  requestId      String
+  request        DocRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// REMISION | INVOICE | OTHER
+  kind           String
+  name           String
+  mime           String
+  size           Int
+  data           Bytes
+  uploadedByName String
+  createdAt      DateTime   @default(now())
+  /// Replaced by a newer file or taken away: kept, not shown.
+  supersededAt   DateTime?
+
+  @@index([requestId])
 }

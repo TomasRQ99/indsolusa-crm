@@ -10,6 +10,7 @@ import { getPayRules } from "@/lib/pay-behavior";
 import { billingInclude, DEAL_LEVEL, cashTimeline, cashViewOf, deliveryAmount, partialOf, payHistory, pendingDeliveries, readinessOf, syncLabel, unallocatedOf, type Req } from "@/lib/billing";
 import { Popovers } from "@/components/Popovers";
 import { sellerOf } from "@/lib/sellers";
+import { looseInvoices, preparedInvoice } from "@/lib/doc-requests";
 import { accountingBridge, allocateCash, recordExternalInvoice, issueFromReadiness, markShortPay, recordEvidence, recordPayPromise, reconcileCash, requestEvidence } from "./actions";
 
 export default async function BillingReadinessPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; n?: string }> }) {
@@ -48,6 +49,19 @@ export default async function BillingReadinessPage({ params, searchParams }: { p
     const missing = reqs.filter((r) => r.state === "missing");
     return { d, reqs, missing, amount: deliveryAmount(deal, d), part: partialOf(deal, d) };
   });
+  // What accounting already prepared for each delivery: it fills in the invoice, nobody types it twice.
+  const prepared = new Map(await Promise.all(pending.map(async ({ d }) => [d.id, await preparedInvoice(d.id)] as const)));
+  const loose = pending.length ? await looseInvoices(deal.id) : [];
+  const PreparedNote = ({ deliveryId }: { deliveryId: string }) => {
+    const p = prepared.get(deliveryId);
+    if (!p) return loose.length ? <p className="note risk" style={{ marginBottom: 10 }}>{loose.map((x, k) => <span key={x.id}>{k ? " · " : ""}{t(`Contabilidad hizo la factura ${x.number} para otras unidades, no para las que salieron. Si esa factura viajó con la mercancía, corrígela antes de facturar.`, `Accounting made invoice ${x.number} for other units, not for the ones that went out. If that invoice travelled with the goods, correct it before invoicing.`)} <Link href={`/administracion/documentos/${x.id}`}>{x.code}</Link></span>)}</p> : null;
+    const link = <Link href={`/administracion/documentos/${p.id}`}>{p.code}</Link>;
+    if (!p.ready) return <p className="note attn" style={{ marginBottom: 10 }}>{t("Contabilidad todavía está elaborando la factura de esta entrega", "Accounting is still preparing this delivery's invoice")} ({link}).</p>;
+    return p.fits
+      ? <p className="note okn" style={{ marginBottom: 10 }}>{t(`Contabilidad ya hizo la factura ${p.number}: su número y su fecha vienen de ahí.`, `Accounting already made invoice ${p.number}: its number and date come from there.`)} {link}</p>
+      : <p className="note risk" style={{ marginBottom: 10 }}>{t(`La factura ${p.number} se hizo para otras unidades, no para las que se entregaron. Contabilidad debe corregirla; SOLU no usa ese número.`, `Invoice ${p.number} was made for other units, not for the ones delivered. Accounting must correct it; SOLU does not use that number.`)} {link}</p>;
+  };
+  const fill = (deliveryId: string) => { const p = prepared.get(deliveryId); return p?.ready && p.fits ? p : null; };
   const nothingYet = deal.deliveries.length === 0 && deal.invoices.length === 0;
   const preview = nothingYet ? readinessOf(deal, null, i, now) : null;
   const ready = pending.filter((p) => p.missing.length === 0);
@@ -177,18 +191,19 @@ export default async function BillingReadinessPage({ params, searchParams }: { p
               </div>
               <ul className="qv-checks">{reqs.map((r) => <ReqRow key={r.key} r={r} deliveryId={d.id} />)}</ul>
               <div className="bil-issue">
+                <PreparedNote deliveryId={d.id} />
                 {missing.length === 0 ? (
                   editable ? (
                     seller.invoiceMode === "EXTERNAL" ? (
                       <form action={recordExternalInvoice.bind(null, deal.id, d.id)} className="qa-form" style={{ maxWidth: 620 }}>
                         <b className="small">{t(`Vende ${seller.legalName}: la factura legal se emite por DIAN en el sistema contable. Regístrala aquí.`, `${seller.legalName} sells: the legal invoice is issued through DIAN in the accounting system. Record it here.`)}</b>
                         <div className="qa-row">
-                          <label>{t("Número de la factura electrónica", "Electronic invoice number")}<input name="number" required maxLength={40} placeholder="FE-1234" /></label>
-                          <label style={{ flex: "0 0 auto" }}>{t("Fecha", "Date")}<input name="issuedAt" type="date" required defaultValue={dayInput(today())} /></label>
+                          <label>{t("Número de la factura electrónica", "Electronic invoice number")}<input name="number" required maxLength={40} placeholder="FE-1234" defaultValue={fill(d.id)?.number ?? ""} /></label>
+                          <label style={{ flex: "0 0 auto" }}>{t("Fecha", "Date")}<input name="issuedAt" type="date" required defaultValue={dayInput(fill(d.id)?.date ?? today())} /></label>
                         </div>
                         <div className="qa-row">
-                          <label style={{ flex: "0 0 130px" }}>{t("Moneda", "Currency")}<select name="docCurrency" defaultValue="COP"><option value="COP">COP</option><option value="USD">USD</option></select></label>
-                          <label>{t("Total de la factura, con IVA", "Invoice total, with IVA")}<input name="docTotal" type="number" min={0} step="0.01" required /></label>
+                          <label style={{ flex: "0 0 130px" }}>{t("Moneda", "Currency")}<select name="docCurrency" defaultValue={fill(d.id)?.currency ?? "COP"}><option value="COP">COP</option><option value="USD">USD</option></select></label>
+                          <label>{t("Total de la factura, con IVA", "Invoice total, with IVA")}<input name="docTotal" type="number" min={0} step="0.01" required defaultValue={fill(d.id)?.total ?? ""} /></label>
                         </div>
                         <button type="submit">{t(`Registrar factura · USD ${i.n2(amount)} antes de IVA`, `Record invoice · USD ${i.n2(amount)} before IVA`)}</button>
                         <span className="src">{t(`Vence a ${a.paymentTermsDays} días desde esa fecha. En SOLU el cobro y la Eságara se llevan en USD antes de IVA; el total legal queda como referencia.`, `Due in ${a.paymentTermsDays} days from that date. In SOLU collection and Eságara are kept in USD before IVA; the legal total is kept for reference.`)}</span>

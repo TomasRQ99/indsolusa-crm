@@ -5,6 +5,7 @@ import { getPurchasePolicy } from "@/lib/pr-auth";
 import type { Role } from "@prisma/client";
 import { actWith } from "@/lib/admin-store";
 import { sellerOf } from "@/lib/sellers";
+import { preparedNumber } from "@/lib/doc-requests";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -74,12 +75,13 @@ export async function issueInvoice(deliveryId: string) {
     : Math.max(0, subMoney(d.deal.amount, invoiced));
   if (amount <= 0) throw new Error("Nada por facturar / Nothing to invoice.");
   const eg = esagra(d.deal);
-  const issuedAt = today();
   // The invoice is born from the accepted quote: it references its Nº and inherits its language.
   const quote = await db.quote.findFirst({ where: { dealId: d.dealId, status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, select: { id: true, lang: true } });
 
   await db.$transaction(async (tx) => {
-    const number = await nextDocNumber(tx);
+    const made = await preparedNumber(tx, d.id);
+    const number = made?.number ?? (await nextDocNumber(tx));
+    const issuedAt = made?.date ?? today();
     await tx.invoice.create({
       data: {
         number,

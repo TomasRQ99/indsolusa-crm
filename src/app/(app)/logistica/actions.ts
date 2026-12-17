@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { assertCanEditOps } from "@/lib/permissions";
 import { refreshApp } from "@/lib/revalidate";
 import { addDays, nextCode, today } from "@/lib/domain";
+import { linkToDelivery } from "@/lib/doc-requests";
 import { makeI18n } from "@/lib/i18n";
 import { buildShipment, defaultDocs, LAST_MILE_DAYS, CLEARANCE_DAYS, shipInclude, type OptKey, type ShipDoc } from "@/lib/logistics";
 import { isDomestic } from "@/lib/purchasing";
@@ -141,6 +142,7 @@ export async function confirmReceipt(id: string, fd: FormData) {
       const code = await nextCode("REM", "delivery", tx);
       const d = await tx.delivery.create({ data: { code, dealId: s.dealId, deliveredAt: today(), deliveredBy: s.carrierName, receivedByName: by, podReceived: true, notes: `Desde envío ${s.code}${s.tracking ? ` · ${s.tracking}` : ""}`, lines: { create: lines.map((l) => ({ dealItemId: l.dealItemId!, qty: l.qty })) } } });
       deliveryId = d.id;
+      await linkToDelivery(tx, s.dealId, d.id, lines.map((l) => ({ dealItemId: l.dealItemId!, qty: l.qty })));
     }
     const n = await tx.shipment.updateMany({ where: { id, receipt: { not: "CONFIRMED" } }, data: { receipt: "CONFIRMED", receivedAt: today(), receivedByName: by, receiptNote: txt(fd, "note", 300), deliveryId, deliveredAt: s.deliveredAt ?? today() } });
     if (!n.count) throw new Error("already confirmed");

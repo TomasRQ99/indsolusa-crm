@@ -133,6 +133,9 @@ export const AUDITED: Record<string, readonly string[] | "all"> = {
   DeliveryAttempt: "all",
   DeliveryRequirement: "all",
   DeliveryEvidence: ["kind", "name", "mime", "size", "uploadedByName"],
+  // Documents asked of accounting for a delivery (owner, 2026-12-17).
+  DocRequest: ["state", "wantsRemision", "wantsInvoice", "takenById", "remisionNumber", "invoiceNumber", "invoiceDate", "invoiceTotal", "question", "answer", "cancelReason"],
+  DocRequestFile: ["kind", "name", "mime", "size", "uploadedByName", "supersededAt"],
   GoodsReceipt: "all",
   GoodsReceiptLine: "all",
   StockLot: "all",

@@ -10,6 +10,7 @@ import { EXC_KINDS, IMPACT_AREAS } from "@/lib/ops-rules";
 import { optionalDate, optionalText, parseForm, requiredText } from "@/lib/forms";
 import { refreshApp } from "@/lib/revalidate";
 import { nextCode, today } from "@/lib/domain";
+import { linkToDelivery } from "@/lib/doc-requests";
 
 const money = z.coerce.number().min(0).max(1e12);
 const currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "3-letter currency code").default("USD");
@@ -84,7 +85,9 @@ export async function createDelivery(dealId: string, formData: FormData) {
 
   const created = await db.$transaction(async (tx) => {
     const code = await nextCode("REM", "delivery", tx);
-    return tx.delivery.create({ data: { ...base, podReceived, code, dealId, lines: { create: lines } } });
+    const made = await tx.delivery.create({ data: { ...base, podReceived, code, dealId, lines: { create: lines } } });
+    await linkToDelivery(tx, dealId, made.id, lines);
+    return made;
   });
   refreshApp();
   redirect(`/operaciones/remisiones/${created.id}`);
