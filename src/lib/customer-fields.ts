@@ -3,6 +3,7 @@
 // Nothing here touches the database.
 
 import { addressFormat } from "@/lib/address-formats";
+import { findCountry, tidyCountryName } from "@/lib/country-search";
 
 export type Country = { code: string; es: string; en: string; dial: string };
 
@@ -231,15 +232,41 @@ export const COUNTRIES: Country[] = [
   { code: "DJ", es: "Yibuti", en: "Djibouti", dial: "+253" },
   { code: "ZM", es: "Zambia", en: "Zambia", dial: "+260" },
   { code: "ZW", es: "Zimbabue", en: "Zimbabwe", dial: "+263" },
+  // Territories with their own code, added 2026-12-17. They go last so that a phone code they share (+44, +61, +590…)
+  // still points to the country it belongs to.
+  { code: "AX", es: "Åland", en: "Åland Islands", dial: "+358" },
+  { code: "BL", es: "San Bartolomé", en: "St. Barthélemy", dial: "+590" },
+  { code: "BQ", es: "Caribe Neerlandés (Bonaire, San Eustaquio y Saba)", en: "Caribbean Netherlands (Bonaire, St. Eustatius and Saba)", dial: "+599" },
+  { code: "CX", es: "Isla de Navidad", en: "Christmas Island", dial: "+61" },
+  { code: "CC", es: "Islas Cocos", en: "Cocos (Keeling) Islands", dial: "+61" },
+  { code: "GG", es: "Guernsey", en: "Guernsey", dial: "+44" },
+  { code: "IM", es: "Isla de Man", en: "Isle of Man", dial: "+44" },
+  { code: "IO", es: "Territorio Británico del Océano Índico", en: "British Indian Ocean Territory", dial: "+246" },
+  { code: "JE", es: "Jersey", en: "Jersey", dial: "+44" },
+  { code: "MF", es: "San Martín (parte francesa)", en: "St. Martin (French part)", dial: "+590" },
+  { code: "MP", es: "Islas Marianas del Norte", en: "Northern Mariana Islands", dial: "+1" },
+  { code: "YT", es: "Mayotte", en: "Mayotte", dial: "+262" },
+  { code: "NF", es: "Isla Norfolk", en: "Norfolk Island", dial: "+672" },
+  { code: "NU", es: "Niue", en: "Niue", dial: "+683" },
+  { code: "PN", es: "Islas Pitcairn", en: "Pitcairn Islands", dial: "+64" },
+  { code: "EH", es: "Sáhara Occidental", en: "Western Sahara", dial: "+212" },
+  { code: "PM", es: "San Pedro y Miquelón", en: "St. Pierre and Miquelon", dial: "+508" },
+  { code: "SH", es: "Santa Elena", en: "St. Helena", dial: "+290" },
+  { code: "SJ", es: "Svalbard y Jan Mayen", en: "Svalbard and Jan Mayen", dial: "+47" },
+  { code: "TK", es: "Tokelau", en: "Tokelau", dial: "+690" },
+  { code: "WF", es: "Wallis y Futuna", en: "Wallis and Futuna", dial: "+681" },
 ];
 
 export const countryOf = (code?: string | null) => COUNTRIES.find((c) => c.code === code) ?? null;
 export const countryName = (code: string | null | undefined, es: boolean) => {
   const c = countryOf(code);
-  return c ? (es ? c.es : c.en) : null;
+  // A country that a person added is stored by its name: it is shown as written.
+  return c ? (es ? c.es : c.en) : tidyCountryName(code);
 };
-/** A valid country code or null (what the server stores). */
-export const cleanCountry = (v: unknown) => countryOf(String(v ?? "").trim().toUpperCase())?.code ?? null;
+/** The code of a known country, written as its code or by any of its names ("GB", "Reino Unido", "England", "UK"); else null. */
+export const cleanCountry = (v: unknown) => findCountry(COUNTRIES, v)?.code ?? null;
+/** What the server stores from a country box: the code, or the name of a country that a person added to the list. */
+export const cleanCountryOrAdded = (v: unknown) => cleanCountry(v) ?? tidyCountryName(v);
 
 /** The different phone codes, shortest list for the picker: "+57", "+1", … */
 export const DIAL_CODES = [...new Set(COUNTRIES.map((c) => c.dial))].sort((a, b) => dialRank(a) - dialRank(b) || a.localeCompare(b));

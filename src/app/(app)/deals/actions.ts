@@ -17,7 +17,7 @@ import { remindQuoteAdjust } from "@/lib/quote-reminder";
 import { partKey } from "@/lib/parts";
 import { addWorkingDays } from "@/lib/holidays";
 import { AI_MODEL } from "@/lib/ai";
-import { cleanCountry } from "@/lib/customer-fields";
+import { cleanCountryOrAdded } from "@/lib/customer-fields";
 import { canEdit } from "@/lib/permissions";
 
 const stage = z.enum(["LEAD", "QUALIFIED", "PROPOSAL", "NEGOTIATION", "WON", "LOST"]);
@@ -501,7 +501,7 @@ export async function createNeed(fd: FormData) {
   if (!accountId || !title) redirect("/deals?err=nueva");
   // The customer's two addresses, typed or read by the AI from the email signature: billing (Account.address …) and
   // shipping (same as billing, or its own). They print on the quote and the invoice (BILL TO / SHIP TO).
-  const placeOf = (p: string) => ({ address: txt(fd, `${p}Address`, 300), city: txt(fd, `${p}City`, 120), region: txt(fd, `${p}Region`, 120), postalCode: txt(fd, `${p}PostalCode`, 20), country: cleanCountry(fd.get(`${p}Country`)) });
+  const placeOf = (p: string) => ({ address: txt(fd, `${p}Address`, 300), city: txt(fd, `${p}City`, 120), region: txt(fd, `${p}Region`, 120), postalCode: txt(fd, `${p}PostalCode`, 20), country: cleanCountryOrAdded(fd.get(`${p}Country`)) });
   const placeForm = fd.get("placeForm") === "1";
   const bill = placeOf("bill");
   const ship = placeOf("ship");

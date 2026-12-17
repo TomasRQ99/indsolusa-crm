@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { assertCanEdit } from "@/lib/permissions";
 import { aiGate } from "@/lib/ai";
-import { COUNTRIES } from "@/lib/customer-fields";
+import { cleanCountryOrAdded } from "@/lib/customer-fields";
 import { cleanApps, optionAmounts, type DutyInput } from "@/lib/duty";
 import { DUTY_STALE_MS, dutyValues, dutyView, launchDutyCheck, type DutyView } from "@/lib/duty-check";
 
@@ -13,7 +13,7 @@ import { DUTY_STALE_MS, dutyValues, dutyView, launchDutyCheck, type DutyView } f
 
 export type DutyStart = { ok: true; check: DutyView } | { ok: false; reason: "OFF" | "CAP" | "PIECES" | "FROM" };
 
-const country = (v: unknown) => { const c = String(v ?? "").trim().toUpperCase(); return COUNTRIES.some((x) => x.code === c) ? c : ""; };
+const country = (v: unknown) => cleanCountryOrAdded(v) ?? "";
 
 async function editable(dealId: string) {
   const user = await requireUser();

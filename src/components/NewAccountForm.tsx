@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { CountryPicker } from "@/components/CountryPicker";
 import { RegionInput, ShippingBlock, regionFor } from "@/components/AddressFields";
 import { addressFormat, matchRegion } from "@/lib/address-formats";
-import { COUNTRIES, DIAL_CODES, countryOf, dvMismatch, looksLikeEmail, splitTaxId, tidyWebsite } from "@/lib/customer-fields";
+import { DIAL_CODES, countryOf, dvMismatch, looksLikeEmail, splitTaxId, tidyWebsite } from "@/lib/customer-fields";
 
 type Fields = { name?: string; tradeName?: string; taxId?: string; address?: string; city?: string; department?: string; phone?: string; email?: string; ciiu?: string };
 type Read = { file: string; kind: "RUT" | "CAMARA" | "OTHER"; fields: Fields; readable: boolean; nitMismatch?: boolean; state: "reading" | "done" | "error" | "skipped" };
@@ -158,10 +159,7 @@ export function NewAccountForm({ action, lang }: { action: (fd: FormData) => voi
       <p className="nac-h">{t("Dirección de facturación", "Billing address")}</p>
       <div className="nac-grid">
         <label>{t("País", "Country")}
-          <select name="country" value={country} onChange={(e) => pickCountry(e.currentTarget.value)}>
-            <option value="">{t("— sin definir —", "— not set —")}</option>
-            {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{es ? c.es : c.en}</option>)}
-          </select>
+          <CountryPicker lang={lang} name="country" value={country} onChange={pickCountry} emptyLabel={t("— sin definir —", "— not set —")} label={t("País", "Country")} />
         </label>
         <label><span className="nac-l">{fmt.region[es ? 0 : 1]}{tag("region")}</span><RegionInput lang={lang} name="region" country={country} value={region} onChange={(v) => { setRegion(v); clearTag("region")(); }} /></label>
         <label><span className="nac-l">{t("Ciudad", "City")}{tag("city")}</span><input name="city" onInput={clearTag("city")} /></label>

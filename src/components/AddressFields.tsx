@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { COUNTRIES, type Place } from "@/lib/customer-fields";
+import type { Place } from "@/lib/customer-fields";
 import { addressFormat, matchRegion } from "@/lib/address-formats";
+import { CountryPicker } from "./CountryPicker";
 
 // A customer has two addresses, asked apart: billing and shipping. When the goods go to the billing address,
 // the person ticks "same as billing" instead of typing it twice. Used by Nueva Necesidad and by the customer's page.
@@ -17,7 +18,7 @@ type Lang = "ES" | "EN";
  *  (found 2026-12-11; seen on the local copy: Colombia / Arauca saved, boxes back on United States, second save stored
  *  United States with no state). This counts the resets of the form around `ref`: used as a `key`, it draws those
  *  boxes again from the state. */
-function useFormResets(ref: RefObject<HTMLSelectElement | HTMLInputElement | null>) {
+function useFormResets(ref: RefObject<HTMLInputElement | null>) {
   const [n, setN] = useState(0);
   useEffect(() => {
     const form = ref.current?.form;
@@ -56,7 +57,7 @@ export function PlaceBoxes({ lang, prefix, value, need = false }: { lang: Lang; 
   const n = (k: string) => (prefix ? `${prefix}${k}` : k[0].toLowerCase() + k.slice(1));
   const [country, setCountry] = useState(value?.country ?? "");
   const [region, setRegion] = useState(() => matchRegion(value?.country, value?.region) ?? value?.region ?? "");
-  const first = useRef<HTMLSelectElement>(null);
+  const first = useRef<HTMLInputElement>(null);
   const resets = useFormResets(first);
   const f = addressFormat(country);
   const star = need ? " *" : "";
@@ -64,10 +65,7 @@ export function PlaceBoxes({ lang, prefix, value, need = false }: { lang: Lang; 
   return (
     <>
       <label>{t("País", "Country")}{star}
-        <select key={resets} ref={first} name={n("Country")} required={need} value={country} onChange={(e) => { const c = e.currentTarget.value; setCountry(c); setRegion((r) => regionFor(c, r)); }}>
-          <option value="">{t("Elegir…", "Choose…")}</option>
-          {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
-        </select>
+        <CountryPicker key={resets} inputRef={first} lang={lang} name={n("Country")} required={need} value={country} emptyLabel={t("Escribe o elige…", "Type or choose…")} onChange={(c) => { setCountry(c); setRegion((r) => regionFor(c, r)); }} label={t("País", "Country")} />
       </label>
       <label>{t("Dirección (calle y número)", "Address (street and number)")}{star}
         <input name={n("Address")} required={need} maxLength={300} defaultValue={value?.address ?? ""} placeholder={`${t("Ej.:", "E.g.:")} ${f.street ?? t("Calle 100 # 8A-55, oficina 301", "8300 NW 53rd St, Suite 350")}`} autoComplete="off" />

@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { assertCanEdit, canManageAll } from "@/lib/permissions";
 import { optionalDate, optionalId, optionalText, parseForm, requiredText } from "@/lib/forms";
 import { refreshApp } from "@/lib/revalidate";
-import { cleanCountry, composeTaxId, joinPhone, looksLikeEmail, tidyWebsite } from "@/lib/customer-fields";
+import { cleanCountryOrAdded, composeTaxId, joinPhone, looksLikeEmail, tidyWebsite } from "@/lib/customer-fields";
 import { DOC_MIMES, MAX_DOC_BYTES, extractDocument, type ExtractedFields } from "@/lib/doc-extract";
 
 const accountSchema = z.object({
@@ -25,7 +25,7 @@ const accountSchema = z.object({
 /** The shipping address sent by the "Dirección de envío" block: same as billing, or its own five boxes. */
 function shipData(fd: FormData) {
   const v = (k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max) || null;
-  const own = { shipAddress: v("shipAddress", 300), shipCity: v("shipCity", 120), shipRegion: v("shipRegion", 120), shipPostalCode: v("shipPostalCode", 20), shipCountry: cleanCountry(fd.get("shipCountry")) };
+  const own = { shipAddress: v("shipAddress", 300), shipCity: v("shipCity", 120), shipRegion: v("shipRegion", 120), shipPostalCode: v("shipPostalCode", 20), shipCountry: cleanCountryOrAdded(fd.get("shipCountry")) };
   return fd.get("shipSame") !== "1" && (own.shipAddress || own.shipCity) ? { shipSame: false, ...own } : { shipSame: true };
 }
 
@@ -58,7 +58,7 @@ export async function createAccount(formData: FormData) {
   // The check digit is optional and travels with the number ("900123456-7"); the phone is stored with its country code.
   const taxId = composeTaxId(formData.get("taxId"), formData.get("taxDv"));
   const billingContact = String(formData.get("billingContact") ?? "").trim() || null;
-  const country = cleanCountry(formData.get("country"));
+  const country = cleanCountryOrAdded(formData.get("country"));
   const phone = joinPhone(formData.get("phoneCode"), formData.get("phone"));
   if (taxId && nitKey(taxId).length >= 6) {
     const key = nitKey(taxId);
@@ -124,7 +124,7 @@ export async function updateAccount(id: string, formData: FormData) {
   const { ownerId, ...data } = parseForm(accountSchema, formData);
   // Only managers and admins may reassign ownership.
   const newOwner = canManageAll(user) && ownerId ? ownerId : existing.ownerId;
-  await db.account.update({ where: { id }, data: { ...data, website: tidyWebsite(data.website), country: cleanCountry(formData.get("country")), ...shipData(formData), ownerId: newOwner } });
+  await db.account.update({ where: { id }, data: { ...data, website: tidyWebsite(data.website), country: cleanCountryOrAdded(formData.get("country")), ...shipData(formData), ownerId: newOwner } });
   refreshApp();
 }
 

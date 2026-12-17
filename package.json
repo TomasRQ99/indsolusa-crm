@@ -8,6 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:dhl": "tsx --tsconfig tsconfig.json scripts/dhl-calc.test.mts",
+    "test:countries": "tsx --tsconfig tsconfig.json scripts/country-search.test.mts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",

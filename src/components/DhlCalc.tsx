@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { DHL_NAMES, dhlProduct, pieceChargeKg, pieceFlags, roundChargeable, type DhlAuto, type DhlError, type DhlInput, type DhlLine, type DhlNote, type DhlProduct, type DhlShipType } from "@/lib/dhl-calc";
 import type { DhlBlock, DhlSaved } from "@/lib/dhl-store";
 import { applyDhl, calcDhlForSheet, saveDhlSettingsAction } from "@/app/(app)/deals/dhl-actions";
+import { CountryPicker } from "./CountryPicker";
 
 // "Calculadora DHL" above the «Envío» row of the cost sheet (owner, 2026-12-03). It lives INSIDE the sheet's form,
 // so nothing here has a `name` (it is not part of what the sheet saves) and every button is type="button". The
@@ -73,7 +74,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
   const pc = (x: number) => new Intl.NumberFormat(en ? "en-US" : "es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
   const kgf = (x: number) => new Intl.NumberFormat(en ? "en-US" : "es-CO", { maximumFractionDigits: 2 }).format(x);
   const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(en ? "en-US" : "es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "");
-  const countries = [...block.countries].sort((a, b) => (a.code === "CO" ? -1 : b.code === "CO" ? 1 : a.code === "US" ? -1 : b.code === "US" ? 1 : (en ? a.en.localeCompare(b.en) : a.es.localeCompare(b.es))));
+  const noZone = t("No está en la tabla de zonas de DHL: ese envío no se puede calcular aquí.", "It is not in DHL's zone table: that shipment cannot be calculated here.");
   const cn = (c: string) => { const x = block.countries.find((y) => y.code === c); return x ? (en ? x.en : x.es) : c; };
   const touch = () => { setStale(true); setMsg(null); };
 
@@ -253,16 +254,10 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
 
       <div className="duty-q">
         <label>{t("Sale de (país)", "Leaves from (country)")}
-          <select value={origin} onChange={(e) => { setOrigin(e.currentTarget.value); touch(); }} aria-label={t("País de donde sale el envío", "Country the shipment leaves from")}>
-            <option value="">{t("Elegir…", "Choose…")}</option>
-            {countries.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
-          </select>
+          <CountryPicker lang={lang} list={block.countries} canAdd={false} noMatch={noZone} value={origin} onChange={(c) => { setOrigin(c); touch(); }} label={t("País de donde sale el envío", "Country the shipment leaves from")} />
         </label>
         <label>{t("Llega a (país)", "Arrives in (country)")}
-          <select value={dest} onChange={(e) => { setDest(e.currentTarget.value); touch(); }} aria-label={t("País a donde llega el envío", "Country the shipment arrives in")}>
-            <option value="">{t("Elegir…", "Choose…")}</option>
-            {countries.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
-          </select>
+          <CountryPicker lang={lang} list={block.countries} canAdd={false} noMatch={noZone} value={dest} onChange={(c) => { setDest(c); touch(); }} label={t("País a donde llega el envío", "Country the shipment arrives in")} />
         </label>
         {accounts.length > 1 && (
           <label>{t("Cuenta DHL", "DHL account")}

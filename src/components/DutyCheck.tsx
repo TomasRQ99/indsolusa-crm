@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { COUNTRIES, countryName } from "@/lib/customer-fields";
+import { countryName } from "@/lib/customer-fields";
 import { DUTY_APPS, DUTY_DEFAULT_TO, appLabel, dutyConfidenceLabel, dutyConfidenceWhy, dutyFailText, optionAmounts, valuationText, type DutyApp } from "@/lib/duty";
 import type { DutyDefaults, DutyValues, DutyView } from "@/lib/duty-check";
 import { chooseDuty, dutyCheckState, startDutyCheck } from "@/app/(app)/deals/duty-actions";
+import { CountryPicker } from "./CountryPicker";
 
 // "Calcular con IA" under Impuestos on the cost sheet (owner, 2026-11-30). It lives INSIDE the sheet's form, so
 // nothing here has a `name` (it is not part of what the sheet saves) and every button is type="button". Picking an
@@ -24,6 +25,8 @@ export function DutyCheck({ lang, dealId, quoteId, values, last, defaults, saveL
   const [madeIn, setMadeIn] = useState(defaults.madeIn);
   const [to, setTo] = useState(defaults.to);
   const [place, setPlace] = useState(defaults.toPlace);
+  /** A country typed that is not on the list, by box: nothing is asked to the AI until it is chosen or added. */
+  const [odd, setOdd] = useState<Record<string, string>>({});
   const [apps, setApps] = useState<DutyApp[]>(defaults.apps);
   const [check, setCheck] = useState<DutyView | null>(last);
   const [busy, setBusy] = useState(false);
@@ -33,7 +36,6 @@ export function DutyCheck({ lang, dealId, quoteId, values, last, defaults, saveL
   const pc = (n: number) => new Intl.NumberFormat(en ? "en-US" : "es-CO", { maximumFractionDigits: 4 }).format(n);
   const cn = (c: string | null | undefined) => (c ? countryName(c, !en) || c : "");
   const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(en ? "en-US" : "es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "");
-  const countries = [...COUNTRIES.slice(0, 2), ...[...COUNTRIES.slice(2)].sort((a, b) => (en ? a.en.localeCompare(b.en) : a.es.localeCompare(b.es)))];
   const running = check?.status === "RUNNING";
 
   // While a check runs: the clock, and a question to the server every few seconds.
@@ -55,6 +57,8 @@ export function DutyCheck({ lang, dealId, quoteId, values, last, defaults, saveL
 
   async function start() {
     setMsg(null);
+    const lost = [odd.from, odd.madeIn, odd.to].find(Boolean);
+    if (lost) { setMsg({ good: false, text: t(`«${lost}» no está en la lista de países: elige uno o agrégalo a la lista.`, `“${lost}” is not on the country list: choose one or add it to the list.`) }); return; }
     if (!from) { setMsg({ good: false, text: t("Elige de qué país sale la mercancía.", "Choose the country the goods leave from.") }); return; }
     if (!values.pieces.length) { setMsg({ good: false, text: dutyFailText("PIECES", t) }); return; }
     setBusy(true);
@@ -110,21 +114,13 @@ export function DutyCheck({ lang, dealId, quoteId, values, last, defaults, saveL
         <>
           <div className="duty-q">
             <label>{t("Sale de (país del proveedor)", "Ships from (supplier's country)")}
-              <select value={from} onChange={(e) => setFrom(e.currentTarget.value)} aria-label={t("País de donde sale la mercancía", "Country the goods leave from")}>
-                <option value="">{t("Elegir…", "Choose…")}</option>
-                {countries.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
-              </select>
+              <CountryPicker lang={lang} value={from} onChange={(c, typed) => { setFrom(c); setOdd((o) => ({ ...o, from: typed })); }} label={t("País de donde sale la mercancía", "Country the goods leave from")} />
             </label>
             <label>{t("Fabricado en", "Made in")}
-              <select value={madeIn} onChange={(e) => setMadeIn(e.currentTarget.value)} aria-label={t("País donde se fabricó", "Country of manufacture")}>
-                <option value="">{t("No sé: que la IA lo busque", "I don't know: let the AI look")}</option>
-                {countries.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
-              </select>
+              <CountryPicker lang={lang} value={madeIn} onChange={(c, typed) => { setMadeIn(c); setOdd((o) => ({ ...o, madeIn: typed })); }} emptyLabel={t("No sé: que la IA lo busque", "I don't know: let the AI look")} label={t("País donde se fabricó", "Country of manufacture")} />
             </label>
             <label>{t("Se entrega en (país)", "Delivered to (country)")}
-              <select value={to} onChange={(e) => { const c = e.currentTarget.value; setTo(c); setPlace(c === DUTY_DEFAULT_TO.country ? DUTY_DEFAULT_TO.place : ""); }} aria-label={t("País donde se entrega", "Country of delivery")}>
-                {countries.map((c) => <option key={c.code} value={c.code}>{en ? c.en : c.es}</option>)}
-              </select>
+              <CountryPicker lang={lang} value={to} onChange={(c, typed) => { setTo(c); setOdd((o) => ({ ...o, to: typed })); if (c && c !== to) setPlace(c === DUTY_DEFAULT_TO.country ? DUTY_DEFAULT_TO.place : ""); }} label={t("País donde se entrega", "Country of delivery")} />
             </label>
             <label>{t("Ciudad o estado de entrega", "City or state of delivery")}
               <input value={place} maxLength={80} onChange={(e) => setPlace(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder={to === DUTY_DEFAULT_TO.country ? DUTY_DEFAULT_TO.place : t("Opcional", "Optional")} />

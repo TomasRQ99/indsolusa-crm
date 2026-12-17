@@ -10,7 +10,7 @@
 import { after } from "next/server";
 import { db } from "./db";
 import { AiError, aiResearch } from "./ai";
-import { COUNTRIES, countryName } from "./customer-fields";
+import { cleanCountry, countryName } from "./customer-fields";
 import { DUTY_APPS, DUTY_APP_KEYS, DUTY_DEFAULT_TO, cleanApps, gradeOption, officialHost, type DutyApp, type DutyCharge, type DutyInput, type DutyOption, type DutyPiece, type DutyResult } from "./duty";
 
 export const DUTY_FEATURE = "DUTY_WEB";
@@ -118,8 +118,7 @@ const flat = (u: string) => { try { const x = new URL(u); return (x.hostname.toL
 const hsOf = (v: unknown) => { const d = (s(v, 24) ?? "").replace(/\D/g, ""); if (d.length < 4) return null; return [d.slice(0, 4), d.slice(4, 6), d.slice(6, 8), d.slice(8, 10)].filter(Boolean).join("."); };
 const countryCode = (v: unknown) => {
   const t = s(v, 60); if (!t) return null;
-  const hit = COUNTRIES.find((c) => c.code === t.toUpperCase() || c.en.toLowerCase() === t.toLowerCase() || c.es.toLowerCase() === t.toLowerCase());
-  return hit?.code ?? t;
+  return cleanCountry(t) ?? t;
 };
 
 /** What the AI reported, cleaned and graded. Charges the person did not ask for are dropped. */
@@ -209,7 +208,7 @@ export type DutyView = {
 export async function dutyValues(dealId: string, quoteId?: string | null): Promise<DutyValues & { supplierCountry: string | null }> {
   const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, select: { supplierCost: true, freightCost: true, locatedSupplierId: true, items: { orderBy: { id: "asc" }, select: { qty: true, code: true, description: true, unitCost: true, unitPrice: true } } } });
   const sup = deal.locatedSupplierId ? await db.supplier.findUnique({ where: { id: deal.locatedSupplierId }, select: { country: true } }) : null;
-  const supplierCountry = (() => { const c = countryCode(sup?.country); return c && COUNTRIES.some((x) => x.code === c) ? c : null; })();
+  const supplierCountry = cleanCountry(sup?.country);
   if (quoteId) {
     const q = await db.quote.findFirst({ where: { id: quoteId, dealId }, select: { supplierCost: true, freightCost: true, costCurrency: true, fxRate: true, lines: { orderBy: { id: "asc" }, select: { qty: true, code: true, description: true, unitCost: true, unitPrice: true } } } });
     if (q) {
