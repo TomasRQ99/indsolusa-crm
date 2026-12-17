@@ -17,6 +17,8 @@ import { acceptCtx } from "@/lib/po-accept";
 import { PLACE_PURCHASE_MOVE } from "@/lib/purchasing";
 import { saleOf } from "@/lib/quote";
 import { canEdit } from "@/lib/permissions";
+import { needNumber } from "@/lib/quote-options";
+import { moveNeedTo, optionSelect } from "@/lib/quote-options-db";
 
 const dayOf = (s: FormDataEntryValue | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${String(s)}T00:00:00Z`) : null);
 const txt = (fd: FormData, k: string, max = 300) => {
@@ -232,8 +234,16 @@ export async function acceptPo(id: string) {
   const costDelta = r ? money2(r.costDelta) : 0;
   const priceDelta = r && r.option === "EXPEDITE_CHARGE" ? money2(r.priceDelta) : 0;
   const deal = po.deal;
+  // The customer may have had several options in front of them: the accepted one becomes the Need's own (value, costs,
+  // source) and the rest are closed as "not chosen", which is not a lost quote.
+  const all = await db.quote.findMany({ where: { dealId: deal.id }, orderBy: { createdAt: "asc" }, select: optionSelect });
+  const main = needNumber(all);
+  const moves = main != null && main !== po.quote!.number;
+  const rest = all.filter((x) => x.number !== po.quote!.number && (x.status === "PRESENTED" || x.status === "DRAFT"));
   const effects = [
     `Cotización ${quoteNo(po.quote!)} aceptada`,
+    ...(moves ? [`La Necesidad toma el valor, los costos y la fuente de la cotización ${quoteNo(po.quote!)}`] : []),
+    ...(rest.length ? [`Las otras opciones quedan cerradas como no elegidas: ${rest.map((x) => `Nº ${quoteNo(x)}`).join(", ")}`] : []),
     `OC del cliente ${po.number} registrada en la Necesidad`,
     `Promesa al cliente: entrega el ${i.date(B.promiseDate)}`,
     ...(costDelta ? [`Costo esperado +USD ${costDelta.toFixed(2)} (${r!.scenarioLabel ?? "envío acelerado"})`] : []),
@@ -269,7 +279,9 @@ export async function acceptPo(id: string) {
           } as Prisma.InputJsonValue,
         },
       });
+      const own = moves ? await moveNeedTo(tx, deal.id, po.quote!.id, "Fuente que escogió el cliente") : { sale: deal.amount, freight: deal.freightCost };
       await tx.quote.update({ where: { id: po.quote!.id }, data: { status: "ACCEPTED", decidedAt: B.base } });
+      if (rest.length) await tx.quote.updateMany({ where: { id: { in: rest.map((x) => x.id) } }, data: { status: "SUPERSEDED" } });
       await syncItemPrices(tx, deal.id, po.lines, "set");
       await tx.deal.update({
         where: { id: deal.id },
@@ -280,8 +292,8 @@ export async function acceptPo(id: string) {
           waitingFor: null, waitingUntil: null,
           nextMove: `${PLACE_PURCHASE_MOVE}${r?.scenarioLabel ? ` (${r.scenarioLabel})` : ""} para cumplir el ${i.date(B.promiseDate)}`.slice(0, 200),
           nextMoveDate: today(),
-          ...(costDelta ? { freightCost: sumMoney([deal.freightCost, costDelta]) } : {}),
-          ...(B.priceAccepted ? { amount: sumMoney([saleOf(po.lines), priceDelta]) } : priceDelta ? { amount: sumMoney([deal.amount, priceDelta]) } : {}),
+          ...(costDelta ? { freightCost: sumMoney([own.freight, costDelta]) } : {}),
+          ...(B.priceAccepted ? { amount: sumMoney([saleOf(po.lines), priceDelta]) } : priceDelta ? { amount: sumMoney([own.sale, priceDelta]) } : {}),
         },
       });
       await tx.activity.create({ data: { type: "NOTE", subject: `PO ${po.number} aceptada · promesa ${i.date(B.promiseDate)}`.slice(0, 200), body: effects.join("\n"), userId: user.id, accountId: deal.accountId, dealId: deal.id, phase: "execute", source: r?.evidence ?? "Comparación PO vs cotización sin diferencias materiales" } });

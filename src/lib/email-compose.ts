@@ -11,11 +11,13 @@ import type { SessionUser } from "./auth";
 import type { RfqItem } from "./rfq";
 import { journeyUrgency } from "./urgency";
 import { quotePdfName } from "./quote-pdf";
-import { asCompany, rfqMail, progressMail, earlyMail, ackMail, deliveryMail, followUpMail, negotiateMail, offerMail, paymentMail, type Mail, type MailLang, type TemplateKey } from "./email-templates";
+import { asCompany, rfqMail, progressMail, earlyMail, ackMail, deliveryMail, followUpMail, negotiateMail, offerMail, offersMail, paymentMail, type Mail, type MailLang, type TemplateKey } from "./email-templates";
 import { linesTotal } from "./money";
 import { itemsIn, rfqItemsIn } from "./piece-translate";
 
-export type ComposeCtx = { tpl: TemplateKey; id: string; lang?: MailLang | null; co?: CompanyKey | string | null };
+export type ComposeCtx = { tpl: TemplateKey; id: string; lang?: MailLang | null; co?: CompanyKey | string | null; /** other quotes of the same Need to send in this same email */ con?: string[] };
+/** "a,b" from a link or a hidden field → the ids. */
+export const conIds = (v: unknown) => [...new Set(String(v ?? "").split(",").map((x) => x.trim()).filter((x) => /^[a-z0-9]{10,40}$/i.test(x)))].slice(0, 5);
 export type Composed = {
   mail: Mail; lang: MailLang; to: string | null; toName: string; about: string;
   dealId: string | null; accountId: string | null; back: string; warn: string | null; canSend: boolean;
@@ -25,6 +27,8 @@ export type Composed = {
   files?: { id: string; name: string; size: number; mime: string }[];
   /** The quote's own PDF, offered as an attachment (ticked by default) on the email that sends the quote. */
   quotePdf?: { name: string } | null;
+  /** The other presented quotes of the same Need (options from other sources), and whether this email carries them. */
+  options?: { id: string; number: string; total: number; pdf: string; included: boolean }[];
 };
 
 const workingDaysAhead = (n: number) => addWorkingDays(today(), n);
@@ -89,13 +93,27 @@ async function composeInner(ctx: ComposeCtx, user: SessionUser, from: string): P
     if (!q) return null;
     const lang = pickLang(ctx.lang, q.lang === "ES" ? "ES" : "EN");
     const c = q.deal.contact?.email ? q.deal.contact : q.deal.account.contacts[0] ?? null;
-    const items = await said(lang, q.lines.map((l) => ({ qty: l.qty, code: l.code ?? "", description: cut(l.description, 600), unitPrice: Number(l.unitPrice) })));
-    const total = linesTotal(items, (l) => l.qty, (l) => l.unitPrice ?? 0);
-    const validUntil = addDays(q.presentedAt ?? q.issuedAt ?? q.createdAt, q.validityDays);
-    const lead = q.leadMinDays != null && q.leadMaxDays != null ? (lang === "EN" ? `${q.leadMinDays}–${q.leadMaxDays} days after your P.O.` : `${q.leadMinDays}–${q.leadMaxDays} días después de su orden de compra`) : null;
-    const number = quoteNo(q);
+    // The other options in front of the customer: only presented quotes of this same Need.
+    const others = await db.quote.findMany({ where: { dealId: q.dealId, status: "PRESENTED", number: { not: q.number } }, orderBy: { createdAt: "asc" }, include: { lines: { orderBy: { position: "asc" } } } });
+    const along = others.filter((x) => (ctx.con ?? []).includes(x.id));
+    // The promise SOLU writes by itself only repeats the lead time: in a list of options it is left out.
+    const ownPromise = (s: string | null) => !!s && !/^(Delivery \d+ to \d+ days after receipt|Entrega en \d+ a \d+ días después de recibir)/.test(s);
+    const offerOf = async (x: (typeof others)[number]) => {
+      const items = await said(lang, x.lines.map((l) => ({ qty: l.qty, code: l.code ?? "", description: cut(l.description, 600), unitPrice: Number(l.unitPrice) })));
+      return {
+        quoteNumber: quoteNo(x), items: items.length ? items : [{ qty: 1, code: "—", description: "—", unitPrice: 0 }], total: linesTotal(items, (l) => l.qty, (l) => l.unitPrice ?? 0),
+        leadText: x.leadMinDays != null && x.leadMaxDays != null ? (lang === "EN" ? `${x.leadMinDays}–${x.leadMaxDays} days after your P.O.` : `${x.leadMinDays}–${x.leadMaxDays} días después de su orden de compra`) : null,
+        validUntil: addDays(x.presentedAt ?? x.issuedAt ?? x.createdAt, x.validityDays), incoterm: x.incoterm, paymentTerms: x.paymentTerms, condition: x.condition,
+        promise: x.promiseText && (!along.length || x.promiseCondition || ownPromise(x.promiseText)) ? `${x.promiseText}${x.promiseCondition ? (lang === "EN" ? `, provided that ${x.promiseCondition}` : `, siempre que ${x.promiseCondition}`) : ""}` : null,
+      };
+    };
+    const own = await offerOf(q);
+    const validUntil = own.validUntil;
+    const personal = { contactName: c ? c.firstName : null, currency: "USD", sender, from, desiredResult: q.deal.desiredResult, located: q.deal.locatedAt ? q.deal.locatedNote : null, pdfAttached: true };
+    const number = [quoteNo(q), ...along.map((x) => quoteNo(x))].join(" + ");
     return {
-      mail: offerMail({ lang, quoteNumber: number, contactName: c ? c.firstName : null, items: items.length ? items : [{ qty: 1, code: "—", description: "—", unitPrice: 0 }], currency: "USD", total, leadText: lead, validUntil, incoterm: q.incoterm, paymentTerms: q.paymentTerms, condition: q.condition, sender, from, desiredResult: q.deal.desiredResult, located: q.deal.locatedAt ? q.deal.locatedNote : null, promise: q.promiseText ? `${q.promiseText}${q.promiseCondition ? (lang === "EN" ? `, provided that ${q.promiseCondition}` : `, siempre que ${q.promiseCondition}`) : ""}` : null, pdfAttached: true }), lang,
+      mail: along.length ? offersMail({ lang, ...personal, options: [own, ...(await Promise.all(along.map(offerOf)))] }) : offerMail({ lang, ...personal, ...own }), lang,
+      options: others.map((x) => ({ id: x.id, number: quoteNo(x), total: linesTotal(x.lines, (l) => l.qty, (l) => l.unitPrice), pdf: quotePdfName(x), included: along.includes(x) })),
       to: c?.email ?? null, toName: c ? `${c.firstName} ${c.lastName}`.trim() : q.deal.account.name, about: `${number} · ${q.deal.account.name}`,
       dealId: q.deal.id, accountId: q.deal.accountId, back: `/cotizaciones/${q.id}`, ref: { kind: "QUOTE", id: q.id, code: q.number, party: "CUSTOMER", supplierId: null },
       warn: !q.lines.length ? (ui ? "This quote has no product lines yet: add them before sending." : "Esta cotización aún no tiene productos: agrégalos antes de enviarla.") : q.status === "DRAFT" ? (ui ? "This quote is still a draft: present it first so its price is protected." : "Esta cotización aún es borrador: preséntala primero para proteger su precio.") : validUntil < today() ? (ui ? "This quote's validity has expired." : "La validez de esta cotización ya venció.") : null,

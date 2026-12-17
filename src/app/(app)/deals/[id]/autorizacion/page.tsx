@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { canEditOps, isGerencia } from "@/lib/permissions";
 import { makeI18n } from "@/lib/i18n";
 import { db } from "@/lib/db";
+import { needQuote } from "@/lib/quote-options";
+import { optionSelect } from "@/lib/quote-options-db";
 import { today } from "@/lib/domain";
 import { TRM_SOURCE, trmFor } from "@/lib/fx";
 import { LEVELS, STEPS, authStep, type Level, type Step } from "@/lib/auth-levels";
@@ -19,10 +21,11 @@ export default async function DealAuthorizationPage({ params, searchParams }: { 
   const { t } = i;
   const { id } = await params;
   const sp = await searchParams;
-  const d = await db.deal.findUnique({ where: { id }, select: { id: true, code: true, title: true, amount: true, ownerId: true, owner: { select: { name: true, authLevel: true } }, account: { select: { id: true, name: true } }, quotes: { where: { status: { in: ["ACCEPTED", "PRESENTED"] } }, orderBy: { createdAt: "desc" }, take: 1, select: { protSale: true, status: true } }, authorizations: { orderBy: { createdAt: "desc" } } } });
+  const d = await db.deal.findUnique({ where: { id }, select: { id: true, code: true, title: true, amount: true, ownerId: true, owner: { select: { name: true, authLevel: true } }, account: { select: { id: true, name: true } }, quotes: { where: { status: { in: ["ACCEPTED", "PRESENTED"] } }, orderBy: { createdAt: "desc" }, select: { ...optionSelect, protSale: true } }, authorizations: { orderBy: { createdAt: "desc" } } } });
   if (!d) notFound();
   const [pol, trm] = await Promise.all([getAuthPolicy(), trmFor(today().toISOString().slice(0, 10)).catch(() => null)]);
-  const usd = d.quotes[0]?.protSale != null ? Number(d.quotes[0].protSale) : Number(d.amount);
+  const main = needQuote(d.quotes);
+  const usd = main?.protSale != null ? Number(main.protSale) : Number(d.amount);
   const level = d.owner.authLevel && LEVELS[d.owner.authLevel as Level] ? (d.owner.authLevel as Level) : null;
   const cop = trm && usd > 0 ? Math.round(usd * trm.rate) : null;
   const r = level && cop != null ? authStep(level, cop, pol.value) : null;
@@ -47,7 +50,7 @@ export default async function DealAuthorizationPage({ params, searchParams }: { 
 
       <section className="jblock">
         <dl className="qv-dl">
-          <dt>{t("Valor del negocio", "Business value")}</dt><dd className="mono">{usd > 0 ? `USD ${i.n2(usd)}` : "—"}<span className="muted small"> · {d.quotes[0] ? t("venta de la cotización", "sale on the quote") : t("valor de la Necesidad", "Need value")}</span></dd>
+          <dt>{t("Valor del negocio", "Business value")}</dt><dd className="mono">{usd > 0 ? `USD ${i.n2(usd)}` : "—"}<span className="muted small"> · {main ? t("venta de la cotización", "sale on the quote") : t("valor de la Necesidad", "Need value")}</span></dd>
           <dt>{t("En pesos hoy", "In pesos today")}</dt><dd className="mono">{cop != null ? pesos(cop) : "—"}{trm ? <span className="muted small"> · TRM {i.n2(trm.rate)} · {TRM_SOURCE}</span> : <span className="muted small"> · {t("sin tasa oficial disponible ahora", "no official rate available right now")}</span>}</dd>
           <dt>{t("Quien lleva la Necesidad", "Need owner")}</dt><dd>{d.owner.name} · {level ? <b>{t(LEVELS[level].es, LEVELS[level].en)}</b> : <span className="sig attn">{t("Sin nivel asignado", "No level assigned")}</span>}</dd>
           <dt>{t("Debe autorizar", "Must authorise")}</dt><dd>{r ? <><b>{t(STEPS[r.step].who.es, STEPS[r.step].who.en)}</b><span className="src block">{r.capCop != null ? t(`Este paso cubre desde ${pesos(r.fromCop)} hasta ${pesos(r.capCop)}.`, `This step covers from ${pesos(r.fromCop)} up to ${pesos(r.capCop)}.`) : t(`Por encima de ${pesos(r.fromCop)}.`, `Above ${pesos(r.fromCop)}.`)} {t("Los socios intervienen si hay riesgo relevante.", "The partners step in if there is relevant risk.")}</span></> : <span className="muted">{t("No se puede calcular todavía", "Can't be worked out yet")}</span>}</dd>

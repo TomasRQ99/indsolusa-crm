@@ -44,7 +44,7 @@ import { prepareSpo } from "../../compras/actions";
 import { matchSupplier } from "@/lib/purchasing";
 import { recordShipment } from "../../logistica/actions";
 import { forwardOf, fwdLabel } from "@/lib/logistics";
-import { lineAmount, linesTotal, subMoney } from "@/lib/money";
+import { lineAmount, subMoney } from "@/lib/money";
 import { CostTotal } from "@/components/CostTotal";
 import { CostFxFields } from "@/components/CostFxFields";
 import { stepNeeds } from "@/lib/step-needs";
@@ -56,6 +56,9 @@ import { dutyBlock } from "@/lib/duty-check";
 import { DhlCalc } from "@/components/DhlCalc";
 import { dhlBlock } from "@/lib/dhl-store";
 import { quoteAdjustPending } from "@/lib/quote-reminder";
+import { NeedQuotes } from "@/components/NeedQuotes";
+import { needQuote } from "@/lib/quote-options";
+import { optionSelect } from "@/lib/quote-options-db";
 import type { NeedContext } from "@/lib/need-handoff";
 import MarketContext from "@/components/MarketContext";
 import UrgencyPick from "../../cotizaciones/seguimientos/UrgencyPick";
@@ -81,12 +84,11 @@ export default async function JourneyPage({
   const tab: TabKey = (TAB_ORDER as string[]).includes(sp.tab ?? "") ? (sp.tab as TabKey) : "resumen";
 
   // One parallel batch: the Journey, the last visit and what the open tab needs.
-  const [deal, view, suppliers, contacts, quotes] = await Promise.all([
+  const [deal, view, suppliers, contacts] = await Promise.all([
     db.deal.findUnique({ where: { id }, include: journeyInclude }),
     db.journeyView.findUnique({ where: { userId_dealId: { userId: user.id, dealId: id } } }),
     tab === "execute" ? db.supplier.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     tab === "file" ? db.contact.findMany({ where: { account: { deals: { some: { id } } } }, orderBy: { firstName: "asc" }, select: { id: true, firstName: true, lastName: true } }) : Promise.resolve([]),
-    tab === "quote" ? db.quote.findMany({ where: { dealId: id }, orderBy: [{ number: "desc" }, { rev: "desc" }], select: { id: true, number: true, rev: true, status: true, lines: { select: { qty: true, unitPrice: true } } } }) : Promise.resolve([]),
   ]);
   if (!deal) notFound();
   // Localizar: the suppliers the company already worked with, ordered for THIS piece (only when that tab is open).
@@ -95,14 +97,15 @@ export default async function JourneyPage({
   const adjustQuote = tab === "source" ? await quoteAdjustPending(id) : null;
   // What the current step still needs (the list under the path): quotes, customer POs and deliveries of this Need.
   const [stepQuotes, stepPos, stepDispatch, stepInstruction] = await Promise.all([
-    db.quote.findMany({ where: { dealId: id }, orderBy: { createdAt: "desc" }, select: { id: true, status: true, solution: true, supplierCost: true, supplierSrc: true, leadMinDays: true, leadMaxDays: true, promiseText: true, lines: { select: { unitPrice: true } } } }),
+    db.quote.findMany({ where: { dealId: id }, orderBy: { createdAt: "desc" }, select: { ...optionSelect, solution: true, supplierCost: true, supplierSrc: true, leadMinDays: true, leadMaxDays: true, promiseText: true, lines: { select: { unitPrice: true } } } }),
     db.customerPO.findMany({ where: { dealId: id }, orderBy: { createdAt: "desc" }, select: { id: true, rejectedAt: true, acceptance: { select: { id: true } } } }),
     db.dispatchOrder.findMany({ where: { dealId: id }, select: { id: true, deliveredAt: true, cancelledAt: true } }),
     db.dispatchInstruction.findFirst({ where: { dealId: id, supersededAt: null }, select: { id: true } }),
   ]);
   const stepOpenConfs = (await db.supplierConfirmation.findMany({ where: { resolvedAt: null, supplierPo: { dealId: id } }, select: { supplierPoId: true } })).map((c) => c.supplierPoId);
-  // What the quote says about where to buy: SOLU only suggests a supplier from it; the person chooses.
-  const spoBasis = tab === "execute" ? (await db.quote.findFirst({ where: { dealId: id, status: { in: ["ACCEPTED", "PRESENTED"] } }, orderBy: { createdAt: "desc" }, select: { supplyPrimary: true } }))?.supplyPrimary ?? null : null;
+  // What the quote says about where to buy: SOLU only suggests a supplier from it; the person chooses. With several
+  // options in front of the customer, the one they accepted.
+  const spoBasis = tab === "execute" ? needQuote(stepQuotes.filter((x) => x.status === "ACCEPTED" || x.status === "PRESENTED"))?.supplyPrimary ?? null : null;
 
   // "What changed since my last visit": a new visit starts after 2 hours away.
   // The visit is recorded without making the page wait for the write.
@@ -154,6 +157,7 @@ export default async function JourneyPage({
     pieza: t("Guardado.", "Saved."),
     "sin-pieza": t("Para marcarla localizada hace falta el producto, y su número de parte o una foto.", "To mark it located it needs the product, and its part number or a photo."),
     "sin-localizar": t("La pieza volvió a quedar sin localizar.", "The piece is back to not located."),
+    "borrador-descartado": t("Borrador de cotización descartado. Quedó en «Versiones anteriores y opciones cerradas» y anotado en esta Necesidad.", "Draft quote discarded. It is under “Previous versions and closed options” and noted on this Need."),
     "orden-descartada": t("Borrador de orden al proveedor descartado. Quedó anotado en esta Necesidad.", "Draft supplier order discarded. It was noted on this Need."),
     creada: t("Necesidad creada. Completa el resultado deseado y, cuando sepas de dónde conseguirlo, sigue con la pestaña Fuente.", "Need created. Complete the desired result and, once you know where to get it, continue with the Source tab."),
     correo: t("Correo enviado al cliente desde la cuenta de la empresa. Quedó registrado en la Necesidad.", "Email sent to the customer from the company account. It's logged on the Need."),
@@ -868,6 +872,7 @@ export default async function JourneyPage({
             <button type="submit">{t("Guardar fuente", "Save source")}</button>
           </form>
         ) : <p>{deal.sourcingNote ?? "—"}</p>}
+        {editable && deal.stage !== "WON" && deal.stage !== "LOST" && <p className="small" id="otra-fuente" style={{ marginTop: 8 }}>{t("¿Encontraste más de una empresa que lo vende? Cada una puede tener su propia cotización, con su costo, su precio y su plazo, y el cliente escoge.", "Found more than one company that sells it? Each one can have its own quote, with its cost, its price and its lead time, and the customer chooses.")} <Link href={`${self}?tab=quote#cotizaciones`}>{t("Ir a COTIZACIONES", "Go to QUOTES")} →</Link></p>}
         <p className="src" style={{ marginTop: 8 }}>{t("Eságara calculada", "Calculated eságara")}: USD {i.n(J.eg.value)} · {i.pct(J.eg.pct)}</p>
       </section>
       {deal.supplierPos.length > 0 && (
@@ -902,37 +907,9 @@ export default async function JourneyPage({
     </>
   );
 
-  const QuoteDocs = () => (
-    <section className="jblock" id="cotizaciones">
-      <div className="jbh"><b>{t("COTIZACIONES", "QUOTES")}</b><span className="grow" />
-        {editable && !quotes.some((x) => x.status === "DRAFT") && (
-          <form action={createQuote.bind(null, deal.id)}><button type="submit" className="btn sm">{quotes.length ? t("Nueva cotización", "New quote") : t("Preparar cotización", "Prepare quote")}</button></form>
-        )}
-        {quotes.length > 0 && <GuideWhy button="Preparar cotización">{quotes.some((x) => x.status === "DRAFT") ? t("«Preparar cotización» no aparece porque esta Necesidad ya tiene una cotización en borrador: ábrela en la lista COTIZACIONES (haz clic en su número).", "“Prepare quote” isn't shown because this Need already has a draft quote: open it in the QUOTES list (click its number).") : t("Esta Necesidad ya tuvo una cotización: aquí el botón se llama «Nueva cotización». Para ver la que existe, haz clic en su número en la lista COTIZACIONES.", "This Need already had a quote: here the button is called “New quote”. To see the existing one, click its number in the QUOTES list.")}</GuideWhy>}
-      </div>
-      {quotes.length === 0 ? <p className="quiet-p">{t("Aún no hay cotización. Se prepara con solución, economía y promesa; los productos y costos de la Necesidad se copian.", "No quote yet. It's prepared with solution, economics and promise; the Need's products and costs are copied.")}</p> : (
-        <ul className="plain">
-          {quotes.map((x) => {
-            const total = linesTotal(x.lines, (l) => l.qty, (l) => l.unitPrice);
-            const st = { DRAFT: ["dash", t("Borrador", "Draft")], PRESENTED: ["info", t("Presentada", "Presented")], SUPERSEDED: ["wait", t("Reemplazada", "Replaced")], ACCEPTED: ["ok", t("Aceptada", "Accepted")], DECLINED: ["wait", t("No aceptada", "Declined")] }[x.status];
-            return (
-              <li key={x.id} className="qa-row">
-                <Link href={`/cotizaciones/${x.id}`} className="val">Nº {x.number}{x.rev ? ` Rev. ${x.rev}` : ""}</Link>
-                <span className={`sig ${st[0]}`}>{st[1]}</span>
-                <span className="mono small">USD {i.n2(total)}</span>
-                <span className="grow" />
-                <a className="small" href={`/documentos/cotizacion/${x.id}`} target="_blank" rel="noopener">PDF</a>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-
   const Quote = () => (
     <>
-      <QuoteDocs />
+      <NeedQuotes dealId={deal.id} lang={user.lang} editable={editable} err={sp.err} />
       <section className="jblock">
         <div className="jbh"><b>{t("EMPRESA QUE VENDE", "SELLING COMPANY")}</b></div>
         <SellerLine dealId={deal.id} sellerKey={deal.sellerKey} es={i.es} editable={editable} back={`${self}?tab=quote`} />

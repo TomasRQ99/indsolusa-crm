@@ -19,7 +19,7 @@ import { scopeState } from "@/lib/scope";
 import { EXC_ERR, EXC_OK, ExceptionCard } from "../../comercial/esagara/ExceptionCard";
 import { Popovers } from "@/components/Popovers";
 import {
-  applyMarketRate, completeQuote, createRevision, markDeclined, presentQuote, recommendScenario, removeLine, removeScenario,
+  applyMarketRate, completeQuote, createRevision, discardDraft, markDeclined, presentQuote, recommendScenario, removeLine, removeScenario,
   saveCosts, saveLine, saveScenario, saveSolution, saveTerms, waitWithControl,
 } from "../actions";
 import { registerPo } from "../../po/actions";
@@ -38,6 +38,7 @@ import { Info } from "@/components/Info";
 import { OpenOnLand } from "@/components/OpenOnLand";
 import { COST_LINES, costDetail, esagaraPctOf, priceIncludes, productsCost, seedUnitCosts } from "@/lib/cost-lines";
 import { COST_STATUS, costStatusOf, quoteDiff, weakest, type QV } from "@/lib/proposal-rules";
+import { closedAs, liveOptions, sourceShort } from "@/lib/quote-options";
 
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; cmp?: string; abrir?: string }> }) {
   const user = await requireUser();
@@ -76,13 +77,17 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const poCop = docView.money.currency === "COP";
   const siblings = d.quotes.filter((x) => x.number === q.number);
   const latest = siblings[siblings.length - 1];
+  // Other quotes of this Need still open (or accepted): options from other sources the customer may receive.
+  const options = liveOptions(d.quotes);
+  const closed = closedAs(q, d.quotes);
+  const othersShown = options.filter((o) => o.number !== q.number && o.q.status === "PRESENTED");
   const todayStr = dayInput(B.now);
   const contact = d.contact ? `${d.contact.firstName} ${d.contact.lastName}` : null;
 
   const statusSig = {
     DRAFT: { c: "dash", x: t("Borrador interno", "Internal draft") },
     PRESENTED: { c: "info", x: t(`Presentada ${i.day(q.presentedAt)}`, `Presented ${i.day(q.presentedAt)}`) },
-    SUPERSEDED: { c: "wait", x: t("Reemplazada por una revisión", "Replaced by a revision") },
+    SUPERSEDED: { c: "wait", x: closed === "NOT_CHOSEN" ? t("No elegida por el cliente", "Not chosen by the customer") : closed === "DISCARDED" ? t("Borrador descartado", "Discarded draft") : t("Reemplazada por una revisión", "Replaced by a revision") },
     ACCEPTED: { c: "ok", x: t(`Aceptada ${i.day(q.decidedAt)}`, `Accepted ${i.day(q.decidedAt)}`) },
     DECLINED: { c: "wait", x: t("No aceptada", "Not accepted") },
   }[q.status];
@@ -92,6 +97,11 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
     correo: t("Correo enviado al cliente desde la cuenta de la empresa. Quedó registrado en la Necesidad.", "Email sent to the customer from the company account. It's logged on the Need."),
     creada: t("Cotización creada con los productos y costos de la Necesidad.", "Quote created from the Need's products and costs."),
     abierta: t("Ya había un borrador abierto: es este.", "There was already an open draft: this one."),
+    "otra-fuente": t("Cotización creada con los mismos productos, para la otra fuente. Escribe lo que cobra esa empresa, el precio de venta y el tiempo de entrega: están en blanco porque son de otra fuente. Revisa también la condición y el Incoterm en «Condiciones».", "Quote created with the same products, for the other source. Type what that company charges, the sale price and the lead time: they are empty because they belong to another source. Check the condition and the Incoterm under “Terms” too."),
+    "otra-fuente-precio": t("Cotización creada con los mismos productos y con el precio que esa empresa dio en Abastecimiento. Falta el precio de venta y el tiempo de entrega, y los demás costos (envío, impuestos). Revisa también la condición y el Incoterm en «Condiciones».", "Quote created with the same products and the price that company gave in Sourcing. The sale price, the lead time and the other costs (shipping, taxes) are still missing. Check the condition and the Incoterm under “Terms” too."),
+    "abierta-fuente": t("Ya había un borrador de esta misma fuente: es este.", "There was already a draft from this same source: this one."),
+    "presentada-opcion": t("Presentada como otra opción para el cliente. La Necesidad sigue con el valor de la primera cotización hasta que el cliente escoja; las dos quedan abiertas.", "Presented as another option for the customer. The Need keeps the value of the first quote until the customer chooses; both stay open."),
+    "opcion-descartada": t("Registrado: el cliente descartó esta opción. No cuenta como venta perdida, porque tiene otra cotización por decidir.", "Recorded: the customer ruled this option out. It doesn't count as a lost sale, because they still have another quote to decide on."),
     solucion: t("Solución y promesa guardadas.", "Solution and promise saved."),
     costos: t("Costos guardados. SOLU recalculó la economía esperada.", "Costs saved. SOLU recalculated the expected economics."),
     "costos-precio": t("Costos guardados. SOLU puso el precio de venta en los productos según la Eságara que escribiste: revísalo en «PRODUCTOS EN EL DOCUMENTO».", "Costs saved. SOLU put the sale price on the products from the Eságara you typed: check it under “PRODUCTS ON THE DOCUMENT”."),
@@ -163,7 +173,10 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <Link className="qa-btn" href={`/deals/${d.id}/solucion`}>{t("Caso de solución", "Solution Case")}</Link>
           <a className="qa-btn" href={`/documentos/propuesta/${q.id}?lang=${q.lang}`} target="_blank" rel="noopener">{t("Propuesta", "Proposal")}</a>
           {editable && !draft && q.status !== "SUPERSEDED" && <Link className="qa-btn" href={`/correo/nuevo?tpl=OFFER&id=${q.id}`}>{t("Enviar al cliente por correo", "Email to customer")}</Link>}
-          {editable && !draft && q.status !== "SUPERSEDED" && q.status !== "ACCEPTED" && (
+          {editable && draft && d.quotes.length > 1 && (
+            <form action={discardDraft.bind(null, q.id)}><button type="submit" className="qa-btn">{t("Descartar este borrador", "Discard this draft")}</button></form>
+          )}
+          {editable && !draft && closed !== "REPLACED" && q.status !== "ACCEPTED" && (
             <form action={createRevision.bind(null, q.id)}><button type="submit" className="qa-btn">{t("Crear revisión", "Create revision")}</button></form>
           )}
           {!draft && ["Presentar al cliente", "Agregar", "Guardar costos", "Agregar escenario", "Recomendar este"].map((b) => (
@@ -181,9 +194,24 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           {siblings.map((s) => (
             <Link key={s.id} href={`/cotizaciones/${s.id}`} className={`qv-rev${s.id === q.id ? " on" : ""}`}>
               {s.rev === 0 ? t("Original", "Original") : `Rev. ${s.rev}`}
-              <small>{s.status === "DRAFT" ? t("borrador", "draft") : s.status === "SUPERSEDED" ? t("reemplazada", "replaced") : s.status === "PRESENTED" ? t("presentada", "presented") : s.status === "ACCEPTED" ? t("aceptada", "accepted") : t("no aceptada", "declined")}</small>
+              <small>{s.status === "DRAFT" ? t("borrador", "draft") : s.status === "SUPERSEDED" ? ({ REPLACED: t("reemplazada", "replaced"), NOT_CHOSEN: t("no elegida", "not chosen"), DISCARDED: t("descartada", "discarded") }[closedAs(s, d.quotes) ?? "REPLACED"]) : s.status === "PRESENTED" ? t("presentada", "presented") : s.status === "ACCEPTED" ? t("aceptada", "accepted") : t("no aceptada", "declined")}</small>
             </Link>
           ))}
+        </nav>
+      )}
+      {(options.length > 1 || (options.length === 1 && options[0].number !== q.number)) && (
+        <nav className="qv-revs nq-opts" aria-label={t("Cotizaciones de esta Necesidad", "Quotes of this Need")}>
+          <span className="k">{t("Opciones para el cliente", "Options for the customer")}</span>
+          {options.map((o) => {
+            const sale = o.q.protSale != null ? Number(o.q.protSale) : saleOf(o.q.lines);
+            return (
+              <Link key={o.number} href={`/cotizaciones/${o.q.id}`} className={`qv-rev${o.number === q.number ? " on" : ""}`} title={o.q.supplyPrimary ?? undefined}>
+                Nº {quoteNo(o.q)}{o.q.supplyPrimary ? ` · ${sourceShort(o.q.supplyPrimary, 34)}` : ""}
+                <small>{[sale > 0 ? `USD ${i.n2(sale)}` : t("sin precio", "no price"), o.q.leadMinDays != null && o.q.leadMaxDays != null ? t(`${o.q.leadMinDays} a ${o.q.leadMaxDays} días`, `${o.q.leadMinDays} to ${o.q.leadMaxDays} days`) : null, o.q.status === "DRAFT" ? t("borrador", "draft") : o.q.status === "ACCEPTED" ? t("aceptada", "accepted") : t("presentada", "presented")].filter(Boolean).join(" · ")}</small>
+              </Link>
+            );
+          })}
+          <Link className="src" href={`/deals/${d.id}?tab=quote#cotizaciones`}>{t("Compararlas", "Compare them")} →</Link>
         </nav>
       )}
     </header>
@@ -793,6 +821,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         {q.status === "PRESENTED" && editable && (
           <div id="respuesta" className="land">
             <div className="jbh"><b>{t("EL CLIENTE RESPONDIÓ", "THE CUSTOMER ANSWERED")}</b></div>
+            {othersShown.length > 0 && <p className="note" style={{ marginTop: 0, marginBottom: 10 }}>{t(`El cliente también tiene ${othersShown.map((o) => `la Nº ${quoteNo(o.q)}`).join(", ")}. Registra la PO en la cotización que escogió: al aceptarla, las demás se cierran solas como «No elegida».`, `The customer also has ${othersShown.map((o) => `No. ${quoteNo(o.q)}`).join(", ")}. Record the PO on the quote they chose: once accepted, the others close by themselves as “Not chosen”.`)}</p>}
             <div className="qa-bar" style={{ borderTop: 0, paddingTop: 0 }}>
               <QA label={t("Llegó la PO · registrarla", "PO arrived · record it")} wide right open={sp.abrir === "po"}>
                 <form action={registerPo.bind(null, q.id)} className="qa-form">
@@ -849,7 +878,9 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
             )}
           </div>
         )}
-        {q.status === "SUPERSEDED" && latest && latest.id !== q.id && (
+        {closed === "NOT_CHOSEN" && <div><p className="small">{t("El cliente siguió con otra opción. Esta cotización se conserva tal como se presentó y no cuenta como venta perdida. Si vuelve a interesarle, usa «Crear revisión».", "The customer went on with another option. This quote is kept exactly as it was presented and doesn't count as a lost sale. If they become interested again, use “Create revision”.")}</p></div>}
+        {closed === "DISCARDED" && <div><p className="small">{t("Este borrador se descartó sin presentarlo al cliente. Para retomarlo, usa «Crear revisión».", "This draft was discarded without being presented to the customer. To pick it up again, use “Create revision”.")}</p></div>}
+        {closed === "REPLACED" && latest && latest.id !== q.id && (
           <div><p className="small">{t("Esta versión fue reemplazada.", "This version was replaced.")} <Link href={`/cotizaciones/${latest.id}`}>{t("Ir a la versión vigente", "Go to the current version")}</Link></p></div>
         )}
         <div>

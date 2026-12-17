@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { figureQuote, needRefused } from "./quote-options";
 import { invoiceFacts, toPayInvoice } from "./pay-rules";
 
 // Customer statistics (owner, 2026-11-24): "keeping records for each client on how they have performed for us …
@@ -90,7 +91,7 @@ export async function loadCustomerStats(accountId: string): Promise<CustomerStat
       where: { accountId, internal: false },
       select: {
         id: true, code: true, title: true, createdAt: true,
-        quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { id: true, number: true, rev: true, status: true, presentedAt: true, decidedAt: true, protSale: true } },
+        quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { id: true, number: true, rev: true, status: true, presentedAt: true, decidedAt: true, protSale: true, createdAt: true, supplyPrimary: true } },
         customerPos: { where: { rejectedAt: null }, orderBy: { receivedAt: "asc" }, select: { id: true, number: true, receivedAt: true } },
         deliveries: { orderBy: { deliveredAt: "asc" }, select: { code: true, deliveredAt: true } },
       },
@@ -116,12 +117,12 @@ export async function loadCustomerStats(accountId: string): Promise<CustomerStat
     push("needs", { at: d.createdAt, value: 1, text: label(d), href: need });
     const first = d.quotes[0];
     if (first?.presentedAt) {
-      const lastRev = d.quotes[d.quotes.length - 1];
+      const lastRev = figureQuote(d.quotes) ?? d.quotes[d.quotes.length - 1];
       push("quotedN", { at: first.presentedAt, value: 1, text: `${label(d)} · ${first.number}`, href: `/cotizaciones/${first.id}` });
       push("quotedUsd", { at: first.presentedAt, value: Number(lastRev.protSale ?? 0), text: `${label(d)} · ${lastRev.number}${lastRev.rev ? ` rev ${lastRev.rev}` : ""}`, href: `/cotizaciones/${lastRev.id}` });
       push("quoteDays", { at: first.presentedAt, value: r1(Math.max(0, days(d.createdAt, first.presentedAt))), text: `${label(d)} · ${first.number}`, href: `/cotizaciones/${first.id}` });
       const po = d.customerPos.find((p) => p.receivedAt >= first.presentedAt!) ?? null;
-      const refused = d.quotes.find((q) => q.status === "DECLINED" && q.decidedAt);
+      const refused = needRefused(d.quotes) ? d.quotes.find((q) => q.status === "DECLINED" && q.decidedAt) : undefined;
       const answer = po ? { at: po.receivedAt, text: `OC ${po.number}` } : refused ? { at: refused.decidedAt!, text: refused.number } : null;
       if (answer) push("decideDays", { at: answer.at, value: r1(Math.max(0, days(first.presentedAt, answer.at))), text: `${label(d)} · ${answer.text}`, href: need });
     }

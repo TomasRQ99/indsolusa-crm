@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { canEdit } from "@/lib/permissions";
 import { refreshApp } from "@/lib/revalidate";
+import { supplierOfLead } from "@/lib/lead-supplier";
 import { aiGate } from "@/lib/ai";
 import { HUNT_STALE_MS, LEADS_MAX, huntStart, launchHunt, siteContacts, type HuntAnswers } from "@/lib/web-hunt";
 
@@ -97,21 +98,13 @@ const leadLine = (l: { seller: string; country: string | null; url: string; pric
 async function makeSource(leadId: string, userId: string, userName: string) {
   const l = await db.webLead.findUniqueOrThrow({ where: { id: leadId }, include: { deal: { select: { id: true, accountId: true, sourcingNote: true } } } });
   if (!l.deal) return null;
-  const origin = (() => { try { return new URL(l.url).origin; } catch { return null; } })();
-  const found = l.supplierId ? await db.supplier.findUnique({ where: { id: l.supplierId } }) : null;
-  const existing = found
-    ?? (await db.supplier.findFirst({ where: { website: { contains: l.host, mode: "insensitive" } } }))
-    ?? (await db.supplier.findFirst({ where: { name: { equals: l.seller, mode: "insensitive" } } }));
-  const supplier = existing
-    // A supplier already on file keeps its data; only what was empty is filled.
-    ? await db.supplier.update({ where: { id: existing.id }, data: { email: existing.email ?? l.email, phone: existing.phone ?? l.phone, website: existing.website ?? origin, country: existing.country ?? l.country } })
-    : await db.supplier.create({ data: { name: l.seller, country: l.country, email: l.email, phone: l.phone, website: origin, currency: l.currency ?? "USD" } });
+  const { supplier, isNew } = await supplierOfLead(l);
   const line = `Fuente (internet): ${leadLine(l)}`;
   const note = l.deal.sourcingNote?.includes(l.url) ? l.deal.sourcingNote : [l.deal.sourcingNote, line].filter(Boolean).join("\n").slice(0, 2000);
   await db.$transaction([
     db.deal.update({ where: { id: l.deal.id }, data: { sourcingNote: note, locatedSupplierId: supplier.id } }),
     db.webLead.update({ where: { id: l.id }, data: { supplierId: supplier.id, sourceAt: new Date() } }),
-    db.activity.create({ data: { type: "NOTE", subject: `Fuente elegida desde internet: ${l.seller}${existing ? "" : " (proveedor nuevo creado)"} · ${userName}`.slice(0, 200), userId, accountId: l.deal.accountId, dealId: l.deal.id, phase: "source", source: "Búsqueda en internet" } }),
+    db.activity.create({ data: { type: "NOTE", subject: `Fuente elegida desde internet: ${l.seller}${isNew ? " (proveedor nuevo creado)" : ""} · ${userName}`.slice(0, 200), userId, accountId: l.deal.accountId, dealId: l.deal.id, phase: "source", source: "Búsqueda en internet" } }),
   ]);
   return l.deal.id;
 }

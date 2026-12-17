@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { mailConfig } from "@/lib/mail";
-import { composeFrom } from "@/lib/email-compose";
+import { composeFrom, conIds } from "@/lib/email-compose";
 import { TEMPLATES, type TemplateKey } from "@/lib/email-templates";
 import { saveInternal, sendComposed } from "../actions";
 import MailBodyHints from "@/components/MailBodyHints";
@@ -15,30 +15,35 @@ import { mySignatures } from "@/lib/signatures";
 import { imapAllowed, imapBox } from "@/lib/mailbox-imap";
 import { COMPANIES, COMPANY_PICK, companyKey, type CompanyKey } from "@/lib/company";
 
-export default async function ComposeMail({ searchParams }: { searchParams: Promise<{ tpl?: string; id?: string; lang?: string; err?: string; msg?: string; borrador?: string; ok?: string; co?: string; to?: string; cc?: string; bcc?: string }> }) {
+export default async function ComposeMail({ searchParams }: { searchParams: Promise<{ tpl?: string; id?: string; lang?: string; err?: string; msg?: string; borrador?: string; ok?: string; co?: string; to?: string; cc?: string; bcc?: string; con?: string }> }) {
   const user = await requireUser();
-  const { t } = makeI18n(user.lang);
+  const i = makeI18n(user.lang);
+  const { t } = i;
   const sp = await searchParams;
   const tpl = (sp.tpl ?? "") as TemplateKey;
   const cfg = mailConfig();
   const co = companyKey(sp.co);
   const from = cfg.from ?? "sales@indsolusa.com";
-  const c = tpl in TEMPLATES && tpl !== "RFQ" && sp.id ? await composeFrom({ tpl, id: sp.id, lang: sp.lang === "ES" || sp.lang === "EN" ? sp.lang : null, co }, user, from) : null;
+  const c = tpl in TEMPLATES && tpl !== "RFQ" && sp.id ? await composeFrom({ tpl, id: sp.id, lang: sp.lang === "ES" || sp.lang === "EN" ? sp.lang : null, co, con: conIds(sp.con) }, user, from) : null;
   if (!c) {
     return <div className="card"><p>{t("No se encontró el registro para este correo.", "The record for this email wasn't found.")} <Link href="/">{t("Volver", "Back")}</Link></p></div>;
   }
   const meta = TEMPLATES[tpl];
+  // Other quotes of this Need that the customer may receive in the same email.
+  const along = (c.options ?? []).filter((o) => o.included);
+  const conOf = (ids: string[]): Record<string, string> => (ids.length ? { con: ids.join(",") } : {});
+  const con = conOf(along.map((o) => o.id));
   const toSupplier = meta.to === "SUPPLIER";
   const internalOk = (tpl === "ACK" || tpl === "PROGRESS" || tpl === "SELLER") && !!c.dealId;
   // A draft written with AI for this same Need opens in the text box; the person reads and edits it before sending.
-  const aiKind = tpl === "PROGRESS" || tpl === "OFFER";
+  const aiKind = tpl === "PROGRESS" || (tpl === "OFFER" && !along.length);
   const draft = sp.borrador && c.dealId ? await db.aiDraft.findFirst({ where: { id: sp.borrador.slice(0, 40), dealId: c.dealId, kind: tpl }, select: { subject: true, body: true, createdByName: true } }) : null;
   const aiOn = aiConfigured();
   const sigs = await mySignatures(user.id);
   const sigDefault = sigs.find((s) => s.isDefault) ?? null;
   const ownBox = imapAllowed(user) && imapBox().ready ? imapBox().address : null;
   const other = c.lang === "EN" ? "ES" : "EN";
-  const langHref = `/correo/nuevo?${new URLSearchParams({ tpl, id: sp.id!, lang: other, co })}`;
+  const langHref = `/correo/nuevo?${new URLSearchParams({ tpl, id: sp.id!, lang: other, co, ...con })}`;
   const errs: Record<string, string> = {
     correo: t("El correo de la empresa no está configurado.", "Company email isn't configured."),
     permiso: t("Solo el responsable de la Necesidad (o un administrador) puede enviar este correo.", "Only the Need owner (or an admin) can send this email."),
@@ -90,11 +95,26 @@ export default async function ComposeMail({ searchParams }: { searchParams: Prom
         <div className="co-pick" role="group" aria-label={t("Empresa que firma el correo", "Company the email is written as")}>
           {(Object.keys(COMPANY_PICK) as CompanyKey[]).map((k) => k === co
             ? <span key={k} className="co-opt on" aria-current="true"><b>{COMPANY_PICK[k]}</b><span className="src">{COMPANIES[k].legalName}{toSupplier ? ` · ${COMPANIES[k].billTo.email}` : ""}</span></span>
-            : <Link key={k} className="co-opt" href={`/correo/nuevo?${new URLSearchParams({ tpl, id: sp.id!, lang: c.lang, co: k })}`}><b>{COMPANY_PICK[k]}</b><span className="src">{COMPANIES[k].legalName}{toSupplier ? ` · ${COMPANIES[k].billTo.email}` : ""}</span></Link>)}
+            : <Link key={k} className="co-opt" href={`/correo/nuevo?${new URLSearchParams({ tpl, id: sp.id!, lang: c.lang, co: k, ...con })}`}><b>{COMPANY_PICK[k]}</b><span className="src">{COMPANIES[k].legalName}{toSupplier ? ` · ${COMPANIES[k].billTo.email}` : ""}</span></Link>)}
         </div>
         <span className="src">{t("Cambia el nombre de la empresa en el texto, en la firma y en el asunto", "It changes the company name in the text, the signature and the subject")}{toSupplier ? t(", y los datos de «BILL TO / SHIP TO»", ", and the “BILL TO / SHIP TO” details") : ""}. {t("Elígelo antes de editar el mensaje: al cambiarlo, el texto vuelve al de la plantilla. No cambia el buzón desde el que sale el correo", "Pick it before editing the message: changing it puts the template text back. It does not change the mailbox the email is sent from")} ({from}).</span>
       </section>
-      <form key={`${c.lang}-${co}-${sp.borrador ?? ""}`} action={sendComposed} className="stack">
+      {(c.options ?? []).length > 0 && (
+        <section className="jblock loc-sec" id="opciones">
+          <div className="jbh"><b>{t("OTRAS COTIZACIONES DE ESTA NECESIDAD", "OTHER QUOTES OF THIS NEED")}</b><span className="grow" /><span className="src">{t("el cliente puede recibirlas en este mismo correo y escoger", "the customer can receive them in this same email and choose")}</span></div>
+          <ul className="nq-src">
+            {c.options!.map((o) => (
+              <li key={o.id}>
+                <span className="nq-n"><b>Nº {o.number}</b><small>USD {i.n2(o.total)}{o.included ? ` · ${t("va en este correo", "goes in this email")}` : ""}</small></span>
+                <Link className={`btn sm${o.included ? " secondary" : ""}`} href={`/correo/nuevo?${new URLSearchParams({ tpl, id: sp.id!, lang: c.lang, co, ...conOf(o.included ? along.filter((x) => x.id !== o.id).map((x) => x.id) : [...along.map((x) => x.id), o.id]) })}`}>{o.included ? t("Quitarla de este correo", "Take it out of this email") : t("Incluirla en este correo", "Include it in this email")}</Link>
+              </li>
+            ))}
+          </ul>
+          <span className="src">{t("Cada una sale como una opción, con su precio, su plazo y su PDF. El correo nunca dice de qué empresa sale cada una. Decídelo antes de editar el mensaje: al incluir o quitar una, el texto se escribe de nuevo.", "Each one goes out as an option, with its price, its lead time and its PDF. The email never says which company each one comes from. Decide before editing the message: adding or removing one rewrites the text.")}</span>
+        </section>
+      )}
+      <form key={`${c.lang}-${co}-${sp.borrador ?? ""}-${con.con ?? ""}`} action={sendComposed} className="stack">
+        {con.con && <input type="hidden" name="con" value={con.con} />}
         <input type="hidden" name="tpl" value={tpl} />
         <input type="hidden" name="id" value={sp.id} />
         <input type="hidden" name="lang" value={c.lang} />
@@ -180,7 +200,7 @@ export default async function ComposeMail({ searchParams }: { searchParams: Prom
             <div className="jbh"><b>{t("ARCHIVOS ADJUNTOS", "ATTACHMENTS")}</b><span className="grow" /><span className="src">{t("fotos y PDF guardados en la Necesidad · máximo 3 MB en total", "photos and PDFs saved on the Need · 3 MB in total at most")}</span></div>
             {c.quotePdf && (
               <div className="mail-subjects">
-                <label><input type="checkbox" name="attachQuote" value="1" defaultChecked /> <span><b>{t("La cotización en PDF", "The quotation as a PDF")}</b> · {c.quotePdf.name} <a href={`/documentos/cotizacion/${sp.id}?lang=${c.lang}`} target="_blank" rel="noopener">{t("verla", "view it")}</a></span></label>
+                <label><input type="checkbox" name="attachQuote" value="1" defaultChecked /> <span><b>{along.length ? t("Las cotizaciones en PDF", "The quotations as PDFs") : t("La cotización en PDF", "The quotation as a PDF")}</b> · {c.quotePdf.name} <a href={`/documentos/cotizacion/${sp.id}?lang=${c.lang}`} target="_blank" rel="noopener">{t("verla", "view it")}</a>{along.map((o) => <span key={o.id}> + {o.pdf} <a href={`/documentos/cotizacion/${o.id}?lang=${c.lang}`} target="_blank" rel="noopener">{t("verla", "view it")}</a></span>)}</span></label>
               </div>
             )}
             {!c.files ? null : c.files.length === 0 ? <p className="src">{t("Esta Necesidad no tiene archivos. Se agregan en la Necesidad, pestaña Necesidad, bloque «Fotos y archivos».", "This Need has no files. Add them on the Need, Need tab, “Photos and files” block.")}</p> : (

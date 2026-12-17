@@ -4,6 +4,7 @@ import { linesTotal, money2, mulMoney, subMoney, sumMoney } from "./money";
 import { addDays, daysBetween, today } from "./domain";
 import type { makeI18n } from "./i18n";
 import { costDetail } from "./cost-lines";
+import { needNumber } from "./quote-options";
 
 // Quote v3: a Quote is the solution that protects a customer result (solution · economics · promise).
 // Before presenting: "is it ready?". After presenting: "how and when does the customer decide?".
@@ -20,7 +21,7 @@ export const quoteInclude = {
       account: true,
       contact: true,
       owner: { select: { id: true, name: true, email: true } },
-      quotes: { orderBy: [{ number: "desc" }, { rev: "asc" }], select: { id: true, number: true, rev: true, status: true, supplierCost: true, freightCost: true, otherCosts: true, taxCost: true, customsCost: true, packingCost: true, wireCost: true, creditAmount: true, fxRate: true, changeNote: true, presentedAt: true, createdAt: true, lines: { select: { qty: true, unitPrice: true } } } },
+      quotes: { orderBy: [{ number: "desc" }, { rev: "asc" }], select: { id: true, number: true, rev: true, status: true, supplierCost: true, freightCost: true, otherCosts: true, taxCost: true, customsCost: true, packingCost: true, wireCost: true, creditAmount: true, fxRate: true, changeNote: true, presentedAt: true, createdAt: true, supplyPrimary: true, leadMinDays: true, leadMaxDays: true, protSale: true, protCost: true, lines: { select: { qty: true, unitPrice: true } } } },
       invoices: { select: { amount: true, applications: { select: { amount: true, payment: { select: { reconciledAt: true } } } } } },
     },
   },
@@ -83,8 +84,9 @@ export function buildQuote(q: QuoteFull, i: I, policy: { version: number | null;
   const underThreshold = policy.threshold != null && pctR != null && pctR < policy.threshold;
 
   // Current expected economics: the latest known costs on the Journey (they can move after presenting).
+  // Only for the quote the Need follows: another option, from another source, has its own costs and nothing else.
   const dealCost = sumMoney([d.supplierCost, d.freightCost, d.otherCosts]);
-  const currentCost = presented && dealCost > 0 ? dealCost : cost;
+  const currentCost = presented && dealCost > 0 && needNumber(d.quotes) === q.number ? dealCost : cost;
   const protSale = q.protSale != null ? money2(q.protSale) : null;
   const curSale = protSale ?? sale;
   const curEsagra = subMoney(curSale, currentCost);

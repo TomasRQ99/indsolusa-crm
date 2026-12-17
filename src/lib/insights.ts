@@ -6,6 +6,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { addDays, daysBetween, esagra } from "./domain";
 import { causeOf, type CauseKey } from "./causes";
+import { figureQuote } from "./quote-options";
 
 export type Filters = { owner?: string; sector?: string };
 
@@ -16,7 +17,7 @@ export const insightsInclude = {
   deliveries: { select: { deliveredAt: true } },
   recoveries: true,
   continuity: { where: { resolvedAt: null } },
-  quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "desc" as const }, select: { status: true, number: true, rev: true, presentedAt: true, decisionAt: true, promiseDecideBy: true, protSale: true, protCost: true, protEsagra: true, supplierCost: true, freightCost: true, otherCosts: true } },
+  quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "desc" as const }, select: { status: true, number: true, rev: true, createdAt: true, supplyPrimary: true, presentedAt: true, decisionAt: true, promiseDecideBy: true, protSale: true, protCost: true, protEsagra: true, supplierCost: true, freightCost: true, otherCosts: true } },
   supplierPos: { select: { id: true, code: true, shipBy: true, shippedAt: true, receivedAt: true, amount: true, currency: true, supplier: { select: { id: true, name: true } } } },
   shipments: { select: { carrierEta: true, deliveredAt: true, receipt: true, customs: true } },
   items: { select: { code: true, description: true } },
@@ -46,7 +47,7 @@ export { median };
 // ---------- Economics: protected (when the quote was presented) · current · final (invoiced) ----------
 
 export function economicsOf(d: IDeal) {
-  const q = d.quotes.find((x) => x.status === "ACCEPTED") ?? d.quotes[0] ?? null;
+  const q = figureQuote(d.quotes);
   const prot = q && q.protSale != null && q.protEsagra != null
     ? { sale: Number(q.protSale), value: Number(q.protEsagra), supplier: Number(q.supplierCost), freight: Number(q.freightCost) + Number(q.otherCosts), ref: `${q.number}${q.rev ? ` Rev. ${q.rev}` : ""}`, at: q.presentedAt }
     : null;
@@ -124,7 +125,7 @@ export function futureOf(deals: IDeal[]) {
       const bal = Math.max(0, Number(d.amount) - invoiced);
       if (bal > 0.5) by.COMMITTED.push({ key: d.id, deal: d, amount: bal, when: d.promisedDate ?? d.neededBy, basis: d.customerPo ? `PO ${d.customerPo}` : "PO", what: d.title });
     } else if (d.stage === "PROPOSAL" || d.stage === "NEGOTIATION") {
-      const q = d.quotes[0];
+      const q = figureQuote(d.quotes);
       by.EXPECTED.push({ key: d.id, deal: d, amount: Number(d.amount), when: q?.promiseDecideBy ?? q?.decisionAt ?? d.closeDate, basis: q ? `${q.number}${q.rev ? ` Rev. ${q.rev}` : ""}` : "—", what: d.title });
     } else if (Number(d.amount) > 0 || d.needSpecs) {
       by.POSSIBLE.push({ key: d.id, deal: d, amount: Number(d.amount) || null, when: d.closeDate ?? d.neededBy, basis: d.needSpecs ? "need" : "—", what: d.title });

@@ -22,7 +22,7 @@ export type StepNeedsInput = {
     shipments: { id: string }[];
     deliveries: { id: string }[];
   };
-  quotes: { id: string; status: string; solution: string | null; supplierCost: Money; supplierSrc: string | null; leadMinDays: number | null; leadMaxDays: number | null; promiseText: string | null; lines: { unitPrice: Money }[] }[];
+  quotes: { id: string; number: string; status: string; solution: string | null; supplierCost: Money; supplierSrc: string | null; leadMinDays: number | null; leadMaxDays: number | null; promiseText: string | null; lines: { unitPrice: Money }[] }[];
   customerPos: { id: string; rejectedAt: Date | null; accepted: boolean }[];
   dispatchOrders: { id: string; deliveredAt: Date | null; cancelledAt: Date | null }[];
   /** the dispatch instruction (what was promised to the customer about delivery) is issued; without it nothing leaves */
@@ -49,8 +49,12 @@ export function stepNeeds(x: StepNeedsInput, t: (es: string, en: string) => stri
     return [it(miss.length === 0, t("La cotización completa", "The quote complete"), t(`Falta escribir: ${miss.join(", ")}. Todo se llena en un solo formulario, arriba en la cotización: «COMPLETA PARA PRESENTAR».`, `Still to write: ${miss.join(", ")}. It is all filled in on one form, at the top of the quote: “COMPLETE TO PRESENT”.`), `/cotizaciones/${q.id}#completar`, { go: t("Completar la cotización", "Complete the quote") })];
   };
   const prepare = { go: t("Preparar cotización", "Prepare quote"), act: "createQuote" as const };
-  const draft = x.quotes.find((q) => q.status === "DRAFT");
+  // With drafts from several sources, the one closest to being ready: presenting one is enough to move on.
+  const gaps = (q: StepNeedsInput["quotes"][number]) => Number(q.lines.length === 0 || q.lines.some((l) => !(Number(l.unitPrice) > 0))) + Number(!(Number(q.supplierCost) > 0)) + Number(q.leadMinDays == null || q.leadMaxDays == null);
+  const draft = x.quotes.filter((q) => q.status === "DRAFT").sort((a, b) => gaps(a) - gaps(b))[0];
   const shown = x.quotes.find((q) => q.status === "PRESENTED") ?? x.quotes.find((q) => q.status === "ACCEPTED");
+  // Several options in front of the customer: the PO goes on the one they chose, and only the person knows which.
+  const choices = x.quotes.filter((q) => q.status === "PRESENTED");
   const livePo = x.customerPos.find((p) => !p.rejectedAt && !p.accepted) ?? x.customerPos.find((p) => p.accepted);
   // The order the later steps talk about: one already released and not yet received, before any other.
   const spo = d.supplierPos.find((p) => p.releasedAt && !p.receivedAt) ?? d.supplierPos.find((p) => p.releasedAt) ?? d.supplierPos[0];
@@ -90,7 +94,7 @@ export function stepNeeds(x: StepNeedsInput, t: (es: string, en: string) => stri
         list.push(it(false, t("La cotización presentada al cliente en SOLU", "The quote presented to the customer in SOLU"), draft ? t("La cotización está en borrador. En ella, cuando «LISTA PARA PRESENTAR» no tenga «!» → Presentar al cliente", "The quote is a draft. On it, once “READY TO PRESENT” has no “!” → Present to customer") : t("Después de prepararla: «LISTA PARA PRESENTAR» → Presentar al cliente", "After preparing it: “READY TO PRESENT” → Present to customer"), draft ? `/cotizaciones/${draft.id}#presentar` : null, { go: openQuote }));
       }
       list.push(
-        it(x.customerPos.length > 0 || !!d.poAcceptedAt, t("La OC del cliente registrada", "The customer's PO recorded"), shown ? t("En la cotización presentada, bloque «EL CLIENTE RESPONDIÓ» → «Llegó la PO · registrarla» → Registrar y comparar", "On the presented quote, block “THE CUSTOMER ANSWERED” → “PO arrived · record it” → Record and compare") : t("Se registra en la cotización, cuando ya esté presentada", "It is recorded on the quote, once it has been presented"), shown ? `/cotizaciones/${shown.id}?abrir=po#respuesta` : null, { go: t("Registrar la OC", "Record the PO") }),
+        it(x.customerPos.length > 0 || !!d.poAcceptedAt, t("La OC del cliente registrada", "The customer's PO recorded"), choices.length > 1 ? t(`El cliente tiene ${choices.length} cotizaciones (Nº ${choices.map((q) => q.number).join(", Nº ")}): abre la que escogió → bloque «EL CLIENTE RESPONDIÓ» → «Llegó la PO · registrarla» → Registrar y comparar`, `The customer has ${choices.length} quotes (No. ${choices.map((q) => q.number).join(", No. ")}): open the one they chose → block “THE CUSTOMER ANSWERED” → “PO arrived · record it” → Record and compare`) : shown ? t("En la cotización presentada, bloque «EL CLIENTE RESPONDIÓ» → «Llegó la PO · registrarla» → Registrar y comparar", "On the presented quote, block “THE CUSTOMER ANSWERED” → “PO arrived · record it” → Record and compare") : t("Se registra en la cotización, cuando ya esté presentada", "It is recorded on the quote, once it has been presented"), choices.length > 1 ? tabAt("quote", "cotizaciones") : shown ? `/cotizaciones/${shown.id}?abrir=po#respuesta` : null, { go: choices.length > 1 ? t("Ver las cotizaciones", "See the quotes") : t("Registrar la OC", "Record the PO") }),
         it(d.account.creditLimit != null || !!d.poAcceptedAt, t("El cliente con cupo de crédito aprobado", "The customer with an approved credit limit"), t("En la OC, recuadro rojo «FALTA: CUPO DE CRÉDITO DEL CLIENTE». Finanzas o Gerencia escriben el cupo → «Guardar cupo». Los demás → «Pedir revisión de cupo».", "On the PO, red box “MISSING: THE CUSTOMER'S CREDIT LIMIT”. Finance or Management type the limit → “Save limit”. Everyone else → “Request a credit review”."), livePo ? `/po/${livePo.id}#cupo` : `/administracion/cupos#${d.accountId}`, { go: t("Ir al cupo", "Go to the limit") }),
         it(!!d.poAcceptedAt, t("La OC aceptada", "The PO accepted"), livePo ? t("En la OC, cuando todas las precondiciones estén en verde → Aceptar PO", "On the PO, once every precondition is green → Accept PO") : t("Después de registrar la OC: en ella, cuando todas las precondiciones estén en verde → Aceptar PO", "After recording the PO: on it, once every precondition is green → Accept PO"), livePo ? `/po/${livePo.id}` : null, { go: t("Abrir la OC", "Open the PO") }),
       );

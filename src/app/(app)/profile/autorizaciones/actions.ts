@@ -8,6 +8,8 @@ import { canEditOps, isGerencia } from "@/lib/permissions";
 import { refreshApp } from "@/lib/revalidate";
 import { today } from "@/lib/domain";
 import { money2 } from "@/lib/money";
+import { needQuote } from "@/lib/quote-options";
+import { optionSelect } from "@/lib/quote-options-db";
 import { TRM_SOURCE, trmFor } from "@/lib/fx";
 import { AUTH_POLICY_KEY, LEVELS, authStep, cleanAuthPolicy, type Level } from "@/lib/auth-levels";
 import { getAuthPolicy } from "@/lib/auth-levels-store";
@@ -40,11 +42,12 @@ export async function setUserLevel(userId: string, fd: FormData) {
 export async function recordAuthorization(dealId: string, fd: FormData) {
   const user = await requireUser();
   const back = (qs: string): never => { refreshApp(); redirect(`/deals/${dealId}/autorizacion?${qs}`); };
-  const d = await db.deal.findUniqueOrThrow({ where: { id: dealId }, select: { ownerId: true, amount: true, owner: { select: { authLevel: true } }, quotes: { where: { status: { in: ["ACCEPTED", "PRESENTED"] } }, orderBy: { createdAt: "desc" }, take: 1, select: { protSale: true } } } });
+  const d = await db.deal.findUniqueOrThrow({ where: { id: dealId }, select: { ownerId: true, amount: true, owner: { select: { authLevel: true } }, quotes: { where: { status: { in: ["ACCEPTED", "PRESENTED"] } }, orderBy: { createdAt: "desc" }, select: { ...optionSelect, protSale: true } } } });
   if (!(canEditOps(user, d.ownerId) || isGerencia(user))) back("err=permiso");
   const level = d.owner.authLevel as Level | null;
   if (!level || !LEVELS[level]) back("err=nivel");
-  const usd = d.quotes[0]?.protSale != null ? Number(d.quotes[0].protSale) : Number(d.amount);
+  const main = needQuote(d.quotes);
+  const usd = main?.protSale != null ? Number(main.protSale) : Number(d.amount);
   if (!(usd > 0)) back("err=valor");
   const typed = Number(String(fd.get("trm") ?? "").trim().replace(/\./g, "").replace(",", "."));
   const official = await trmFor(today().toISOString().slice(0, 10)).catch(() => null);

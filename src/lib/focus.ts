@@ -2,6 +2,7 @@ import { db } from "./db";
 import { addDays, daysBetween, today } from "./domain";
 import { costOf, saleOf } from "./quote";
 import { sharePct, subMoney } from "./money";
+import { needQuote } from "./quote-options";
 import { DEFAULT_FOCUS_POLICY, FOCUS_POLICY_KEY, needsAttention, type FocusPolicy } from "./focus-rules";
 
 // Comercial C8c · High-Value Focus (module 10 v1.3 §60). Derived views over open Journeys. Every item shows company,
@@ -35,15 +36,14 @@ export async function focusItems(ownerId: string | null, policy: FocusPolicy, ex
     select: {
       id: true, code: true, title: true, createdAt: true, desiredResult: true, nextMove: true, nextMoveDate: true, promisedDate: true, ownerId: true,
       owner: { select: { name: true } }, account: { select: { id: true, name: true } },
-      quotes: { where: { status: { in: ["DRAFT", "PRESENTED", "ACCEPTED"] } }, orderBy: { createdAt: "desc" }, select: { id: true, status: true, protSale: true, protEsagra: true, decisionAt: true, promiseDecideBy: true, supplierCost: true, freightCost: true, otherCosts: true, fxRate: true, lines: { select: { qty: true, unitPrice: true } }, esagaraExceptions: { where: { status: { in: ["REQUESTED", "RETURNED"] } }, select: { id: true } } } },
+      quotes: { where: { status: { in: ["DRAFT", "PRESENTED", "ACCEPTED"] } }, orderBy: { createdAt: "desc" }, select: { id: true, number: true, rev: true, createdAt: true, presentedAt: true, supplyPrimary: true, status: true, protSale: true, protEsagra: true, decisionAt: true, promiseDecideBy: true, supplierCost: true, freightCost: true, otherCosts: true, fxRate: true, lines: { select: { qty: true, unitPrice: true } }, esagaraExceptions: { where: { status: { in: ["REQUESTED", "RETURNED"] } }, select: { id: true } } } },
       cashBlockers: { where: { resolvedAt: null }, select: { narrative: true, blockedValue: true } },
     },
   });
   const last = await db.activity.groupBy({ by: ["dealId"], where: { dealId: { in: deals.map((d) => d.id) } }, _max: { occurredAt: true } });
   const lastBy = new Map(last.map((l) => [l.dealId!, l._max.occurredAt]));
-  const rank: Record<string, number> = { ACCEPTED: 3, PRESENTED: 2, DRAFT: 1 };
   return deals.map((d) => {
-    const q = [...d.quotes].sort((a, b) => rank[b.status] - rank[a.status])[0] ?? null;
+    const q = needQuote(d.quotes);
     const sale = q ? (q.protSale != null ? Number(q.protSale) : saleOf(q.lines)) : null;
     const esagara = q ? (q.protEsagra != null ? Number(q.protEsagra) : subMoney(saleOf(q.lines), costOf(q))) : null;
     const nextDecision = q && q.status === "PRESENTED" ? [q.decisionAt, q.promiseDecideBy].filter((x): x is Date => !!x).sort((a, b) => +a - +b)[0] ?? null : null;

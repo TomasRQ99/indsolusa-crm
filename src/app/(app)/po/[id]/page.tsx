@@ -17,6 +17,8 @@ import { buildPo, poInclude } from "@/lib/po";
 import { Popovers } from "@/components/Popovers";
 import { acceptPo, ackCondition, fixPoData, addAllocation, chooseResolution, confirmResolution, rejectPo, removeAllocation, revalidateSupply, savePoTerms, withdrawResolution } from "../actions";
 import { acceptCtx } from "@/lib/po-accept";
+import { needNumber } from "@/lib/quote-options";
+import { optionSelect } from "@/lib/quote-options-db";
 import { saleOf } from "@/lib/quote";
 import { lineAmount } from "@/lib/money";
 
@@ -45,6 +47,11 @@ export default async function PoPage({ params, searchParams }: { params: Promise
   const q = po.quote;
   const editable = canEdit(user, d.ownerId);
   const open = !B.accepted && !B.rejected;
+  // Several options were in front of the customer: accepting this one closes the others (same rule as acceptPo).
+  const options = open && q ? await db.quote.findMany({ where: { dealId: po.dealId }, orderBy: { createdAt: "asc" }, select: optionSelect }) : [];
+  const optionMain = needNumber(options);
+  const optionMoves = !!q && optionMain != null && optionMain !== q.number;
+  const optionRest = options.filter((x) => x.number !== q?.number && (x.status === "PRESENTED" || x.status === "DRAFT"));
   const money = (v: number) => `USD ${i.n2(v)}`;
   const acc = po.acceptance;
   const snap = acc?.snapshot as { effects?: string[] } | undefined;
@@ -357,6 +364,8 @@ export default async function PoPage({ params, searchParams }: { params: Promise
                   <ul>
                     <li>{t("registra la aceptación (no se edita ni se repite)", "records the acceptance (not edited, not repeated)")}</li>
                     <li>{t(`acepta la cotización ${q ? quoteNo(q) : ""}`, `accepts quote ${q ? quoteNo(q) : ""}`)}</li>
+                    {optionMoves && <li>{t("pasa la Necesidad al valor, los costos y la fuente de esa cotización", "moves the Need to the value, the costs and the source of that quote")}</li>}
+                    {optionRest.length > 0 && <li>{t(`cierra como «No elegida» ${optionRest.length === 1 ? "la otra opción" : "las otras opciones"}: ${optionRest.map((x) => `Nº ${quoteNo(x)}`).join(", ")}`, `closes as “Not chosen” the other option${optionRest.length === 1 ? "" : "s"}: ${optionRest.map((x) => `No. ${quoteNo(x)}`).join(", ")}`)}</li>}
                     <li>{t(`pone la OC ${po.number} en la Necesidad`, `puts PO ${po.number} on the Need`)}</li>
                     <li>{B.canAccept && B.promiseDate ? t(`promete entrega el ${i.date(B.promiseDate)}`, `promises delivery on ${i.date(B.promiseDate)}`) : t("promete solo una fecha protegida", "promises only a protected date")}</li>
                     {B.chosen?.state === "CONFIRMED" && Number(B.chosen.costDelta) > 0 && <li>{t(`suma ${money(Number(B.chosen.costDelta))} al costo esperado`, `adds ${money(Number(B.chosen.costDelta))} to expected cost`)}</li>}

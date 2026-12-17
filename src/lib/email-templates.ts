@@ -356,6 +356,48 @@ export function offerMail(o: { lang: MailLang; quoteNumber: string; contactName:
   return { subjects, ...sigFix(render(blocks, o.lang)) };
 }
 
+/** One email with several quotations of the same request, for the customer to choose (owner, 2026-12-17). What tells
+ *  them apart is what the customer cares about (price, lead time, condition); where each one comes from is never said. */
+export type OfferOption = { quoteNumber: string; items: ItemRow[]; total: number; leadText: string | null; validUntil: Date | null; incoterm: string | null; paymentTerms: string | null; condition: string | null; promise: string | null };
+export function offersMail(o: { lang: MailLang; contactName: string | null; options: OfferOption[]; currency: string; sender: string; from: string; desiredResult?: string | null; located?: string | null; pdfAttached?: boolean }): Mail {
+  const en = o.lang === "EN", n = o.options.length;
+  // A term that is the same on every option is said once, at the end.
+  const same = (f: (x: OfferOption) => string | null) => { const v = f(o.options[0]); return v && o.options.every((x) => f(x) === v) ? v : null; };
+  const day = (x: OfferOption) => (x.validUntil ? longDay(x.validUntil, o.lang) : null);
+  const pay = same((x) => x.paymentTerms), inco = same((x) => x.incoterm), cond = same((x) => x.condition), until = same(day);
+  const each: Block[] = o.options.flatMap((x, k) => [
+    { p: en ? `Option ${k + 1}: quotation ${x.quoteNumber}` : `Opción ${k + 1}: cotización ${x.quoteNumber}`, strong: true },
+    { items: x.items, prices: o.currency },
+    { bullets: [
+      `Total: ${o.currency} ${money(x.total, o.lang)}`,
+      x.leadText && `${en ? "Lead time" : "Plazo de entrega"}: ${x.leadText}`,
+      !cond && x.condition && `${en ? "Condition" : "Condición"}: ${x.condition}`,
+      !inco && x.incoterm && `${en ? "Shipping terms" : "Términos de envío"}: ${x.incoterm}`,
+      !pay && x.paymentTerms && `${en ? "Payment" : "Pago"}: ${x.paymentTerms}`,
+      !until && day(x) && `${en ? "Valid until" : "Válida hasta"}: ${day(x)}`,
+      x.promise && `${en ? "Our commitment" : "Nuestro compromiso"}: ${x.promise}`,
+    ].filter(Boolean) as string[] },
+  ] as Block[]);
+  const shared = [cond && `${en ? "Condition" : "Condición"}: ${cond}`, inco && `${en ? "Shipping terms" : "Términos de envío"}: ${inco}`, pay && `${en ? "Payment" : "Pago"}: ${pay}`, until && `${en ? "Valid until" : "Válidas hasta"}: ${until}`].filter(Boolean) as string[];
+  const blocks: Block[] = [
+    { p: o.contactName ? (en ? `Dear ${o.contactName},` : `Estimado(a) ${o.contactName}:`) : en ? "Dear Sirs," : "Estimados señores:" },
+    { p: en ? `Thank you for your request. We prepared ${n} options so you can choose the one that suits you best.` : `Gracias por su solicitud. Le preparamos ${n} opciones para que escoja la que más le convenga.` },
+    ...(o.desiredResult ? [{ p: en ? `We prepared them with your goal in mind: ${o.desiredResult}.` : `Las preparamos pensando en lo que usted busca: ${o.desiredResult}.` } as Block] : []),
+    ...(o.located ? [{ p: en ? `The piece we quoted: ${o.located}.` : `La pieza que cotizamos: ${o.located}.` } as Block] : []),
+    ...each,
+    ...(shared.length ? [{ p: en ? "The same for every option:" : "Igual en todas las opciones:" } as Block, { bullets: shared } as Block] : []),
+    ...(o.pdfAttached ? [{ p: en ? "Each formal quotation is attached as a PDF." : "Adjunto encontrará cada cotización formal en PDF." } as Block] : []),
+    { p: en ? "To go ahead, please send us your purchase order with the number of the quotation you choose." : "Para seguir adelante, por favor envíenos su orden de compra con el número de la cotización que escoja.", strong: true },
+    { p: en ? "If you want to compare them together, or if anything needs to change, just reply to this email." : "Si quiere que las comparemos juntos, o si algo debe cambiar, responda este correo." },
+    ...signature(o.lang, o.sender, o.from),
+  ];
+  const numbers = o.options.map((x) => x.quoteNumber).join(", "), what = `${first(o.options[0].items)}${more(o.options[0].items)}`;
+  const subjects = en
+    ? [`${n} options for ${what} – quotations ${numbers}`, `Quotations ${numbers} – choose the option that suits you`, `${c0(o.options[0].items)}: ${n} options, price and lead time – ${co().shortName}`]
+    : [`${n} opciones para ${what} – cotizaciones ${numbers}`, `Cotizaciones ${numbers} – escoja la opción que le conviene`, `${c0(o.options[0].items)}: ${n} opciones, precio y plazo – ${co().shortName}`];
+  return { subjects, ...sigFix(render(blocks, o.lang)) };
+}
+
 // ---------- 6. Payment reminder (customer invoice) ----------
 export function paymentMail(o: { lang: MailLang; invoiceNumber: string; contactName: string | null; amountDue: number; currency: string; dueAt: Date; customerPo: string | null; promisedFor?: Date | null; sender: string; from: string }): Mail {
   const en = o.lang === "EN";

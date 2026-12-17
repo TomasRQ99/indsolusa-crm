@@ -431,5 +431,9 @@
  "abrir la calculadora dhl": "Open the DHL calculator",
  "agregar caja": "+ Add box",
  "calcular dhl": "Calculate DHL",
- "aplicar al liquidador": "Apply to the sheet"
+ "aplicar al liquidador": "Apply to the sheet",
+ "cotizar con esta": "Quote with this one",
+ "crear la cotizacion": "Create the quote",
+ "enviar las opciones en un solo correo": "Send the options in one email",
+ "otra cotizacion con otra fuente": "Another quote from another source"
 }

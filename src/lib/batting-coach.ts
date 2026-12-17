@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { monthOf, monthRange } from "./customer-stats";
+import { figureQuote, needRefused } from "./quote-options";
 import type { Batting } from "./batting";
 
 // The rest of the team's document of 2026-11-25 ("todo esto es esencial"), on top of the batting table:
@@ -123,7 +124,7 @@ export async function loadCoach(userId: string, period: string, accountId: strin
       select: {
         accountId: true, contactId: true, createdAt: true, stage: true, closedAt: true, explorationId: true, originRef: true,
         account: { select: { name: true } },
-        quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { presentedAt: true, status: true, decidedAt: true, protSale: true, protEsagra: true } },
+        quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { presentedAt: true, status: true, decidedAt: true, protSale: true, protEsagra: true, number: true, rev: true, createdAt: true, supplyPrimary: true } },
         customerPos: { where: { rejectedAt: null }, select: { receivedAt: true, lines: { select: { qty: true, unitPrice: true } } } },
       },
     }),
@@ -148,7 +149,7 @@ export async function loadCoach(userId: string, period: string, accountId: strin
   const myPos: { accountId: string; at: Date }[] = [];
   for (const d of deals) {
     add("req", d.createdAt, 1);
-    const q0 = d.quotes[0], last = d.quotes[d.quotes.length - 1];
+    const q0 = d.quotes[0], last = figureQuote(d.quotes);
     const sale = last ? Number(last.protSale ?? 0) : 0, esa = last ? Number(last.protEsagra ?? 0) : 0;
     if (q0?.presentedAt) { add("quoteN", q0.presentedAt, 1); add("quoteUsd", q0.presentedAt, sale); add("quoteEsa", q0.presentedAt, esa); }
     for (const p of d.customerPos) {
@@ -159,7 +160,7 @@ export async function loadCoach(userId: string, period: string, accountId: strin
     }
     for (const q of d.quotes) if (q.status === "ACCEPTED" && q.decidedAt) { add("wonUsd", q.decidedAt, Number(q.protSale ?? 0)); add("esagara", q.decidedAt, Number(q.protEsagra ?? 0)); }
     const won = d.customerPos.length > 0 || d.quotes.some((q) => q.status === "ACCEPTED");
-    const decided = won || d.quotes.some((q) => q.status === "DECLINED");
+    const decided = won || needRefused(d.quotes);
     cohort.push({ accountId: d.accountId, created: d.createdAt, quoted: q0?.presentedAt ?? null, sale, esa, won, decided, open: !decided && d.stage !== "LOST" && !d.closedAt });
   }
   const v = (k: SumKey, m: string) => sums[k].get(m) ?? 0;

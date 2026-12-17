@@ -6,6 +6,7 @@ import { leaderIdsOf, reportIdsOf } from "./team-store";
 import { monthOf } from "./customer-stats";
 import { historyFor, type FactScope } from "./sales-history";
 import { SOURCE_TXT } from "./sales-history-rules";
+import { figureQuote, needRefused } from "./quote-options";
 import {
   BUDGET_RULES, KPIS, KPI_KEYS, PROSPECTS, attribute, catchAll, measured, monthKey, projectClose, seasonShares, zeros,
   type Basis, type Kpi, type Measured,
@@ -59,7 +60,7 @@ export async function loadFacts(scope: FactScope = {}): Promise<FactSet> {
     select: {
       id: true, code: true, title: true, accountId: true, ownerId: true, createdAt: true, plantId: true,
       salesShares: { select: { userId: true, pct: true } },
-      quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { id: true, number: true, presentedAt: true, protSale: true, protEsagra: true, status: true, currency: true, docFxRate: true } },
+      quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { id: true, number: true, presentedAt: true, protSale: true, protEsagra: true, status: true, currency: true, docFxRate: true, rev: true, createdAt: true, supplyPrimary: true } },
       customerPos: { where: { rejectedAt: null }, select: { id: true, number: true, currency: true, docFxRate: true, quoteId: true, acceptance: { select: { acceptedAt: true } }, lines: { select: { qty: true, unitPrice: true, docUnitPrice: true } } } },
       invoices: { select: { id: true, number: true, issuedAt: true, amount: true, docCurrency: true, quote: { select: { docFxRate: true } } } },
       deliveries: { select: { id: true, code: true, deliveredAt: true } },
@@ -89,7 +90,8 @@ export async function loadFacts(scope: FactScope = {}): Promise<FactSet> {
     const one = { usd: 1, orig: 1, currency: "", rate: null, rateDay: null, rateSource: null };
     push("SOL_N", d.createdAt, { ...one, text: name, href: `/deals/${d.id}` });
     // Quotes: one per Need, in the month of the first presentation, valued at the last presented revision (AT-03).
-    const q0 = d.quotes[0], qLast = d.quotes[d.quotes.length - 1];
+    // With several options from different sources: the one the Need follows (the first presented, or the accepted).
+    const q0 = d.quotes[0], qLast = figureQuote(d.quotes);
     let cotUsd: number | null = null;
     if (q0?.presentedAt && qLast) {
       const v = doc(Number(qLast.protSale ?? 0), qLast.currency === "COP" && qLast.docFxRate ? Number(qLast.docFxRate) : null);
@@ -126,7 +128,7 @@ export async function loadFacts(scope: FactScope = {}): Promise<FactSet> {
     for (const dl of d.deliveries) push("ENT_N", dl.deliveredAt, { ...one, text: `${dl.code} · ${name}`, href: `/deals/${d.id}` });
     if (ocUsd > factUsd) { if (shared) for (const p of split(ocUsd - factUsd)) backlog.push({ accountId: d.accountId, ownerId: p.ownerId, usd: p.v }); else backlog.push({ ...base, usd: cents(ocUsd - factUsd) }); }
     const won = accepted > 0 || d.quotes.some((q) => q.status === "ACCEPTED");
-    cohorts.push({ ...base, created: d.createdAt, quotedAt: q0?.presentedAt ?? null, won, decided: won || d.quotes.some((q) => q.status === "DECLINED"), cotUsd, ocUsd });
+    cohorts.push({ ...base, created: d.createdAt, quotedAt: q0?.presentedAt ?? null, won, decided: won || needRefused(d.quotes), cotUsd, ocUsd });
   }
   // Loaded history: one figure per company, person, month and indicator, dated in the middle of its month.
   const months = new Map<string, Partial<Record<Kpi, number>> & { accountId: string; ownerId: string; month: string }>();

@@ -17,6 +17,8 @@ import { money2, mulMoney, sumMoney } from "@/lib/money";
 import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
 import { syncItemPrices } from "@/lib/item-prices";
 import { clearQuoteAdjust } from "@/lib/quote-reminder";
+import { followsNeed, needNumber, needQuote, needSource, presentedMoment, sourceKey } from "@/lib/quote-options";
+import { moveNeedTo, optionSelect, pickedSource } from "@/lib/quote-options-db";
 import { COST_STATUS } from "@/lib/proposal-rules";
 import { sellerMissing, sellerOf } from "@/lib/sellers";
 import { RATE_MAX, RATE_MIN, docBlockers, effectiveIvaPct, type SellerSnap } from "@/lib/quote-doc";
@@ -58,13 +60,16 @@ async function draftOnly(id: string) {
   return r;
 }
 
-/** New quote for a Journey: starts from what the Journey already knows (products, costs, terms). */
+/** New quote for a Journey: starts from what the Journey already knows (products, costs, terms, source). */
 export async function createQuote(dealId: string) {
   const user = await requireUser();
-  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, include: { items: true, account: true } });
+  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, include: { items: true, account: true, quotes: { orderBy: { createdAt: "desc" }, select: optionSelect } } });
   assertCanEdit(user, deal.ownerId);
-  const open = await db.quote.findFirst({ where: { dealId, status: "DRAFT" } });
+  // A draft from another source is another option for the customer: it does not stand in the way of this one.
+  const open = deal.quotes.find((x) => x.status === "DRAFT" && followsNeed(x, deal.quotes));
   if (open) back(open.id, "ok=abierta");
+  const main = needQuote(deal.quotes);
+  const located = main || !deal.locatedSupplierId ? null : await db.supplier.findUnique({ where: { id: deal.locatedSupplierId }, select: { name: true } });
   const q = await db.$transaction(async (tx) => {
     const number = await nextDocNumber(tx);
     return tx.quote.create({
@@ -73,6 +78,7 @@ export async function createQuote(dealId: string) {
         number,
         lang: deal.account.docLang,
         createdById: user.id,
+        supplyPrimary: main ? main.supplyPrimary : needSource(deal.sourcingNote, located?.name),
         // A supplier price typed on the Need in the supplier's currency arrives as it was typed, with its rate.
         ...(deal.costCurrency !== BASE_CURRENCY && deal.supplierCostNative != null && deal.costFxRate != null
           ? { supplierCost: deal.supplierCostNative, costCurrency: deal.costCurrency, fxRate: deal.costFxRate, fxSource: deal.costFxSource }
@@ -91,6 +97,72 @@ export async function createQuote(dealId: string) {
     });
   });
   back(q.id, "ok=creada");
+}
+
+/** Another quote for the same Need, from ANOTHER source (owner, 2026-12-17): a different company sells the same thing
+ *  at another price or under other conditions, and the customer may receive both and choose. It starts with the same
+ *  products and what was agreed with the customer; costs, prices and lead time start empty, because they are that
+ *  other source's own. `pick` = one of the sources already located for this Need; otherwise the name typed. */
+export async function createOption(dealId: string, pick: string | null, fd: FormData) {
+  const user = await requireUser();
+  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, include: { items: { orderBy: { id: "asc" } }, account: true, quotes: { orderBy: { createdAt: "desc" }, include: { lines: { orderBy: { position: "asc" } } } } } });
+  assertCanEdit(user, deal.ownerId);
+  const src = await pickedSource(dealId, pick, txt(fd, "source", 200));
+  if (!src) { refreshApp(); redirect(`/deals/${dealId}?tab=quote&err=otra-fuente#cotizaciones`); }
+  // A double click, or the same source typed twice, opens the draft that is already there.
+  const twin = deal.quotes.find((x) => x.status === "DRAFT" && sourceKey(x.supplyPrimary) === sourceKey(src.text));
+  if (twin) back(twin.id, "ok=abierta-fuente");
+  const base = needQuote(deal.quotes) ?? deal.quotes[0] ?? null;
+  const lang = base?.lang ?? deal.account.docLang;
+  const from = base ? base.lines : deal.items;
+  // The price the supplier gave comes along only when it is for exactly this: one product, the same quantity.
+  const p = src.price && from.length === 1 && (src.price.qty == null || src.price.qty === from[0].qty) ? src.price : null;
+  const rate = p && p.currency !== BASE_CURRENCY ? await marketRate(cleanCurrency(p.currency)).catch(() => null) : null;
+  const priced = p && (p.currency === BASE_CURRENCY || (rate && cleanCurrency(p.currency) === p.currency)) ? p : null;
+  const unit = priced ? money2((priced.total / from[0].qty).toFixed(6)) : null;
+  const exact = priced && unit != null && money2((unit * from[0].qty).toFixed(6)) === money2(priced.total);
+  const condition = src.condition === "REFURBISHED" ? (lang === "ES" ? "Reacondicionado" : "Refurbished") : src.condition === "USED" ? (lang === "ES" ? "Usado" : "Used") : /^(new|nuev[oa])\b/i.test(src.condition?.trim() ?? "") ? (base && /^new/i.test(base.condition) ? null : "New & original") : src.condition?.trim().slice(0, 80) || null;
+  const q = await db.$transaction(async (tx) => {
+    const number = await nextDocNumber(tx);
+    const made = await tx.quote.create({
+      data: {
+        dealId, number, lang, createdById: user.id, supplyPrimary: src.text,
+        ...(priced ? { supplierCost: money2(priced.total), supplierSrc: (priced.src ?? "Abastecimiento").slice(0, 200), ...(rate ? { costCurrency: priced.currency, fxRate: rate.usdPerUnit, fxSource: rateSourceText(rate) } : {}) } : {}),
+        ...(src.validUntil ? { supplierValidUntil: src.validUntil } : {}),
+        ...(base
+          ? {
+              solution: base.solution, incoterm: base.incoterm, paymentTerms: base.paymentTerms, billTo: base.billTo, shipTo: base.shipTo, validityDays: base.validityDays, condition: base.condition,
+              currency: base.currency, docFxRate: base.docFxRate, docFxSource: base.docFxSource, ivaExempt: base.ivaExempt, ivaExemptReason: base.ivaExemptReason,
+              decisionAt: base.decisionAt, decisionLabel: base.decisionLabel, decisionPath: base.decisionPath, decisionEvidence: base.decisionEvidence,
+            }
+          : {
+              incoterm: deal.incoterm, paymentTerms: deal.paymentTerms ?? `Net ${deal.account.paymentTermsDays}`,
+              billTo: [deal.account.name, fullAddress(deal.account, deal.account.docLang !== "EN")].filter(Boolean).join("\n"),
+              shipTo: [deal.account.name, fullAddress(shipPlace(deal.account), deal.account.docLang !== "EN")].filter(Boolean).join("\n"),
+            }),
+        ...(condition ? { condition } : {}),
+        lines: { create: from.map((l, n) => ({ position: n, qty: l.qty, code: l.code, description: l.description, unitPrice: 0, unitCost: exact ? unit : null })) },
+      },
+    });
+    await tx.activity.create({ data: { type: "NOTE", subject: `Otra cotización preparada: Nº ${number} · fuente ${src.text}`.slice(0, 200), userId: user.id, accountId: deal.accountId, dealId, phase: "quote", source: "Cotizaciones" } });
+    return made;
+  });
+  back(q.id, priced ? "ok=otra-fuente-precio" : "ok=otra-fuente");
+}
+
+/** A draft that will not be used (a source that fell through, one made by mistake). It is kept in the history of the
+ *  Need, out of every list of pending quotes. Only when the Need has another quote. */
+export async function discardDraft(id: string) {
+  const { user, q } = await draftOnly(id);
+  const others = await db.quote.count({ where: { dealId: q.deal.id, id: { not: id } } });
+  if (!others) back(id, "err=estado");
+  await db.$transaction([
+    db.quote.update({ where: { id }, data: { status: "SUPERSEDED" } }),
+    db.activity.create({ data: { type: "NOTE", subject: `Borrador de cotización ${quoteNo(q)} descartado${q.supplyPrimary ? ` · fuente ${q.supplyPrimary}` : ""}`.slice(0, 200), userId: user.id, accountId: q.deal.accountId, dealId: q.deal.id, phase: "quote", source: "Cotizaciones" } }),
+  ]);
+  await clearQuoteAdjust(q.deal.id, q.number);
+  refreshApp();
+  redirect(`/deals/${q.deal.id}?tab=quote&ok=borrador-descartado#cotizaciones`);
 }
 
 /** Solution · promise. */
@@ -258,7 +330,7 @@ export async function saveCosts(id: string, fd: FormData) {
     },
   });
   // The reminder "adjust this quote: the Need changed" is answered by saving this sheet.
-  await clearQuoteAdjust(q.deal.id);
+  await clearQuoteAdjust(q.deal.id, q.number);
   back(id, reprice ? (typed != null ? "ok=costos-precio-escrito" : "ok=costos-precio") : "ok=costos");
 }
 
@@ -370,15 +442,25 @@ export async function presentQuote(id: string, fd: FormData) {
   const autoPromise = !q.promiseText && q.leadMinDays != null && q.leadMaxDays != null
     ? (q.lang === "ES" ? `Entrega en ${q.leadMinDays} a ${q.leadMaxDays} días después de recibir la orden de compra` : `Delivery ${q.leadMinDays} to ${q.leadMaxDays} days after receipt of the purchase order`)
     : null;
+  let option = false;
+  const before = await db.quote.findMany({ where: { dealId: q.dealId }, select: optionSelect });
+  const ownSource = followsNeed(q, before);
+  const shownAt = presentedMoment(on, before);
   await db.$transaction(async (tx) => {
     await tx.quote.update({
       where: { id },
-      data: { ...(autoPromise ? { promiseText: autoPromise } : {}), status: "PRESENTED", issuedAt: on, presentedAt: on, protSale: sale, protCost: cost, protEsagra: sale - cost, protPolicy: policy.version, sellerSnap, ivaPct: effectiveIvaPct(seller.ivaPct, q.ivaExempt) },
+      data: { ...(autoPromise ? { promiseText: autoPromise } : {}), status: "PRESENTED", issuedAt: on, presentedAt: shownAt, protSale: sale, protCost: cost, protEsagra: sale - cost, protPolicy: policy.version, sellerSnap, ivaPct: effectiveIvaPct(seller.ivaPct, q.ivaExempt) },
     });
     await tx.quote.updateMany({ where: { number: q.number, id: { not: id }, status: "PRESENTED" }, data: { status: "SUPERSEDED" } });
-    await syncItemPrices(tx, q.dealId, q.lines, "fill");
+    // Another option, from another source, while the first one waits for the customer: the Need keeps following the
+    // first one (its value, its costs). Nothing of this option goes to the Need until the customer chooses it.
+    const all = await tx.quote.findMany({ where: { dealId: q.dealId }, select: optionSelect });
+    option = needNumber(all) !== q.number;
+    // This option went out before the one the Need was prepared with: the Need takes its source and its costs.
+    if (!option && !ownSource) await moveNeedTo(tx, q.dealId, id, "Fuente de la cotización presentada");
+    if (!option) await syncItemPrices(tx, q.dealId, q.lines, "fill");
     const offerUntil = validUntil({ issuedAt: on, presentedAt: on, validityDays: q.validityDays });
-    await tx.deal.update({
+    if (!option) await tx.deal.update({
       where: { id: q.dealId },
       data: {
         amount: sale,
@@ -397,11 +479,11 @@ export async function presentQuote(id: string, fd: FormData) {
       },
     });
     await tx.activity.create({
-      data: { type: "NOTE", subject: `Cotización ${quoteNo(q)} presentada · USD ${sale.toFixed(2)}`, userId: user.id, accountId: q.deal.accountId, dealId: q.dealId, phase: "quote", source: how, occurredAt: on },
+      data: { type: "NOTE", subject: `Cotización ${quoteNo(q)} presentada · USD ${sale.toFixed(2)}${option ? " · otra opción para el cliente" : ""}`, userId: user.id, accountId: q.deal.accountId, dealId: q.dealId, phase: "quote", source: how, occurredAt: on },
     });
   });
-  await clearQuoteAdjust(q.dealId);
-  back(id, "ok=presentada");
+  await clearQuoteAdjust(q.dealId, q.number);
+  back(id, option ? "ok=presentada-opcion" : "ok=presentada");
 }
 
 /** A change after presenting creates "Rev. N" with the same number; the presented one stays as it was. */
@@ -433,11 +515,17 @@ export async function markDeclined(id: string, fd: FormData) {
   const { user, q } = await editableQuote(id);
   if (q.status !== "PRESENTED") back(id, "err=estado");
   const why = txt(fd, "why", 300) ?? "Sin motivo registrado";
+  // With another option still in front of the customer the sale is not lost: this option is closed as "not chosen"
+  // (it never counts as a refused quote) and the Need follows the one that is left.
+  const all = await db.quote.findMany({ where: { dealId: q.dealId }, select: optionSelect });
+  const left = all.filter((x) => x.number !== q.number && x.status === "PRESENTED");
   await db.$transaction(async (tx) => {
-    await tx.quote.update({ where: { id }, data: { status: "DECLINED", decidedAt: today() } });
-    await tx.activity.create({ data: { type: "NOTE", subject: `Cotización ${quoteNo(q)} no aceptada: ${why}`.slice(0, 200), userId: user.id, accountId: q.deal.accountId, dealId: q.dealId, phase: "quote", source: txt(fd, "source", 200) } });
+    await tx.quote.update({ where: { id }, data: left.length ? { status: "SUPERSEDED" } : { status: "DECLINED", decidedAt: today() } });
+    const now = left.length ? needQuote(all.map((x) => (x.id === id ? { ...x, status: "SUPERSEDED" as const } : x))) : null;
+    if (now && now.number !== needNumber(all)) await moveNeedTo(tx, q.dealId, now.id, "Fuente de la opción que sigue en pie");
+    await tx.activity.create({ data: { type: "NOTE", subject: `Cotización ${quoteNo(q)} ${left.length ? "descartada por el cliente" : "no aceptada"}: ${why}`.slice(0, 200), userId: user.id, accountId: q.deal.accountId, dealId: q.dealId, phase: "quote", source: txt(fd, "source", 200) } });
   });
-  back(id, "ok=rechazada");
+  back(id, left.length ? "ok=opcion-descartada" : "ok=rechazada");
 }
 
 /** Waiting with Control from the quote: what SOLU watches and when it brings it back. */

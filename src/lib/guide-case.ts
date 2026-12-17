@@ -55,6 +55,8 @@ function build(d: CaseDeal, es: boolean): GuideCase {
 
   const draft = d.quotes.find((q) => q.status === "DRAFT");
   const presented = d.quotes.find((q) => q.status === "PRESENTED");
+  // Several options in front of the customer: the PO goes on the one they chose, so the person picks it on the Need.
+  const options = [...new Map(d.quotes.filter((q) => q.status === "PRESENTED").map((q) => [q.number, q])).values()];
   const shownQ = presented ?? d.quotes.find((q) => q.status === "ACCEPTED");
   const livePo = d.customerPos.find((p) => !p.rejectedAt && !p.acceptance) ?? d.customerPos.find((p) => !!p.acceptance);
   const spo = d.supplierPos.find((p) => !p.receivedAt) ?? d.supplierPos[d.supplierPos.length - 1];
@@ -79,6 +81,8 @@ function build(d: CaseDeal, es: boolean): GuideCase {
   const poDone = !!d.poAcceptedAt || d.customerPos.some((p) => !!p.acceptance);
   raw.po = livePo
     ? { href: `/po/${livePo.id}`, at: [`/po/${livePo.id}`], startStep: 1, done: poDone, note: livePo.acceptance ? t(`La OC ${livePo.number} ya está aceptada: el registro no se edita.`, `PO ${livePo.number} is already accepted: the record can't be edited.`) : t(`La OC ${livePo.number} ya está registrada: sigue desde el paso 2.`, `PO ${livePo.number} is already recorded: continue from step 2.`) }
+    : options.length > 1
+      ? { href: `${self}?tab=quote`, at: options.map((q) => `/cotizaciones/${q.id}`), startStep: 0, done: poDone, note: t(`Esta Necesidad tiene ${options.length} cotizaciones presentadas: abre la que el cliente escogió.`, `This Need has ${options.length} presented quotes: open the one the customer chose.`) }
     : presented
       ? { href: `/cotizaciones/${presented.id}`, at: [`/cotizaciones/${presented.id}`], startStep: 0, done: poDone, note: null }
       : poDone

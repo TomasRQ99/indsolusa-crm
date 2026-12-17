@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { monthOf, monthRange } from "./customer-stats";
+import { figureQuote, needRefused } from "./quote-options";
 import { DEV_ROWS } from "./batting-coach";
 
 // Tabla de bateo (owner, 2026-11-25): each person sees their requests, quotes and purchase orders of the month
@@ -77,7 +78,7 @@ export async function loadBatting(userId: string, period: string, accountId: str
     select: {
       createdAt: true,
       activities: { where: { type: { not: "NOTE" } }, orderBy: { occurredAt: "asc" }, select: { occurredAt: true } },
-      quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { presentedAt: true, protSale: true, status: true } },
+      quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "asc" }, select: { presentedAt: true, protSale: true, status: true, number: true, rev: true, createdAt: true, supplyPrimary: true } },
       customerPos: { where: { rejectedAt: null }, select: { receivedAt: true, lines: { select: { qty: true, unitPrice: true } } } },
     },
   }),
@@ -95,7 +96,7 @@ export async function loadBatting(userId: string, period: string, accountId: str
   const cohort: { created: string; quoted: string | null; won: boolean; decided: boolean }[] = [];
   for (const d of deals) {
     const wonIt = d.customerPos.length > 0 || d.quotes.some((q) => q.status === "ACCEPTED");
-    cohort.push({ created: monthOf(d.createdAt), quoted: d.quotes[0]?.presentedAt ? monthOf(d.quotes[0].presentedAt) : null, won: wonIt, decided: wonIt || d.quotes.some((q) => q.status === "DECLINED") });
+    cohort.push({ created: monthOf(d.createdAt), quoted: d.quotes[0]?.presentedAt ? monthOf(d.quotes[0].presentedAt) : null, won: wonIt, decided: wonIt || needRefused(d.quotes) });
     add("BAT_REQ_N", d.createdAt, 1);
     const q0 = d.quotes[0];
     const act0 = d.activities.find((a) => a.occurredAt >= d.createdAt);
@@ -108,7 +109,8 @@ export async function loadBatting(userId: string, period: string, accountId: str
       const po = d.customerPos.map((p) => p.receivedAt).filter((r) => r >= shown).sort((a, b) => +a - +b)[0];
       if (po) times.BAT_SPD_PO.push({ at: po, value: (+po - +shown) / DAY });
       add("BAT_QUOTE_N", q0.presentedAt, 1);
-      add("BAT_QUOTE_USD", q0.presentedAt, Number(d.quotes[d.quotes.length - 1].protSale ?? 0));
+      // One figure per Need: the quote it follows, never the sum of the options the customer received.
+      add("BAT_QUOTE_USD", q0.presentedAt, Number(figureQuote(d.quotes)?.protSale ?? 0));
     }
     for (const p of d.customerPos) {
       add("BAT_PO_N", p.receivedAt, 1);

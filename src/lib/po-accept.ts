@@ -31,7 +31,7 @@ export async function acceptCtx(po: PoFull): Promise<AcceptCtx> {
     const f = freshnessOf({ validUntil: basis.primary.validUntil, confirmedAt: confirmedAtOf(basis.primary) }, now);
     supply = { ok: f.ok, text: { es: `Stock y precio de la base de suministro: ${f.why.es}`, en: `Supply basis stock and price: ${f.why.en}` } };
   } else if (q) {
-    const age = q.presentedAt ? Math.floor((now.getTime() - q.presentedAt.getTime()) / DAY) : null;
+    const age = q.presentedAt ? Math.max(0, Math.floor((now.getTime() - q.presentedAt.getTime()) / DAY)) : null;
     const validOk = !q.supplierValidUntil || q.supplierValidUntil.getTime() >= now.getTime() - DAY / 2;
     const ok = q.supplyConfirmed && validOk && age != null && age <= REVALIDATE_DAYS;
     supply = { ok, text: ok

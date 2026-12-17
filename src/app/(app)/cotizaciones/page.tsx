@@ -5,6 +5,7 @@ import { canManageAll } from "@/lib/permissions";
 import { makeI18n } from "@/lib/i18n";
 import { buildQuote, futureZone, quoteInclude, quoteNo } from "@/lib/quote";
 import { quoteFloors } from "@/lib/esagara-gate";
+import { liveOptions, sourceShort } from "@/lib/quote-options";
 
 // Commercial Future: open quotes grouped by what they need from the person, never by amount or probability.
 export default async function CommercialFuturePage() {
@@ -58,7 +59,7 @@ export default async function CommercialFuturePage() {
               <div key={q.id} className="qrow">
                 <div className="who">
                   <b><Link href={`/cotizaciones/${q.id}`}>{q.deal.account.name}</Link></b>
-                  <span className="src">{q.deal.title} · Nº {quoteNo(q)}</span>
+                  <span className="src">{q.deal.title} · Nº {quoteNo(q)}{q.supplyPrimary && liveOptions(q.deal.quotes).length > 1 ? ` · ${t("fuente", "source")}: ${sourceShort(q.supplyPrimary, 50)}` : ""}</span>
                 </div>
                 <div>
                   <span>{line}</span>

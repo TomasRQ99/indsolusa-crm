@@ -6,6 +6,7 @@ import { assertCanEdit } from "@/lib/permissions";
 import { aiGate } from "@/lib/ai";
 import { cleanCountryOrAdded } from "@/lib/customer-fields";
 import { cleanApps, optionAmounts, type DutyInput } from "@/lib/duty";
+import { calcWhere } from "@/lib/quote-options-db";
 import { DUTY_STALE_MS, dutyValues, dutyView, launchDutyCheck, type DutyView } from "@/lib/duty-check";
 
 // "Calcular con IA" beside Impuestos on the cost sheet (owner, 2026-11-30). Called from the block itself
@@ -31,7 +32,7 @@ export async function startDutyCheck(dealId: string, quoteId: string | null, ask
   const values = await dutyValues(dealId, quoteId);
   if (!values.pieces.length) return { ok: false, reason: "PIECES" };
   // A double click must not pay for the same check twice.
-  const running = await db.dutyCheck.findFirst({ where: { dealId, status: "RUNNING", createdAt: { gt: new Date(Date.now() - DUTY_STALE_MS) } }, orderBy: { createdAt: "desc" }, select: { id: true } });
+  const running = await db.dutyCheck.findFirst({ where: { ...(await calcWhere(dealId, quoteId)), status: "RUNNING", createdAt: { gt: new Date(Date.now() - DUTY_STALE_MS) } }, orderBy: { createdAt: "desc" }, select: { id: true } });
   if (running) { const v = await dutyView(running.id); if (v) return { ok: true, check: v }; }
   const gate = await aiGate();
   if (!gate.ok) return { ok: false, reason: gate.reason };

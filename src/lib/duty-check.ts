@@ -11,6 +11,7 @@ import { after } from "next/server";
 import { db } from "./db";
 import { AiError, aiResearch } from "./ai";
 import { cleanCountry, countryName } from "./customer-fields";
+import { calcWhere, optionCountry } from "./quote-options-db";
 import { DUTY_APPS, DUTY_APP_KEYS, DUTY_DEFAULT_TO, cleanApps, gradeOption, officialHost, type DutyApp, type DutyCharge, type DutyInput, type DutyOption, type DutyPiece, type DutyResult } from "./duty";
 
 export const DUTY_FEATURE = "DUTY_WEB";
@@ -213,7 +214,9 @@ export async function dutyValues(dealId: string, quoteId?: string | null): Promi
     const q = await db.quote.findFirst({ where: { id: quoteId, dealId }, select: { supplierCost: true, freightCost: true, costCurrency: true, fxRate: true, lines: { orderBy: { id: "asc" }, select: { qty: true, code: true, description: true, unitCost: true, unitPrice: true } } } });
     if (q) {
       const productUsd = cents(n(q.supplierCost) * (q.costCurrency !== "USD" && q.fxRate ? n(q.fxRate) : 1));
-      return { pieces: piecesOf(q.lines, productUsd), productUsd, freightUsd: cents(n(q.freightCost)), supplierCountry };
+      // An option from another source ships from that source's country, not from the one of the Need's supplier.
+      const own = await optionCountry(dealId, quoteId);
+      return { pieces: piecesOf(q.lines, productUsd), productUsd, freightUsd: cents(n(q.freightCost)), supplierCountry: own.other ? cleanCountry(own.country) : supplierCountry };
     }
   }
   const productUsd = cents(n(deal.supplierCost));
@@ -240,7 +243,7 @@ export async function dutyView(id: string): Promise<DutyView | null> {
 export async function dutyBlock(dealId: string, quoteId?: string | null): Promise<{ values: DutyValues; last: DutyView | null; defaults: DutyDefaults }> {
   const [{ supplierCountry, ...values }, row] = await Promise.all([
     dutyValues(dealId, quoteId),
-    db.dutyCheck.findFirst({ where: { dealId }, orderBy: { createdAt: "desc" } }),
+    calcWhere(dealId, quoteId).then((where) => db.dutyCheck.findFirst({ where, orderBy: { createdAt: "desc" } })),
   ]);
   const last = row ? view(row) : null;
   const was = last?.input;

@@ -9,6 +9,8 @@ import { today } from "@/lib/domain";
 import { money2 } from "@/lib/money";
 import { scopeEquivalence } from "@/lib/supply-rules";
 import type { FieldEvidence } from "@/lib/supply";
+import { followsNeed } from "@/lib/quote-options";
+import { optionSelect } from "@/lib/quote-options-db";
 
 // Comercial C4 · Sourcing & Supply commands. Sourcing is edited by the Journey owner, an Operations Negotiator
 // or management (same rule as Technical & Scope). Nothing here buys, pays or promises.
@@ -191,7 +193,9 @@ export async function selectBasis(dealId: string, fd: FormData) {
     await tx.supplyBasis.updateMany({ where: { dealId, supersededAt: null }, data: { supersededAt: new Date() } });
     await tx.supplyBasis.create({ data: { dealId, primaryId: primary!.id, backupId: backup?.id ?? null, paymentOptionId, reason: reason!, risks, selectedByName: user.name } });
     // The draft quote's supply text follows the documented basis (presented quotes are frozen and never touched).
-    const draft = await tx.quote.findFirst({ where: { dealId, status: "DRAFT" }, orderBy: { createdAt: "desc" }, select: { id: true } });
+    // A draft made from another source keeps its own: it is another option for the customer.
+    const qs = await tx.quote.findMany({ where: { dealId }, orderBy: { createdAt: "desc" }, select: optionSelect });
+    const draft = qs.find((x) => x.status === "DRAFT" && followsNeed(x, qs));
     if (draft) await tx.quote.update({ where: { id: draft.id }, data: { supplyPrimary: `${primary!.supplier.name}: ${primary!.label}`.slice(0, 300), supplyAlt: backup ? `${backup.supplier.name}: ${backup.label}`.slice(0, 300) : null, supplierValidUntil: primary!.validUntil ?? undefined } });
   });
   await log(user.id, deal, `Base de suministro: ${primary!.supplier.name} — ${primary!.label}${backup ? ` (respaldo ${backup.supplier.name})` : ""}`);

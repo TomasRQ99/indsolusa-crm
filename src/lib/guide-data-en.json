@@ -287,7 +287,7 @@
   "steps": [
    "[[Necesidad]] tab: describe the result the customer wants and the need, and click [[Guardar necesidad]]. The customer's machine, the notes for internal use and “PHOTOS AND FILES” are right there.",
    "[[Fuente]] tab: write where we will get it and fill in the “Cost settlement” sheet, the first estimate of what it costs to bring it. At the top, the box “Price per piece” says how many pieces there are and has one row per piece: type the quantity, the part number, the description (it comes from Locate, or you type it and “Improve with AI” tidies it) and, under “Supplier unit price”, what the supplier charges for one unit. To add the second or the third product click [[+ Agregar pieza]] and fill in the new row; to take one out, “Remove”. The “Products” row adds up by itself. The supplier's cost can be in its own currency: choose it under “Currency the supplier is paid in” and SOLU brings the market rate and shows what it is in USD. Then type shipping, taxes, customs, packing, bank wire and credit in our favor, in USD. Leave at 0 what you do not know yet. In the blue box, under «Eságara que quieres ganar», type the percentage you want: SOLU calculates the «Precio de venta» (total cost ÷ (1 − Eságara)) and, on each row, the “Unit sale price” of that product from what it costs. If you already know the price (for example, the one on the customer's PO), type it under «Precio de venta»: SOLU saves it as typed and calculates the Eságara it leaves. Of the two boxes, the one you typed in last decides. On a sheet with no price yet, SOLU fills in the Eságara of the “Liquidador scale” by itself. If there is no price yet and you only want to save the costs, click “No price yet: leave it empty”: while the Eságara is empty, the costs are saved with no sale price and SOLU does not fill it in again by itself; when you want it, “Use this Eságara” types it for you. Click [[Guardar fuente]].",
-   "Note in the search log the suppliers' quotes and why you chose one."
+   "Note in the search log the suppliers' quotes and why you chose one. If you found more than one company and want to offer both to the customer, that is done later, under “QUOTES”, with “+ Another quote from another source”."
   ],
   "expect": "Each product is saved with its cost and its price, so they come out apart on the quote and on the purchase order to the supplier. The calculated Eságara shows under the source, and the blue box shows the total cost as you type. When the quote is prepared, the sheet carries over in full and is refined there (supplier currency and where each amount comes from). If a quote is already open as a draft and you change the Eságara or a cost here, that quote does not change by itself: SOLU leaves the notice “Remember to adjust quote…” with the “Open the quote” button, and a pending task under MY DAY → Pending. Both go away by themselves once you save the costs on the quote."
  },
@@ -304,7 +304,7 @@
    "Check the document with [[Ver PDF]] (at the top), in English or Spanish. The “Price includes” row names what the price covers (product, shipping, duties and taxes, customs, packing) from the costs that have an amount on the sheet; the customer sees no cost amounts and no Eságara.",
    "Once nothing required is missing, the box at the top turns green: click [[Presentar al cliente]] (right column, under the list). Prices become fixed."
   ],
-  "expect": "After presenting it, changes need [[Crear revisión]] (Rev. 1, same number). The quote moves to “Quotes presented”. If you did not write the promise, SOLU builds it from the lead time."
+  "expect": "After presenting it, changes need [[Crear revisión]] (Rev. 1, same number). The quote moves to “Quotes presented”. If you did not write the promise, SOLU builds it from the lead time. Does another company sell the same thing at another price? You can offer both to the customer with “+ Another quote from another source”."
  },
  "liquidacion-costos": {
   "t": "Cost settlement of the quote",
@@ -428,7 +428,7 @@
   "t": "Customer PO versus the quote",
   "why": "Spots differences between what the customer ordered and what we quoted, before we commit.",
   "steps": [
-   "On the presented quote, open [[Llegó la PO · registrarla]], type the PO number and click [[Registrar y comparar]].",
+   "On the presented quote (if the customer received several options, on the one they chose), open [[Llegó la PO · registrarla]], type the PO number and click [[Registrar y comparar]].",
    "Review the comparison: each line, price, quantity, terms and validity.",
    "If the date cannot be met, pick a way out under “OPTIONS TO RESOLVE THE DATE” with [[Elegir esta opción]] and record the customer's confirmation with [[Registrar confirmación]]. For the other differences (price, quantity, incoterm, payment), go down to the red box “HOW TO RESOLVE EACH DIFFERENCE”: each one states its ways out. If it was typed wrong, [[Corregir la OC]]; if the company accepts it, write why and click [[Aceptar esta diferencia]].",
    "In the right column, each precondition of “ACCEPT PO” is a link that takes you to where it is resolved. Once all show “✓”, click [[Aceptar PO]]."
@@ -2125,5 +2125,19 @@
    "If you already told them by phone or WhatsApp, click [[Ya le avisé]]. If it is not needed in this case, click [[No hace falta avisar]]."
   ],
   "expect": "The box goes away when the email is sent from SOLU or one of the two buttons is clicked, and a note stays on the Need. The order keeps a line saying how many days early it arrived and who told the customer. SOLU compares the day of the full receipt with the order's expected date; if it has none, with the carrier's date; and if none either, with the date it was needed by. The email does not promise a new delivery date: you confirm that yourself. The notice is seen by the owner of the Need, whoever handles purchases, and management."
+ },
+ "varias-cotizaciones": {
+  "t": "Two or more quotes for the same customer, from different sources",
+  "why": "When several companies sell the same thing at a different price or under other conditions, the customer receives the options and chooses.",
+  "steps": [
+   "On the Need, open the [[Cotización]] tab. The first one is made with [[Preparar cotización]]. It doesn't have to be presented before you start the other one.",
+   "Under “QUOTES”, click [[+ Otra cotización con otra fuente]]. If the company is under “Sources already located for this Need”, click [[Cotizar con esta]]. If it isn't, type its name and click [[Crear la cotización]].",
+   "A new quote opens, with its own number. It brings the same products and what was agreed with the customer. The cost, the price and the lead time are empty because they belong to the other company (if it already gave its price under “Sourcing”, the cost is filled in). Fill them in and check the condition and the Incoterm under “Terms”.",
+   "Once nothing is missing, click [[Presentar al cliente]]. The first quote stays open: one does not replace the other.",
+   "Go back to the Need, Quote tab (or click “Compare them →” at the top of the quote). The table puts side by side the source, our cost, the sale price, the Eságara, the delivery and how long each one is valid.",
+   "With two or more presented, click [[Enviar las opciones en un solo correo]]. The message calls them “Option 1”, “Option 2”, with the price, the lead time and the PDF of each one. Review it and click [[Enviar correo]].",
+   "When the PO arrives, open the quote the customer chose and record it with [[Llegó la PO · registrarla]]."
+  ],
+  "expect": "The customer never sees which company each option comes from, nor our costs. The Need carries the value of the first one presented: in goals and reports it counts as one sale, not two. When the PO is accepted, the Need moves to the value, the costs and the source of the chosen quote, and the others are closed as “Not chosen”, which does not count as a lost sale. If the customer rules one out before deciding, record it on that quote with “Declined”: the other one stays open. A draft that is no longer useful is closed with “Discard this draft”."
  }
 }

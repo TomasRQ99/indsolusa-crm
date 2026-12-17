@@ -4,6 +4,7 @@ import { db } from "./db";
 import { trmFor } from "./fx";
 import { COUNTRIES } from "./customer-fields";
 import { dutyValues } from "./duty-check";
+import { calcWhere } from "./quote-options-db";
 import { DHL_NAMES, FUEL_APPLIES_BY_DEFAULT, dhlAutoUsd, dhlEffectiveDate, dhlOptions, type DhlInput, type DhlOption, type DhlProduct, type DhlResult, type DhlTariff } from "./dhl-calc";
 
 // Server side of the DHL calculator (lib/dhl-calc.ts has the rules): the rate cards, the settings and the saved
@@ -121,7 +122,7 @@ export async function dhlBlock(dealId: string, quoteId?: string | null): Promise
   const today = dhlToday();
   const [cfg, row, values, trm] = await Promise.all([
     getDhlSettings(),
-    db.dhlCalc.findFirst({ where: { dealId }, orderBy: { createdAt: "desc" } }),
+    calcWhere(dealId, quoteId).then((where) => db.dhlCalc.findFirst({ where, orderBy: { createdAt: "desc" } })),
     dutyValues(dealId, quoteId),
     trmFor(today),
   ]);

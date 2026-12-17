@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { refreshApp } from "@/lib/revalidate";
 import { MAX_ATTACH_BYTES, mailConfig, type MailAttachment } from "@/lib/mail";
-import { composeFrom } from "@/lib/email-compose";
+import { composeFrom, conIds } from "@/lib/email-compose";
 import { sendTracked, syncReplies } from "@/lib/mail-replies";
 import { domainReport, linkIssues, stripTracking } from "@/lib/mail-health";
 import { TEMPLATES, textToHtml, type MailLang, type TemplateKey } from "@/lib/email-templates";
@@ -27,13 +27,16 @@ export async function sendComposed(fd: FormData) {
   const lang: MailLang = fd.get("lang") === "ES" ? "ES" : "EN";
   const co = companyKey(fd.get("co"));
   if (!(tpl in TEMPLATES) || tpl === "RFQ" || !id) redirect("/");
-  const qs = (extra: string) => `/correo/nuevo?${new URLSearchParams({ tpl, id, lang, co })}&${extra}`;
+  // Other quotes of the same Need that go in this same email (options for the customer to choose).
+  const con = tpl === "OFFER" ? conIds(fd.get("con")) : [];
+  const qs = (extra: string) => `/correo/nuevo?${new URLSearchParams({ tpl, id, lang, co, ...(con.length ? { con: con.join(",") } : {}) })}&${extra}`;
   const cfg = mailConfig();
   if (!cfg.configured && process.env.MAIL_DRY_RUN !== "1") redirect(qs("err=correo"));
   const from = cfg.from ?? "sales@indsolusa.com";
-  const c = await composeFrom({ tpl, id, lang, co }, user, from);
+  const c = await composeFrom({ tpl, id, lang, co, con }, user, from);
   if (!c) redirect("/");
   if (!c.canSend) redirect(qs("err=permiso"));
+  const along = (c.options ?? []).filter((o) => o.included);
 
   // Several addresses are allowed in each box, separated by commas: the first "Para" is the main recipient
   // (the one SOLU matches replies with); the rest go as more recipients, copy (CC) or hidden copy (CCO).
@@ -69,8 +72,8 @@ export async function sendComposed(fd: FormData) {
   }
   // The email that sends a quote carries the quote itself as a PDF (ticked by default on the screen).
   if (tpl === "OFFER" && fd.get("attachQuote") === "1") {
-    const pdf = await quotePdf(id, lang);
-    if (pdf) attachments = [{ name: pdf.name, mime: "application/pdf", data: pdf.data }, ...attachments];
+    const pdfs = await Promise.all([id, ...along.map((o) => o.id)].map((x) => quotePdf(x, lang)));
+    attachments = [...pdfs.flatMap((pdf) => (pdf ? [{ name: pdf.name, mime: "application/pdf", data: pdf.data }] : [])), ...attachments];
     if (attachments.reduce((s2, x) => s2 + x.data.length, 0) > MAX_ATTACH_BYTES) redirect(qs("err=adjuntos"));
   }
 
@@ -88,6 +91,8 @@ export async function sendComposed(fd: FormData) {
     const unsure = r.status === "UNCERTAIN";
     await db.activity.create({ data: { type: "EMAIL", subject: `${TEMPLATES[tpl].es}: ${subject}${unsure ? " (envío sin confirmar)" : ""}`.slice(0, 200), body: (body + (alsoTo.length || ccOnly.length || bccOnly.length ? `\n\nTambién para: ${[...alsoTo, ...ccOnly.map((x) => `${x} (CC)`), ...bccOnly.map((x) => `${x} (CCO)`)].join(", ")}` : "") + (attachments.length ? `\n\nAdjuntos: ${attachments.map((a) => a.name).join(", ")}` : "")).slice(0, 4000), userId: user.id, accountId: c.accountId, dealId: c.dealId, phase: PHASE[tpl], source: "Plantillas de correo", uncertain: unsure } });
   }
+  // Seguimientos: the options that went along in this email were followed up too.
+  if (along.length && c.accountId) await db.followUp.create({ data: { accountId: c.accountId, toAddr: to, subject, items: along.map((o) => `Q:${o.id}`), sentById: user.id, sentByName: user.name, uncertain: r.status === "UNCERTAIN" } });
   refreshApp();
   // Uncertain: say so plainly and don't invite a resend; SOLU checks Sent Items in the next minutes.
   redirect(r.status === "UNCERTAIN" ? "/correo/respuestas?ok=incierto" : done);

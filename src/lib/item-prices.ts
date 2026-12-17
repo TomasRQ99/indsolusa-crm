@@ -5,6 +5,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { needQuote } from "./quote-options";
 
 type Tx = Prisma.TransactionClient | typeof db;
 type Line = { code: string | null; description: string; qty: number; unitPrice: unknown; unitCost?: unknown };
@@ -58,6 +59,6 @@ export async function repairItemPrices(dealId: string) {
   if (zero === 0 && none > 0) return 0;
   const po = await db.customerPO.findFirst({ where: { dealId, rejectedAt: null, acceptance: { isNot: null } }, orderBy: { receivedAt: "desc" }, select: { lines: { orderBy: { position: "asc" }, select: { code: true, description: true, qty: true, unitPrice: true } } } });
   if (po?.lines.length) return syncItemPrices(db, dealId, po.lines, "fill");
-  const q = await db.quote.findFirst({ where: { dealId, status: { in: ["ACCEPTED", "PRESENTED"] } }, orderBy: [{ status: "asc" }, { presentedAt: "desc" }], select: { lines: { orderBy: { position: "asc" }, select: { code: true, description: true, qty: true, unitPrice: true } } } });
+  const q = needQuote(await db.quote.findMany({ where: { dealId, status: { in: ["ACCEPTED", "PRESENTED"] } }, select: { number: true, rev: true, status: true, createdAt: true, presentedAt: true, supplyPrimary: true, lines: { orderBy: { position: "asc" }, select: { code: true, description: true, qty: true, unitPrice: true } } } }));
   return q?.lines.length ? syncItemPrices(db, dealId, q.lines, "fill") : 0;
 }

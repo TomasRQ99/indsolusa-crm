@@ -4,6 +4,7 @@
 //              with links back to SOLU and flags for overdue follow-ups and quotes past their decision date.
 import type { Prisma } from "@prisma/client";
 import { today } from "./domain";
+import { followsNeed, needQuote } from "./quote-options";
 
 export const calendarTaskInclude = {
   assignee: { select: { name: true } },
@@ -14,7 +15,7 @@ export const calendarTaskInclude = {
       id: true, code: true, title: true, nextMove: true, nextMoveDate: true, offerValidUntil: true,
       account: { select: { id: true, name: true } },
       items: { select: { code: true, qty: true, description: true }, take: 6 },
-      quotes: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, number: true, rev: true, status: true, promiseDecideBy: true, decidedAt: true } },
+      quotes: { orderBy: { createdAt: "desc" }, select: { id: true, number: true, rev: true, status: true, createdAt: true, presentedAt: true, supplyPrimary: true, promiseDecideBy: true, decidedAt: true } },
       supplierPos: { orderBy: { createdAt: "desc" }, take: 3, select: { id: true, code: true, supplier: { select: { id: true, name: true } } } },
     },
   },
@@ -58,7 +59,8 @@ export function calendarEvent(tk: CalendarTask, t: T, base: string): CalendarEve
   const po = d?.supplierPos.find((p) => refInTitle && p.code === refInTitle) ?? d?.supplierPos[0];
   const party = k?.supplier ? (po?.supplier.name ?? (/\bRFQ-/.test(tk.title) ? t("varios proveedores", "several suppliers") : customer?.name)) : customer?.name;
   const firstPart = d?.items.find((x) => x.code)?.code;
-  const q = d?.quotes[0];
+  // With several options, the quote the Need follows; a draft being prepared comes first, as it did.
+  const q = d ? d.quotes.find((x) => x.status === "DRAFT" && followsNeed(x, d.quotes)) ?? needQuote(d.quotes) ?? d.quotes[0] : undefined;
   const ref = refInTitle ?? firstPart ?? (q ? `${q.number}${q.rev ? ` R${q.rev}` : ""}` : null) ?? d?.code ?? null;
   const parts = [kind, party, ref].filter(Boolean) as string[];
   const title = (parts.length >= 2 ? parts.join(" – ") : `${kind} – ${tk.title}`).slice(0, 120);
