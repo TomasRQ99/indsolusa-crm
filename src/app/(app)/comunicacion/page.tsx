@@ -89,7 +89,7 @@ export default async function ComunicacionPage({ searchParams }: { searchParams:
     incierto: t("Microsoft no confirmó el envío: puede que sí haya salido. Antes de reenviarla, revisa la carpeta Enviados de sales@ en Outlook para no duplicarla.", "Microsoft didn't confirm the send: it may have gone out. Before resending, check sales@'s Sent Items in Outlook so it isn't duplicated."),
     respuesta: t("Respuesta registrada.", "Reply recorded."),
     vinculado: t("Conversación vinculada al contacto.", "Conversation linked to the contact."),
-    cerrado: t("Listo. Sale de «Necesita de ti».", "Done. It leaves “Needs you”."),
+    cerrado: t("Listo. Sale de «Tus asuntos de hoy».", "Done. It leaves “Your matters today”."),
     reservado: t("Tiempo reservado en tu agenda.", "Time reserved in your agenda."),
     sync: t(`Correos de clientes revisados: ${sp.n ?? 0} nuevo(s).`, `Customer emails checked: ${sp.n ?? 0} new.`),
   };

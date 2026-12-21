@@ -49,7 +49,7 @@ function timeline(fd: FormData) {
   return { startOn, ...by, inOrder: seq.every((d, k) => k === 0 || d >= seq[k - 1]) };
 }
 
-/** An alarm = a to-do of the person with day and hour: it shows in Mi Día → Hoy («Tu agenda») when the day comes,
+/** An alarm = a to-do of the person with day and hour: it shows in Mi Día → Hoy («Tu día») when the day comes,
  *  in Pendientes from now, and in the person's Outlook when it is connected. */
 async function makeAlarm(user: SessionUser, a: { projectId: string; dateId?: string; title: string; day: Date; time: string | null; minutes: number }) {
   const at = bogotaInput(dayInput(a.day), a.time ?? "08:00");

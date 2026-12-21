@@ -8,12 +8,15 @@ import { requireUser, type SessionUser } from "@/lib/auth";
 import { assertCanEdit } from "@/lib/permissions";
 import { addDays, today } from "@/lib/domain";
 import { refreshApp } from "@/lib/revalidate";
-import { bogotaInput, createEvent, deleteEvent, hhmm, moveEvent } from "@/lib/outlook";
+import { bogotaInput, createEvent, deleteEvent, hhmm } from "@/lib/outlook";
 import { outlookErrorCode, placeTasksInOutlook, taskEventContent } from "@/lib/outlook-sync";
+import { iso, weekStartOf } from "@/lib/week-rules";
+import { delegateSuggestion, markSuggestion, scheduleSuggestion } from "../mi-plan/actions";
 
 // Everything a negotiator needs to act from Mi Día without leaving it:
 // done → what's next, postpone, schedule (first free slot or a chosen time), wait,
-// log what happened, and manage today's calendar blocks.
+// log what happened, and answer what Mi semana suggests for today. Today's blocks are worked from «Tu día»
+// (DayBoard), with the same actions Mi semana uses.
 
 // The same quick actions are used inside the Journey Workspace: a hidden "back" field brings the person back there.
 const backBase = (fd?: FormData) => {
@@ -190,45 +193,37 @@ export async function newPromise(invoiceId: string, formData: FormData) {
   back("promesa", "", formData);
 }
 
-// ---------- Calendar blocks ----------
+// ---------- Tus asuntos de hoy: what Mi semana suggests, answered without leaving Hoy ----------
 
-async function ownTask(taskId: string) {
-  const user = await requireUser();
-  const task = await db.task.findFirstOrThrow({ where: { id: taskId, assigneeId: user.id } });
-  return { user, task };
+const thisWeek = () => iso(weekStartOf(today()));
+const hh = (min: number | null) => (min == null ? "" : `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
+
+/** «Agendar»: the matter becomes a block in the first free gap: today when today still has one, otherwise the next
+ *  day with room (this week, then the next). The answer says where it landed. */
+export async function matterSchedule(key: string) {
+  const now = today();
+  let r = await scheduleSuggestion(key, thisWeek());
+  if (!r.ok && r.code === "full") r = await scheduleSuggestion(key, iso(addDays(weekStartOf(now), 7)));
+  if (r.ok && r.at) redirect(`/mi-dia?ok=${r.at.day === iso(now) ? "asunto-hoy" : "asunto-agendado"}&d=${r.at.day}&t=${encodeURIComponent(hh(r.at.start))}${r.cal ? `&cal=${r.cal}` : ""}`);
+  redirect(`/mi-dia?ok=${r.code === "full" ? "asunto-sin-espacio" : "asunto-ya-no"}`);
 }
 
-export async function moveBlock(taskId: string, formData: FormData) {
-  const { user, task } = await ownTask(taskId);
-  const date = String(formData.get("date") ?? "");
-  const time = String(formData.get("time") ?? "");
-  const start = bogotaInput(date, time);
-  const minutes = Number(formData.get("minutes") || task.estimateMinutes || 30);
-  let extra = "";
-  if (task.outlookEventId && user.outlookConnectedAt) {
-    try {
-      await moveEvent(user.email, task.outlookEventId, start, minutes, await taskEventContent(user, task.id));
-    } catch (e) {
-      extra = `&cal=${outlookErrorCode(e)}`;
-    }
-  }
-  await db.task.update({ where: { id: taskId }, data: { scheduledAt: start, plannedFor: new Date(`${date}T00:00:00Z`), estimateMinutes: minutes } });
-  refreshApp();
-  back("movido", `&t=${encodeURIComponent(hhmm(start, loc(user)))}${extra}`);
+/** «Posponer»: it comes back by itself on the day chosen. */
+export async function matterSnooze(key: string, tone: string, formData: FormData) {
+  const days = Number(formData.get("days") || 0);
+  const until = days > 0 ? iso(addDays(today(), days)) : String(formData.get("until") ?? "");
+  const r = await markSuggestion(key, "SNOOZED", tone, until);
+  redirect(r.ok ? `/mi-dia?ok=asunto-pospuesto&d=${until}` : "/mi-dia?ok=sin-fecha");
 }
 
-export async function removeBlock(taskId: string) {
-  const { user, task } = await ownTask(taskId);
-  if (task.outlookEventId && user.outlookConnectedAt) await deleteEvent(user.email, task.outlookEventId).catch(() => {});
-  await db.task.update({ where: { id: taskId }, data: { scheduledAt: null, outlookEventId: null, plannedFor: null } });
-  refreshApp();
-  back("quitado");
+/** «No requiere acción»: it stays out unless the matter becomes more serious. */
+export async function matterDismiss(key: string, tone: string) {
+  const r = await markSuggestion(key, "DISMISSED", tone);
+  redirect(`/mi-dia?ok=${r.ok ? "asunto-sin-accion" : "asunto-ya-no"}`);
 }
 
-export async function blockDone(taskId: string) {
-  const { task } = await ownTask(taskId);
-  await db.task.update({ where: { id: taskId }, data: { status: "DONE", completedAt: new Date() } });
-  refreshApp();
-  // A block that was a Journey's next move: ask what's next on that card.
-  back("bloque-hecho", task.dealId ? `&j=${task.dealId}` : "");
+/** «Delegar»: the other person gets it as a to-do, with the fact, the link and who handed it over. */
+export async function matterDelegate(key: string, formData: FormData) {
+  const r = await delegateSuggestion(key, thisWeek(), String(formData.get("to") ?? ""));
+  redirect(`/mi-dia?ok=${r.ok ? "asunto-delegado" : r.code === "gone" ? "asunto-ya-no" : "asunto-sin-persona"}`);
 }

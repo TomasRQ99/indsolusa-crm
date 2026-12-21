@@ -2,30 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { Week, WeekBlock, WeekSeriesRow } from "@/lib/week";
-import { ACTIVITIES, activityLabel, activityOf, BLOCK_MAX, BLOCK_MIN, clock, DAY_START_MIN, FAMILIES, FAMILY, hm, layoutDay, overloadText, SNAP, SUGGEST_FIRST, weekdaysText, type Family, type Suggestion } from "@/lib/week-rules";
-import { addBlock, delegateBlock, delegateSuggestion, editBlock, finishBlock, markSuggestion, placeBlock, removeBlock, reserveTop, saveSeries, scheduleDue, scheduleSuggestion, setSeries, toNextWeek, unmarkSuggestion, type Done } from "./actions";
+import type { Week } from "@/lib/week";
+import { BLOCK_MAX, BLOCK_MIN, clock, DAY_START_MIN, FAMILIES, FAMILY, hm, layoutDay, overloadText, SNAP, SUGGEST_FIRST, weekdaysText, type Family } from "@/lib/week-rules";
+import { plannedVsReal, resultName } from "@/lib/day-rules";
+import { delegateSuggestion, markSuggestion, placeBlock, reserveTop, scheduleDue, scheduleSuggestion, setSeries, stopTimer, toNextWeek, unmarkSuggestion, type Done } from "./actions";
+import { BlockDialog, FamIcon, Tick, type Dlg } from "./BlockDialog";
 
 // MI SEMANA, the part the person works with: the week by hours with its blocks (drag to move, pull the lower edge
 // to change the duration, click to open), what SOLU suggests under the five questions, Mis Top 5 and the blocks
 // that repeat. Everything that can be dragged can also be done with a button and a small form.
 
 const HOUR = 48; // pixels per hour
-const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 type Spot = { day: string; start: number | null };
 type Ghost = Spot & { id: string; minutes: number; label: string; fam: Family | null; x: number; y: number; floating: boolean };
-type Dlg = { mode: "add"; day: string; time: string; family: Family | null; repeat: boolean } | { mode: "edit"; block: WeekBlock } | { mode: "series"; s: WeekSeriesRow };
 type Sug = Week["suggestions"][number];
-
-export function FamIcon({ f }: { f: Family | null }) {
-  const p = { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-  if (f === "FUTURO") return <svg {...p}><path d="M2 10 10 2M5 2h5v5" /></svg>;
-  if (f === "CONVERTIR") return <svg {...p}><circle cx="6" cy="6" r="4.2" /><circle cx="6" cy="6" r="1.2" fill="currentColor" /></svg>;
-  if (f === "CUMPLIR") return <svg {...p}><path d="M1.5 4 6 1.8 10.5 4v4L6 10.2 1.5 8zM1.5 4 6 6.2 10.5 4M6 6.2v4" /></svg>;
-  if (f === "CAJA") return <svg {...p}><circle cx="6" cy="6" r="4.4" /><path d="M7.4 4.6c-.9-.8-2.8-.5-2.8.6 0 1.3 2.8.6 2.8 1.9 0 1.1-2 1.3-2.9.4M6 3.3v5.4" /></svg>;
-  if (f === "RECURSOS") return <svg {...p}><path d="M1.5 3.5h9M1.5 6h9M1.5 8.5h9" /><circle cx="4" cy="3.5" r="1.1" fill="var(--surface)" /><circle cx="8" cy="6" r="1.1" fill="var(--surface)" /><circle cx="5" cy="8.5" r="1.1" fill="var(--surface)" /></svg>;
-  return <svg {...p}><circle cx="6" cy="6" r="4.2" strokeDasharray="2 2" /></svg>;
-}
 
 export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"; links: string[] }) {
   const es = lang === "ES";
@@ -181,6 +171,13 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
 
   return (
     <div className="wk" data-busy={pending || undefined}>
+      {week.running && (
+        <p className="dy-run" role="status">
+          <span className="dy-run-dot" aria-hidden />
+          <span>{t("Cronómetro en marcha", "Timer running")}: <b>{week.running.title}</b> · <Tick since={week.running.timerAt} es={es} /></span>
+          <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => stopTimer(week.running!.id))}>■ {t("Detener", "Stop")}</button>
+        </p>
+      )}
       {week.load.over > 0 ? (
         <section className="wk-over" role="status">
           <p><b>{overloadText(week.load, es)}</b> {t("No pasa nada: es mejor verlo ahora que el viernes. ¿Qué puede cambiar?", "That is fine: better to see it now than on Friday. What can change?")}</p>
@@ -190,7 +187,7 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
                 <span className="wk-over-t"><i className="wk-dot" data-fam={b.family ?? "NONE"} />{b.title} <span className="src">{dayFmt.format(asDate(b.day))} · {hm(b.minutes)}</span></span>
                 {!b.seriesId && <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => toNextWeek(b.id))}>{t("Llevar a la próxima semana", "Move to next week")}</button>}
                 {b.minutes >= 30 && <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => placeBlock(b.id, b.day, b.start, Math.max(BLOCK_MIN, Math.round(b.minutes / 2 / SNAP) * SNAP)))}>{t("Acortar a la mitad", "Cut in half")}</button>}
-                <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "edit", block: b })}>{t("Reprogramar o delegar", "Reschedule or delegate")}</button>
+                <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "edit", block: b, form: true })}>{t("Reprogramar o delegar", "Reschedule or delegate")}</button>
               </li>
             ))}
           </ul>
@@ -245,10 +242,10 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
                 <div key={d.day} className="wk-allday" data-wk-day={d.day} data-wk-zone="day" data-drop={ghost && !ghost.floating && ghost.day === d.day && ghost.start == null ? "" : undefined}>
                   {week.fixed.filter((f) => f.day === d.day && f.start == null).map((f) => (f.href ? <Link key={f.key} href={f.href} className="wk-chip wk-fx" title={f.title}>{f.title}</Link> : <span key={f.key} className="wk-chip wk-fx" title={f.title}>{f.title}</span>))}
                   {blocks.filter((b) => b.day === d.day && b.start == null).map((b) => (
-                    <button key={b.id} type="button" className="wk-chip wk-b" data-fam={b.family ?? "NONE"} data-done={b.done || undefined} data-drag={ghost?.id === b.id || undefined} title={`${b.title} · ${hm(b.minutes)} · ${fam(b.family)}`}
-                      onPointerDown={(e) => !b.done && down(e, "move", { id: b.id, minutes: b.minutes, day: b.day, start: null, label: b.title, fam: b.family })} onPointerMove={moveTo} onPointerUp={() => up(() => setDlg({ mode: "edit", block: b }))} onPointerCancel={cancel} onLostPointerCapture={cancel}
-                      onClick={(e) => { if (b.done || e.detail === 0) setDlg({ mode: "edit", block: b }); }}>
-                      <FamIcon f={b.family} /><span>{b.title}</span><i className="val">{hm(b.minutes)}</i>
+                    <button key={b.id} type="button" className="wk-chip wk-b" data-fam={b.family ?? "NONE"} data-done={b.done || undefined} data-drag={ghost?.id === b.id || undefined} title={`${b.title} · ${fam(b.family)} · ${plannedVsReal(b.minutes, b.real, es)}${b.result ? ` · ${resultName(b.result, es)}` : ""}`}
+                      onPointerDown={(e) => !b.done && down(e, "move", { id: b.id, minutes: b.minutes, day: b.day, start: null, label: b.title, fam: b.family })} onPointerMove={moveTo} onPointerUp={() => up(() => setDlg({ mode: "edit", block: b, form: true }))} onPointerCancel={cancel} onLostPointerCapture={cancel}
+                      onClick={(e) => { if (b.done || e.detail === 0) setDlg({ mode: "edit", block: b, form: true }); }}>
+                      <FamIcon f={b.family} /><span>{b.done ? "✓ " : ""}{b.title}</span>{b.timerAt && !b.done ? <Tick since={b.timerAt} es={es} /> : null}<i className="val">{hm(b.minutes)}</i>
                     </button>
                   ))}
                 </div>
@@ -279,11 +276,11 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
                       const b = it.b;
                       return (
                         <div key={b.id} className="wk-blk wk-b" style={pos} data-fam={b.family ?? "NONE"} data-done={b.done || undefined} data-drag={ghost?.id === b.id || undefined} data-size={b.minutes < 45 ? "s" : b.minutes < 90 ? "m" : "l"}>
-                          <button type="button" className="wk-b-main" title={`${b.title} · ${clock(b.start!)}–${clock(b.start! + b.minutes)} · ${fam(b.family)}`}
-                            onPointerDown={(e) => !b.done && down(e, "move", { id: b.id, minutes: b.minutes, day: b.day, start: b.start, label: b.title, fam: b.family })} onPointerMove={moveTo} onPointerUp={() => up(() => setDlg({ mode: "edit", block: b }))} onPointerCancel={cancel} onLostPointerCapture={cancel}
-                            onClick={(e) => { if (b.done || e.detail === 0) setDlg({ mode: "edit", block: b }); }}>
+                          <button type="button" className="wk-b-main" title={`${b.title} · ${clock(b.start!)}–${clock(b.start! + b.minutes)} · ${fam(b.family)} · ${plannedVsReal(b.minutes, b.real, es)}${b.result ? ` · ${resultName(b.result, es)}` : ""}`}
+                            onPointerDown={(e) => !b.done && down(e, "move", { id: b.id, minutes: b.minutes, day: b.day, start: b.start, label: b.title, fam: b.family })} onPointerMove={moveTo} onPointerUp={() => up(() => setDlg({ mode: "edit", block: b, form: true }))} onPointerCancel={cancel} onLostPointerCapture={cancel}
+                            onClick={(e) => { if (b.done || e.detail === 0) setDlg({ mode: "edit", block: b, form: true }); }}>
                             <span className="wk-b-t"><FamIcon f={b.family} />{b.done ? "✓ " : ""}{b.title}</span>
-                            <span className="wk-b-m">{clock(b.start!)}–{clock(b.start! + b.minutes)} · {famShort(b.family)}{b.seriesId ? ` · ${t("cada semana", "weekly")}` : ""}</span>
+                            <span className="wk-b-m">{clock(b.start!)}–{clock(b.start! + b.minutes)} · {famShort(b.family)}{b.seriesId ? ` · ${t("cada semana", "weekly")}` : ""}{b.timerAt && !b.done ? <> · <Tick since={b.timerAt} es={es} /></> : b.real > 0 ? ` · ${t("real", "actual")} ${hm(b.real)}` : ""}</span>
                             {(b.account || b.dealCode || b.refLabel) && <span className="wk-b-m">{[b.dealCode ?? b.refLabel, b.account].filter(Boolean).join(" · ")}</span>}
                           </button>
                           {!b.done && <span className="wk-b-rs" aria-hidden onPointerDown={(e) => down(e, "resize", { id: b.id, minutes: b.minutes, day: b.day, start: b.start, label: b.title, fam: b.family })} onPointerMove={moveTo} onPointerUp={() => up()} onPointerCancel={cancel} onLostPointerCapture={cancel} />}
@@ -390,100 +387,11 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
 
 
       <dialog ref={dref} className="wk-dlg" aria-labelledby="wk-dlg-h" onClose={() => setDlg(null)}>
-        {dlg && <BlockDialog key={dlg.mode === "edit" ? dlg.block.id : dlg.mode === "series" ? dlg.s.id : `add-${dlg.day}-${dlg.time}-${dlg.family}-${dlg.repeat}`} dlg={dlg} week={week} es={es} links={links} pending={pending} close={() => setDlg(null)} run={(fn) => { setDlg(null); run(fn); }} />}
+        {dlg && <BlockDialog key={dlg.mode === "edit" ? dlg.block.id : dlg.mode === "series" ? dlg.s.id : `add-${dlg.day}-${dlg.time}-${dlg.family}-${dlg.repeat}`} dlg={dlg} start={week.start} people={week.people} es={es} links={links} pending={pending} close={() => setDlg(null)} run={(fn) => { setDlg(null); run(fn); }} />}
       </dialog>
 
       {ghost?.floating && <div className="wk-float" style={{ left: ghost.x + 12, top: ghost.y + 12 }} data-fam={ghost.fam ?? "NONE"}>{ghost.label}</div>}
       <div className="wk-toast" role="status" aria-live="polite" data-ok={msg ? (msg.ok ? "1" : "0") : undefined}>{msg?.text}</div>
     </div>
-  );
-}
-
-function BlockDialog({ dlg, week, es, links, pending, close, run }: { dlg: Dlg; week: Week; es: boolean; links: string[]; pending: boolean; close: () => void; run: (fn: () => Promise<Done>) => void }) {
-  const t = (a: string, b: string) => (es ? a : b);
-  const b = dlg.mode === "edit" ? dlg.block : null;
-  const s = dlg.mode === "series" ? dlg.s : null;
-  const [title, setTitle] = useState(b?.title ?? s?.title ?? "");
-  const [family, setFam] = useState<Family | "">(b?.family ?? s?.family ?? (dlg.mode === "add" ? dlg.family ?? "" : ""));
-  const [activity, setActivity] = useState(b?.activity ?? s?.activity ?? "");
-  const [day, setDay] = useState(b?.day ?? (dlg.mode === "add" ? dlg.day : week.start));
-  const [time, setTime] = useState(b ? (b.start == null ? "" : clock(b.start)) : s ? clock(s.startMin) : dlg.mode === "add" ? dlg.time : "");
-  const [minutes, setMinutes] = useState(b?.minutes ?? s?.minutes ?? 30);
-  const [purpose, setPurpose] = useState(b?.purpose ?? "");
-  const [link, setLink] = useState("");
-  const [repeat, setRepeat] = useState(dlg.mode === "add" ? dlg.repeat : false);
-  const wd0 = ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
-  const [weekdays, setWeekdays] = useState<number[]>(s?.weekdays ?? [wd0]);
-  const [to, setTo] = useState("");
-  const isSeries = dlg.mode === "series";
-  const names = es ? ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const acts = family ? ACTIVITIES[family] : [];
-  const durations = [...new Set([...DURATIONS, minutes])].sort((x, y) => x - y);
-  const heading = dlg.mode === "add" ? (repeat ? t("Nuevo bloque que se repite", "New block that repeats") : t("Nuevo bloque de trabajo", "New work block")) : isSeries ? t("Cambiar todas las semanas", "Change every week") : t("Bloque de trabajo", "Work block");
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    if (isSeries) return run(() => saveSeries(s!.id, { title, family, activity, weekdays, time, minutes }));
-    if (b) return run(() => editBlock(b.id, { title, family, activity, purpose, day, time, minutes }));
-    run(() => addBlock({ title, family, activity, purpose, day, time, minutes, link, repeat: repeat ? weekdays : undefined }));
-  };
-
-  return (
-    <form onSubmit={submit} className="wk-form">
-      <div className="wk-dlg-h"><h2 id="wk-dlg-h">{heading}</h2><button type="button" className="link" onClick={close} aria-label={t("Cerrar", "Close")}>×</button></div>
-      {b?.done && <p className="note okn">{t("Este bloque está hecho.", "This block is done.")}</p>}
-      {b?.from && <p className="src">{t(`Te lo pasó ${b.from}.`, `${b.from} handed it to you.`)}</p>}
-      <label>{t("¿En qué vas a trabajar?", "What will you work on?")}<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required autoFocus={dlg.mode === "add"} placeholder={t("Ej.: Activación de clientes", "E.g. Customer activation")} /></label>
-      <fieldset className="wk-fams">
-        <legend>{t("Familia", "Family")}{isSeries || repeat ? <span className="req-tag" aria-hidden>*</span> : null}{b?.guessed ? <span className="src"> · {t("SOLU la leyó de lo que el bloque tiene atado; cámbiala si no es", "SOLU read it from what the block is tied to; change it if it is not right")}</span> : null}</legend>
-        {FAMILIES.map((f) => (
-          <label key={f} className="wk-fam" data-fam={f} data-on={family === f || undefined}>
-            <input type="radio" name="family" value={f} checked={family === f} onChange={() => { setFam(f); if (activityOf(activity)?.family !== f) setActivity(""); }} required={isSeries || repeat} />
-            <FamIcon f={f} /> {es ? FAMILY[f].name.es : FAMILY[f].name.en}
-          </label>
-        ))}
-      </fieldset>
-      {family && <label>{t("Actividad (opcional)", "Activity (optional)")}<select value={activity} onChange={(e) => setActivity(e.target.value)}><option value="">{t("Sin precisar", "Not specified")}</option>{acts.map((a) => <option key={a.key} value={a.key}>{es ? a.es : a.en}</option>)}</select></label>}
-      <div className="wk-row">
-        {!isSeries && <label>{t("Día", "Day")}<input type="date" value={day} onChange={(e) => setDay(e.target.value)} required /></label>}
-        <label>{t("Hora", "Hour")}<input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} required={isSeries || repeat} /></label>
-        <label>{t("Duración", "Duration")}<select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>{durations.map((m) => <option key={m} value={m}>{hm(m)}</option>)}</select></label>
-      </div>
-      {(isSeries || repeat) && (
-        <fieldset className="wk-wd">
-          <legend>{t("Se repite cada semana los", "Repeats every week on")}</legend>
-          {names.map((n, k) => <label key={n} className="check"><input type="checkbox" checked={weekdays.includes(k + 1)} onChange={(e) => setWeekdays((w) => (e.target.checked ? [...w, k + 1] : w.filter((x) => x !== k + 1)))} /> {n}</label>)}
-        </fieldset>
-      )}
-      {!isSeries && !repeat && <label>{t("¿Para qué? (opcional)", "What for? (optional)")}<input value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} /></label>}
-      {dlg.mode === "add" && !repeat && (
-        <label>{t("Relacionado con (opcional)", "Related to (optional)")}<input value={link} onChange={(e) => setLink(e.target.value)} list="wk-links" maxLength={160} placeholder={t("Una Necesidad, un cliente o un texto corto", "A Need, a customer or a short text")} /><datalist id="wk-links">{links.map((l) => <option key={l} value={l} />)}</datalist></label>
-      )}
-      {dlg.mode === "add" && <label className="check"><input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} /> {t("Repetir cada semana", "Repeat every week")}</label>}
-      {b && (b.href || b.activity) && <p className="small">{b.activity ? <span className="muted">{activityLabel(b.activity, es)}{b.href ? " · " : ""}</span> : null}{b.href && <Link href={b.href}>{t("Abrir", "Open")} {b.dealCode ?? b.refLabel ?? b.account ?? t("lo relacionado", "what it is tied to")}</Link>}</p>}
-      {b?.seriesId && <p className="src">{t("Este bloque se repite cada semana. Lo que cambies aquí vale solo para este día; para cambiarlos todos usa «Cambiar todas», abajo en la pantalla.", "This block repeats every week. What you change here applies to this day only; to change them all use \"Change all\", further down the screen.")}</p>}
-      <div className="wk-dlg-a">
-        <button type="submit" disabled={pending || ((isSeries || repeat) && weekdays.length === 0)}>{dlg.mode === "add" ? t("Agendar bloque", "Schedule block") : isSeries ? t("Guardar para todas", "Save for all") : t("Guardar", "Save")}</button>
-        <button type="button" className="secondary" onClick={close}>{t("Cancelar", "Cancel")}</button>
-      </div>
-      {b && (
-        <div className="wk-more">
-          <div className="wk-more-a">
-            <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => finishBlock(b.id, !b.done))}>{b.done ? t("Abrir de nuevo", "Open again") : t("Hecho", "Done")}</button>
-            {!b.done && !b.seriesId && <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => toNextWeek(b.id))}>{t("Llevar a la próxima semana", "Move to next week")}</button>}
-            {!b.done && <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => removeBlock(b.id, "unplan"))}>{t("Quitar de la semana", "Take out of the week")}</button>}
-            {!b.seriesId && <button type="button" className="sm danger" disabled={pending} onClick={() => { if (window.confirm(t("¿Borrar este bloque? No queda en tus pendientes.", "Delete this block? It will not stay in your to-dos."))) run(() => removeBlock(b.id, "delete")); }}>{t("Borrar", "Delete")}</button>}
-          </div>
-          {!b.done && week.people.length > 0 && (
-            <div className="wk-inline">
-              <label>{t("Delegar a", "Delegate to")}<select value={to} onChange={(e) => setTo(e.target.value)}><option value="">{t("Elige una persona", "Choose a person")}</option>{week.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-              <button type="button" className="sm secondary" disabled={pending || !to} onClick={() => run(() => delegateBlock(b.id, to))}>{t("Pasar", "Hand over")}</button>
-            </div>
-          )}
-          {!b.family && <p className="src">{t("Un clic en la familia y «Guardar» deja este bloque contado donde corresponde.", "One click on the family and \"Save\" counts this block where it belongs.")}</p>}
-        </div>
-      )}
-    </form>
   );
 }

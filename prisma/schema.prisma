@@ -78,6 +78,7 @@ model User {
   bufferPct          Int                   @default(20)
   workSeries         WorkSeries[]          @relation("WorkSeriesOf")
   workMarks          WorkSuggestionMark[]  @relation("WorkMarksOf")
+  workEntries        WorkEntry[]           @relation("WorkEntryOf")
   /// the phone under this person's name in the emails they send from SOLU; empty = the company's
   signaturePhone     String?
   /// Authorisation level of the person (company ranges by level): EMPRENDEDOR | JUNIOR | SENIOR, or null when not set
@@ -920,6 +921,12 @@ model Task {
   seriesDay       DateTime?
   /// who handed this block over («Delegar»)
   delegatedByName String?
+  /// Mi día · the timer of this block is running since this instant (one running block per person)
+  timerAt         DateTime?
+  /// what changed when the block was closed: DONE | ADVANCED | WAITING | DECISION | BLOCKED | UNNEEDED
+  result          String?
+  resultAt        DateTime?
+  entries         WorkEntry[]
   createdAt       DateTime     @default(now())
 
   @@unique([seriesId, seriesDay])
@@ -954,6 +961,35 @@ model WorkSeries {
 
 /// Mi semana · what the person answered to a suggestion of SOLU when it was not scheduled: later (with a date),
 /// no action needed, or handed over to someone.
+/// Mi día: what happened on a work block, day by day. TIME = real time worked (timer, by hand or by voice),
+/// NOTE = a note, RESULT = what changed when it was closed (with the next move), MOVE = it was rescheduled.
+/// It is the person's own record to plan and learn, never a control of minutes.
+model WorkEntry {
+  id        String    @id @default(cuid())
+  taskId    String
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation("WorkEntryOf", fields: [userId], references: [id], onDelete: Cascade)
+  /// the company day the entry belongs to
+  day       DateTime
+  /// TIME | NOTE | RESULT | MOVE
+  kind      String
+  /// minutes really worked
+  minutes   Int?
+  /// how the time was told: TIMER | MANUAL | VOICE
+  source    String?
+  /// RESULT: the result key
+  result    String?
+  text      String?
+  /// RESULT: the next move the person named, and its day · MOVE: the day the block went to
+  next      String?
+  nextOn    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, day])
+  @@index([taskId])
+}
+
 model WorkSuggestionMark {
   id        String    @id @default(cuid())
   userId    String

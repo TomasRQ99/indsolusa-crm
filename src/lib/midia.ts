@@ -1,5 +1,4 @@
 import type { SessionUser } from "./auth";
-import { calendarEvent, calendarTaskInclude } from "./calendar-event";
 import type { I18n } from "./i18n";
 import { db } from "./db";
 import { canManageAll } from "./permissions";
@@ -8,16 +7,20 @@ import { loadCredit, loadReceivables, loadSupplierPayments } from "./queries";
 import { agendaFor, hhmm, type OutlookEvent } from "./outlook";
 import { stageLabel } from "./labels";
 import { ensureSeries } from "./week";
-import { weekStartOf } from "./week-rules";
+import { weekStartOf, type Family } from "./week-rules";
 
 // MI DÍA for a negotiator. Not a dashboard, not an inbox: it answers where the person's
 // attention changes a result today, what is worth moving early, and what can be left alone.
-// Every "Necesita de ti" case reads: who → why now → what changed → impact → useful move.
+// Every situation (shown in «Tus asuntos de hoy») reads: who → why now → what changed → impact → useful move.
 
 export type Tone = "risk" | "move" | "clarity";
 export type Fact = { text: string; src?: string };
 export type Need = {
   key: string;
+  /** Mi día: the family of work this situation belongs to (document «Mi Día & Mi Semana» §7) */
+  family: Family;
+  /** the Need it speaks of, when it speaks of one */
+  dealId?: string | null;
   tone: Tone;
   rank: number; // consequence: lower = more serious
   at: number; // deadline (ms) for ordering
@@ -34,7 +37,6 @@ export type Need = {
   journey?: { dealId: string; mode: "move" | "wait" | "none"; waitingFor?: string | null };
   promise?: { invoiceId: string; promisedBy: string };
 };
-export type AgendaItem = { key: string; start: Date; end: Date; title: string; kind: "solu" | "outlook"; taskId?: string; dealId?: string | null; webLink?: string; minutes: number; purpose?: string; flags?: string[] };
 export type FutureItem = { key: string; title: string; text: string; at: Date; chip: string; window: boolean; link: { label: string; href: string } };
 export type WaitItem = { key: string; what: string; from: string; until: Date; trigger: string; href: string };
 export type Signal = { key: string; title: string; text: string; src: string; inferred?: boolean; href?: string };
@@ -52,10 +54,8 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
 
   // Mi semana: today's blocks of the series that repeat exist even if the person has not opened the week yet.
   await ensureSeries(user, weekStartOf(now), now).catch((e) => console.error("weekly series failed", e));
-  const dayStart = new Date(now.getTime() + 5 * 3600e3); // 00:00 Bogotá
-  const twoDays = new Date(dayStart.getTime() + 2 * 864e5);
   // Everything Mi Día reads goes in ONE parallel batch (each sequential step costs a round-trip to the DB).
-  const [deals, receivables, deliveries, payments, credit, scheduled, agenda, threads, recentWon, blocks] = await Promise.all([
+  const [deals, receivables, deliveries, payments, credit, scheduled, agenda, threads, recentWon] = await Promise.all([
     db.deal.findMany({
       where: { ownerId: user.id, stage: { not: "LOST" }, resultAchievedAt: null, closedAt: null },
       include: {
@@ -82,12 +82,6 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
       include: { account: { select: { name: true } }, items: { select: { field: true, value: true, basis: true, status: true } }, messages: { where: { direction: "IN" }, orderBy: { sentAt: "desc" }, take: 1, select: { body: true, sentAt: true } } },
     }),
     db.deal.findMany({ where: { ownerId: user.id, stage: "WON", poAcceptedAt: { gte: addDays(now, -90) } }, select: { accountId: true, account: { select: { name: true } } } }),
-    opts.agenda === false
-      ? Promise.resolve([])
-      : db.task.findMany({
-          where: { assigneeId: user.id, status: "OPEN", scheduledAt: { gte: dayStart, lt: twoDays } },
-          include: calendarTaskInclude,
-        }),
   ]);
 
   const loc = i.es ? "es-CO" : "en-US";
@@ -156,6 +150,8 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
     const overdue = daysBetween(r.dueAt, now);
     needs.push({
       key: `p-${r.id}`,
+      family: "CAJA",
+      dealId: r.deal?.id ?? null,
       tone: "risk",
       rank: 0,
       at: r.promise.promisedFor.getTime(),
@@ -181,7 +177,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
     };
     if (p.state === "VERIFY" && p.requestedById !== user.id && canManageAll(user)) { // Treasury verifies (least privilege)
       needs.push({
-        key: `v-${p.id}`, tone: "risk", rank: 1, at: p.dueBy?.getTime() ?? now.getTime(),
+        key: `v-${p.id}`, family: "RECURSOS", dealId: p.supplierPo.deal.id, tone: "risk", rank: 1, at: p.dueBy?.getTime() ?? now.getTime(),
         due: { main: p.dueBy ? `${i.day(p.dueBy)}` : t("hoy", "today"), sub: p.dueBy ? rel(p.dueBy) : undefined },
         who: { title: `${supplier} ${t("(proveedor)", "(supplier)")}`, sub: `${p.supplierPo.code} · ${p.supplierPo.deal.code ?? ""}` },
         why: { text: t("El pago se necesita antes de que el proveedor despache, y los datos bancarios no coinciden con el perfil verificado.", "The payment is needed before the supplier ships, and the bank details don't match the verified profile.") },
@@ -198,7 +194,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
     }
     if (manager && p.state === "APPROVE" && p.requestedById !== user.id && p.verifiedById !== user.id) {
       needs.push({
-        key: `a-${p.id}`, tone: "move", rank: 2, at: p.dueBy?.getTime() ?? now.getTime(),
+        key: `a-${p.id}`, family: "RECURSOS", dealId: p.supplierPo.deal.id, tone: "move", rank: 2, at: p.dueBy?.getTime() ?? now.getTime(),
         due: { main: p.dueBy ? `${i.day(p.dueBy)}` : t("hoy", "today"), sub: p.dueBy ? rel(p.dueBy) : undefined },
         who: { title: `${supplier} ${t("(proveedor)", "(supplier)")}`, sub: `${p.supplierPo.code} · ${p.supplierPo.deal.code ?? ""}` },
         why: { text: t("Ya está verificado de forma independiente; solo falta tu aprobación para ejecutarlo.", "It's already independently verified; only your approval is missing.") },
@@ -215,7 +211,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
   for (const a of credit) {
     for (const d of a.blocking) {
       needs.push({
-        key: `c-${d.id}`, tone: "move", rank: 2, at: d.promisedDate?.getTime() ?? now.getTime() + 864e5,
+        key: `c-${d.id}`, family: "CAJA", dealId: d.id, tone: "move", rank: 2, at: d.promisedDate?.getTime() ?? now.getTime() + 864e5,
         due: { main: d.promisedDate ? i.day(d.promisedDate) : t("antes de despachar", "before shipping"), sub: d.promisedDate ? t("promesa al cliente", "customer promise") : undefined },
         who: { title: strip(a.name), sub: `${d.code ?? ""} · ${d.title}` },
         why: { text: t("El pedido está aceptado pero no puede despacharse mientras supere el cupo.", "The order is accepted but can't ship while it exceeds the credit limit.") },
@@ -240,7 +236,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
         const late = daysBetween(d.waitingUntil, now);
         const next = d.nextMove ?? t(`Pedir respuesta sobre «${d.waitingFor}» o decidir otro camino.`, `Ask for an answer on "${d.waitingFor}" or choose another path.`);
         needs.push({
-          key: `w-${d.id}`, tone: "move", rank: 3, at: d.waitingUntil.getTime(),
+          key: `w-${d.id}`, family: "CONVERTIR", dealId: d.id, tone: "move", rank: 3, at: d.waitingUntil.getTime(),
           due: { main: t(`venció ${i.day(d.waitingUntil)}`, `expired ${i.day(d.waitingUntil)}`), sub: rel(d.waitingUntil) },
           who,
           why: withMeeting({ text: t(`Esperabas «${d.waitingFor}» hasta el ${i.dateShort(d.waitingUntil)}; lleva ${late} ${late === 1 ? "día" : "días"} vencida.`, `You were waiting for "${d.waitingFor}" until ${i.dateShort(d.waitingUntil)}; ${late} day(s) overdue.`) }, d.account),
@@ -259,7 +255,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
       if (!d.nextMoveDate || d.nextMoveDate <= now) {
         const late = d.nextMoveDate ? daysBetween(d.nextMoveDate, now) : 0;
         needs.push({
-          key: `m-${d.id}`, tone: "move", rank: late > 0 ? 3 : 4, at: d.nextMoveDate?.getTime() ?? now.getTime(),
+          key: `m-${d.id}`, family: "CONVERTIR", dealId: d.id, tone: "move", rank: late > 0 ? 3 : 4, at: d.nextMoveDate?.getTime() ?? now.getTime(),
           due: late > 0 ? { main: t(`era ${i.day(d.nextMoveDate)}`, `was ${i.day(d.nextMoveDate)}`), sub: t(`${late} d de atraso`, `${late} d late`) } : { main: t("hoy", "today") },
           who,
           why: withMeeting({ text: late > 0 ? t(`Quedó para el ${i.dateShort(d.nextMoveDate)} y no se ha hecho; el cliente sigue sin noticias.`, `It was set for ${i.dateShort(d.nextMoveDate)} and hasn't happened; the customer has no news.`) : t("Es el movimiento que acordaste para hoy.", "It's the move you set for today.") }, d.account),
@@ -275,7 +271,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
       continue;
     }
     needs.push({
-      key: `n-${d.id}`, tone: "clarity", rank: 5, at: now.getTime() + 864e5,
+      key: `n-${d.id}`, family: "CONVERTIR", dealId: d.id, tone: "clarity", rank: 5, at: now.getTime() + 864e5,
       due: { main: t("sin fecha", "no date") },
       who,
       why: withMeeting({ text: t("Nadie sabe qué sigue: la Necesidad no tiene siguiente movimiento ni una espera con control.", "Nobody knows what's next: the Need has no next move or controlled wait.") }, d.account),
@@ -293,7 +289,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
     if (invoiceBlockers(dl, dl.deal, dl.deal.account).length) continue;
     const days = daysBetween(dl.deliveredAt, now);
     needs.push({
-      key: `inv-${dl.id}`, tone: "move", rank: 4, at: dl.deliveredAt.getTime(),
+      key: `inv-${dl.id}`, family: "CAJA", dealId: dl.deal.id, tone: "move", rank: 4, at: dl.deliveredAt.getTime(),
       due: { main: t(`entregado ${i.day(dl.deliveredAt)}`, `delivered ${i.day(dl.deliveredAt)}`), sub: rel(dl.deliveredAt) },
       who: { title: strip(dl.deal.account.name), sub: `${dl.code} · ${dl.deal.code ?? dl.deal.title}` },
       why: { text: t(`Se entregó hace ${days} ${days === 1 ? "día" : "días"} y ya tiene todo lo que pide el cliente para facturar.`, `Delivered ${days} day(s) ago and has everything the customer requires to invoice.`) },
@@ -316,7 +312,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
     const last = th.messages[0];
     const channel = th.channel === "WHATSAPP" ? "WhatsApp" : th.channel === "EMAIL" ? t("correo", "email") : th.channel === "CALL" ? t("llamada", "call") : t("nota", "note");
     needs.push({
-      key: `c-${th.id}`, tone: urgent ? "risk" : "clarity", rank: urgent ? 1 : 3, at: (th.lastInAt ?? th.lastAt).getTime(),
+      key: `c-${th.id}`, family: "CONVERTIR", tone: urgent ? "risk" : "clarity", rank: urgent ? 1 : 3, at: (th.lastInAt ?? th.lastAt).getTime(),
       due: { main: unanswered ? t("sin responder", "unanswered") : t("por confirmar", "to confirm"), sub: rel(new Date(Date.UTC((th.lastInAt ?? th.lastAt).getUTCFullYear(), (th.lastInAt ?? th.lastAt).getUTCMonth(), (th.lastInAt ?? th.lastAt).getUTCDate()))) },
       who: { title: strip(th.account?.name ?? th.partyName ?? t("Sin cliente", "No customer")), sub: [th.partyName, channel].filter(Boolean).join(" · ") },
       why: { text: product ? t(`Pide ${qty ? `${qty} ` : ""}${product}${urgent ? " con urgencia" : ""}.`, `Asks for ${qty ? `${qty} ` : ""}${product}${urgent ? ", urgently" : ""}.`) : t("Escribió y nadie ha respondido.", "Wrote and nobody has answered."), src: t("Lo que el cliente dijo", "What the customer said") },
@@ -360,7 +356,7 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
   const waits: WaitItem[] = [];
   for (const d of deals) {
     if (d.waitingFor && d.waitingUntil && d.waitingUntil >= now) {
-      waits.push({ key: `w-${d.id}`, what: d.waitingFor, from: `${strip(d.account.name)}${d.code ? ` · ${d.code}` : ""}`, until: d.waitingUntil, trigger: t(`Si no llega el ${i.day(d.waitingUntil)}, SOLU lo sube a «Necesita de ti».`, `If it hasn't arrived by ${i.day(d.waitingUntil)}, SOLU moves it to "Needs you".`), href: `/deals/${d.id}` });
+      waits.push({ key: `w-${d.id}`, what: d.waitingFor, from: `${strip(d.account.name)}${d.code ? ` · ${d.code}` : ""}`, until: d.waitingUntil, trigger: t(`Si no llega el ${i.day(d.waitingUntil)}, SOLU lo sube a «Tus asuntos de hoy».`, `If it hasn't arrived by ${i.day(d.waitingUntil)}, SOLU moves it to "Your matters today".`), href: `/deals/${d.id}` });
     }
     for (const s of d.supplierPos) {
       if (s.shippedAt && !s.receivedAt && s.eta && s.eta >= now) {
@@ -412,24 +408,13 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
   const todayEvents = agenda.events.filter((e) => !e.isAllDay && e.start < dayEnd && e.end > new Date());
   const nextMeeting = todayEvents.find((e) => !e.fromSolu);
 
-  // ---------- Today's and tomorrow's calendar: Outlook meetings + SOLU blocks ----------
-  const linked = new Set(blocks.map((b) => b.outlookEventId).filter(Boolean));
-  const items: AgendaItem[] = [
-    ...blocks.map((b) => {
-      const minutes = b.estimateMinutes ?? 30;
-      const ce = calendarEvent(b, t, "");
-      return { key: `t-${b.id}`, kind: "solu" as const, taskId: b.id, dealId: b.dealId, title: ce.title, purpose: b.title, flags: ce.flags, start: b.scheduledAt!, end: new Date(b.scheduledAt!.getTime() + minutes * 60000), minutes };
-    }),
-    ...agenda.events
-      .filter((e) => !e.isAllDay && !linked.has(e.id) && e.start >= dayStart && e.start < twoDays)
-      .map((e) => ({ key: `o-${e.id}`, kind: "outlook" as const, title: e.subject.replace(/^SOLU · /, ""), start: e.start, end: e.end, webLink: e.webLink, minutes: Math.round((e.end.getTime() - e.start.getTime()) / 60000) })),
-  ].sort((a, b) => a.start.getTime() - b.start.getTime());
-  const tomorrowStart = new Date(dayStart.getTime() + 864e5);
+  // Today's hours («Tu día») come from Mi semana: the same blocks, meetings and capacity (src/lib/day.ts).
   const openDeals = deals.filter((d) => d.stage !== "WON").map((d) => ({ id: d.id, label: `${d.code ? `${d.code} · ` : ""}${strip(d.account.name)} · ${d.title}` }));
 
   return {
-    calendar: { today: items.filter((x) => x.start < tomorrowStart), tomorrow: items.filter((x) => x.start >= tomorrowStart) },
     openDeals,
+    /** every situation, most serious first: «Tus asuntos de hoy» chooses among them, by family */
+    allNeeds: needs,
     needs: needs.slice(0, MAX_NEEDS),
     moreNeeds: needs.slice(MAX_NEEDS),
     needCount: needs.length,

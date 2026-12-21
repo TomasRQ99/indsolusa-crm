@@ -15,8 +15,8 @@ Source: the owner's document «SOLU 2.0 — Diseño de "Mi Día & Mi Semana"» (
 
 | Part | Sections of the document | State |
 |---|---|---|
-| 1. Mi semana | 3–14 | Built 2026-12-21 (this file) |
-| 2. Mi día: timeline of the day, quick actions on a block, real time by timer or by hand, result + next move, planned vs actual | 15–18, 20–22 | Not started |
+| 1. Mi semana | 3–14 | Built 2026-12-21; approved by the owner the same day; not published |
+| 2. Mi día: timeline of the day, quick actions on a block, real time by timer or by hand, result + next move, planned vs actual | 15–18, 20–22 | Built 2026-12-21; waits for the owner's OK; not published |
 | 3. Voice: say what happened and SOLU fills the result | 19 | Not started; needs the AI key |
 | 4. Closings: day (5 p.m.) and week, the optional last question, improvement questions in coach tone | 23–27 | Not started |
 | 5. Leader, Director Comercial and Gerencia views; what could be automated | 28–31 | Not started |
@@ -88,3 +88,49 @@ Code: `src/lib/week-rules.ts` (pure rules: families, activities, capacity, layou
 - Oportunidades de Mercadeo, MIGO (customer's goods-receipt number) and invoice confirmation are in the document's list but have no record in SOLU USA today. They need their own data before they can be suggested.
 - MS-04: should a trip reduce the capacity (travel hours), and by how much?
 - The videos MI DÍA 01 «Hoy» and 02 «Pendientes» (and EMPEZAR 01) show the old tab name; the owner agreed to remake them once, after the last part.
+
+## Part 2 — Mi día (2026-12-21)
+
+MI DÍA → **Hoy** (`/mi-dia`). The page keeps its name and address; its first two sections are new: «Tus asuntos de hoy» replaces «Necesita de ti» and «Tu día» replaces «Tu agenda». Everything else on Hoy stays where it was, under them.
+
+| Section | What is on screen |
+|---|---|
+| 15 Hoy, extremely simple | «TUS ASUNTOS DE HOY»: at most seven matters, told family by family (future first), the heading counting each family. A matter is either a situation of the attention list (why now, what changed, impact, next move and its quick actions) or a suggestion of Mi semana that is for today (its fact and the four exits: «Agendar …», «Posponer», «Delegar», «No requiere acción»; «Resolver ahora» goes to the record). The rest waits behind «N asuntos más, de menor consecuencia». The greeting counts the same matters. |
+| 16 Timeline of the day | «TU DÍA»: today's blocks and fixed commitments (Outlook meetings, project dates, planned visits) by hour, an «Ahora HH:MM» line, what has no hour at the end, «De días anteriores, sin cerrar» (this week) with «Pasar a hoy», «Mañana, …: N bloques y M compromisos fijos», and the day's line «Planeado: … · Real: … · disponible …». |
+| 17 Quick actions on a block | On each row «▶ Iniciar» / «■ Detener», «Finalizar» and «Más». «Más» opens the block window, now shared by Mi semana and Mi día: Iniciar · Finalizar · Registrar avance · Añadir nota · Reprogramar · Delegar · Abrir (the Need) · Abrir cliente, «Lo que ha pasado en este bloque» and, folded, «Cambiar el bloque» (the Part 1 form with «Llevar a la próxima semana», «Quitar de la semana», «Borrar»). |
+| 18 Real time | By timer (one at a time, a strip «Cronómetro en marcha» on Hoy and on Mi semana) or by hand («Registrar avance» → «Trabajé», or «Tiempo real (opcional)» when finishing, with «Fue lo planeado: …» in one click). Voice (18-C) is Part 3. |
+| 20 Result in one click | «¿Qué cambió?»: Terminado · Avanzó · Esperando tercero · Necesita decisión · Bloqueado · Reprogramado · No fue necesario. "Un clic en lo que cambió. No hace falta escribir nada más." |
+| 21 Next move | Offered already written («Continuar: …») with the next working day; the question changes with the result («¿Qué esperas, y de quién?», «¿Qué hay que decidir, y quién decide?», «¿Qué lo destraba?»). Optional for «Terminado» and «No fue necesario». The toast says where it went. |
+| 22 Planned vs actual | «Planeado: 1 h · Real: 1 h 25» on every block (Hoy and Mi semana), and «Real: sin registrar» when nothing was said. Same neutral ink either way: going over is never red. |
+
+Code: `src/lib/day-rules.ts` (pure rules: results, time parsing, timer, planned vs actual, picking the matters), `src/lib/day.ts` (`dayView`, `mattersOf`), `src/app/(app)/mi-dia/DayBoard.tsx` (client: Tu día), `src/app/(app)/mi-plan/BlockDialog.tsx` (the block window, shared), `mi-plan/actions.ts` (section "Mi día": `startTimer`, `stopTimer`, `logProgress`, `removeEntry`, `closeBlock`, `reopenBlock`), `mi-dia/actions.ts` (`matterSchedule`, `matterSnooze`, `matterDismiss`, `matterDelegate`), `mi-dia/page.tsx`; `src/lib/midia.ts` now gives each situation its family and no longer reads the calendar; `src/lib/week.ts` adds real time, result, the log and the running timer to each block. Migration `20270217120000_work_time` (additive: `Task.timerAt`, `Task.result`, `Task.resultAt`; table `WorkEntry`, one line per thing that happened on a block: time, note, result, move). Styles `mat-` and `dy-` in `globals.css`. Checks: `npm run test:day`. Guides `midia-today` and `midia-agenda` (rewritten), `dia-tiempo-real` and `dia-finalizar` (new), `semana-bloques` step 5, and «Tu agenda» → «Tu día» in `proy-linea-fechas`, `proy-notas`, `colores` (ES + EN).
+
+### Defaults taken in Part 2 (NOT confirmed)
+
+| # | Default |
+|---|---|
+| MD-01 | One timer at a time per person. Starting another block stops the first one and counts its time; the toast says so. |
+| MD-02 | A timer open for more than 8 hours, or started on another day, is not counted: SOLU marks it «quedó abierto» and asks for the time by hand. Less than one minute counts nothing. |
+| MD-03 | Time typed by hand counts on the day it is typed, at most 16 hours a line. SOLU reads 45, 45 min, 1:15, 1 h 15, 1,5 h, 2 horas, hora y media, media hora; a bare number is minutes; anything else is refused with an example. |
+| MD-04 | All results close the block except «Reprogramado», which moves it to the chosen day and hour. A block that leaves today (or an earlier day) for a later day is kept as a fact of that day, to learn from it in Part 4. |
+| MD-05 | The next move goes to the Need the block is tied to (its next move with the date, or, for «Esperando tercero», a controlled wait until that date) and the result goes to the Need's history. A block tied to no Need gets a follow-up block with no hour on that day in the person's week. The proposed date is the next working day (Monday to Friday; the person changes it on holidays). |
+| MD-06 | A block with real time on record cannot be deleted, nor can its series day be removed: it is closed (for example «No fue necesario») and the time stays. |
+| MD-07 | The seven matters: each family first takes its places (Futuro 2, Convertir 2, Cumplir 1, Caja 1), the places left go to the most serious of everything; one line per Need; on a tie a situation goes before a suggestion. A suggestion is for today when it puts a result at risk or needs care, when its date is today or earlier, or when it is future to build. |
+| MD-08 | The greeting counts the matters of the list. The number beside MI DÍA in the menu still counts situations, as before, so the two can differ. |
+| MD-09 | «De días anteriores, sin cerrar» looks at the current week only (Monday to yesterday). |
+| MD-10 | A note added on a block tied to a Need also goes to the Need's history; removing it from the block does not remove it from the Need. |
+| MD-11 | Order of Hoy: greeting · Tus asuntos de hoy · Tu día · Mi tablero · Dinero · Mis proyectos · Futuro / Esperando / Señales. |
+
+Known limit: the Convertir and Caja situations of Hoy come from the attention list that Hoy already had, while the suggestions of Mi semana come from Mi panorama. Both feed «Tus asuntos de hoy», one line per Need, so the same Need is never told twice.
+
+### Checked (2026-12-21)
+
+- `npm run test:day`: 14 rule checks (results, reading typed time, timer, planned vs actual, quotas, one per Need, ties, what is for today, the day's view, the seven matters). `test:week` (13), `test:panorama`, `test:quotes`, `test:countries`, `test:dhl` still pass.
+- Browser, on a production build against the private local copy: 75 checks, as a negotiator and as a leader. What is on screen and its figures (23); the timer: start, one at a time, stop, a timer left open, the same in Mi semana (12); finishing with each kind of result, where the next move goes, progress by hand, notes, rescheduling, reopening, the refused delete and the block's log (25); the exits of a matter (6); English (6); phone width (3). The Part 1 browser checks (55) still pass on the same build.
+- The migration applied on a fresh copy of the local database (both Part 1 and Part 2 migrations) leaves nothing of these tables pending.
+- **Not checked:** Outlook (meetings in Tu día, the event that follows a rescheduled block); «De días anteriores, sin cerrar» on screen (the tests ran on a Monday; the rule is checked in `test:day`); a touch screen; the live site.
+
+### Open
+
+- Voice (section 18-C and 19) is Part 3 and needs the AI key.
+- The videos MI DÍA 01 «Hoy» and EMPEZAR 01 show «Necesita de ti» and «Tu agenda», which no longer exist; MI DÍA 02 shows the old tab name. The owner agreed to remake them once, after the last part.

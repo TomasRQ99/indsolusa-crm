@@ -55,28 +55,63 @@
   {
    "id": "midia-today",
    "m": "midia",
-   "t": "Lista de atención de hoy",
-   "path": "MI DÍA → Hoy",
-   "why": "Una sola lista ordenada de lo que te necesita hoy, cada punto con por qué importa, su impacto y el siguiente paso.",
+   "t": "Tus asuntos de hoy",
+   "path": "MI DÍA → Hoy → Tus asuntos de hoy",
+   "why": "Lo que merece tu atención hoy, en una lista corta: siete asuntos como máximo, ordenados por familia de trabajo y empezando por el futuro.",
    "steps": [
-    "Abre [[MI DÍA]]. Lee la primera tarjeta: quién, por qué, qué cambió y el impacto.",
-    "Haz clic en el botón principal de la tarjeta para ir directo al registro.",
-    "O actúa desde la tarjeta: anota lo que pasó con [[Registrar]], pospón con [[Mañana]] / [[En 3 días]] / [[1 semana]], o guarda una promesa del cliente con [[Guardar promesa]].",
-    "Cuando termines algo, haz clic en [[✓ Hecho]] y define qué sigue sin salir de Mi Día."
+    "Abre [[MI DÍA]]. Junto al título «Tus asuntos de hoy» ves cuántos asuntos hay de cada familia: Futuro, Convertir, Cumplir, Caja y Recursos.",
+    "Haz clic en el título de un asunto para abrirlo. Una situación muestra por qué ahora, qué cambió, el impacto y el próximo movimiento; una sugerencia muestra el hecho que la produjo.",
+    "El botón azul de la derecha te lleva directo al registro donde se resuelve.",
+    "En una situación puedes actuar sin salir de Hoy: [[✓ Hecho]] o [[Definir qué sigue]], [[Agendar]], posponer con [[Mañana]] / [[En 3 días]] / [[1 semana]], anotar lo que pasó con [[Registrar]] o guardar una promesa del cliente con [[Guardar promesa]].",
+    "En una sugerencia: «Agendar» (con su duración) la pone en el primer espacio libre de hoy o de la semana; «Posponer» la esconde hasta el día que elijas; «Delegar» se la pasa a otra persona con [[Pasar]]; [[No requiere acción]] la saca de la lista.",
+    "Lo de menor consecuencia espera debajo, en «asuntos más, de menor consecuencia»; haz clic para verlo."
    ],
-   "expect": "El número junto a MI DÍA en el menú coincide con la lista. Una tarjeta que ya atendiste desaparece o baja."
+   "expect": "Arriba nunca hay más de siete asuntos, y una misma Necesidad aparece una sola vez. El saludo cuenta los mismos asuntos de la lista. Lo que agendas aparece abajo, en «Tu día». Lo pospuesto, delegado o sin acción queda a la vista en MI DÍA → Mi semana, en «Pospuestas, delegadas y sin acción»."
   },
   {
    "id": "midia-agenda",
    "m": "midia",
-   "t": "Tu agenda (bloques de tiempo)",
-   "path": "MI DÍA → Hoy → Tu agenda",
-   "why": "Reserva tiempo para el trabajo que importa hoy y mañana.",
+   "t": "Tu día: tus horas de hoy",
+   "path": "MI DÍA → Hoy → Tu día",
+   "why": "Debajo de tus asuntos ves el día hora por hora: tus bloques de trabajo y tus compromisos fijos, con una línea que marca la hora de ahora.",
    "steps": [
-    "En una tarjeta, haz clic en [[Primer espacio libre de hoy]] o elige una hora y haz clic en [[Agendar a esta hora]].",
-    "En Tu agenda, usa [[Mover]] para cambiar la hora de un bloque, o márcalo como hecho o quítalo."
+    "En [[MI DÍA]], baja a «Tu día». Junto al título dice lo planeado, el tiempo real registrado y lo disponible del día.",
+    "Cada fila es un bloque de tu semana o un compromiso fijo (reunión de Outlook, fecha de proyecto o visita planeada). La línea «Ahora» separa lo que ya empezó de lo que viene; lo que no tiene hora va al final, «sin hora».",
+    "En cada bloque: [[▶ Iniciar]] pone en marcha el cronómetro, [[Finalizar]] lo cierra y [[Más]] abre la ventana del bloque con todas sus acciones.",
+    "[[+ Bloque]] agrega un bloque para hoy. [[Ver semana]] abre MI DÍA → Mi semana.",
+    "Si un bloque de un día anterior de esta semana quedó sin cerrar, aparece en «De días anteriores, sin cerrar»: [[Pasar a hoy]] lo trae a hoy, o ciérralo con [[Finalizar]]. «Mañana» muestra en una línea lo que ya tienes para el día siguiente; haz clic para ver el detalle."
    ],
-   "expect": "El bloque aparece en Tu agenda a la hora correcta y no se cruza con otro."
+   "expect": "Los bloques son los mismos de Mi semana: lo que cambias aquí cambia allá. Si tu Outlook está conectado, tus reuniones aparecen con su hora. El tiempo real sirve para planear mejor; no se usa para medir a nadie, y pasar de lo planeado no se pinta de rojo."
+  },
+  {
+   "id": "dia-tiempo-real",
+   "m": "midia",
+   "t": "Tiempo real de un bloque: con cronómetro o a mano",
+   "path": "MI DÍA → Hoy → Tu día (también en Mi semana)",
+   "why": "Saber cuánto tomó de verdad cada cosa te ayuda a planear la próxima semana. Lo dices tú, con un clic.",
+   "steps": [
+    "En la fila del bloque, haz clic en [[▶ Iniciar]]. El cronómetro corre y arriba de «Tu día» aparece «Cronómetro en marcha».",
+    "Cuando pares, haz clic en [[■ Detener]]. SOLU cuenta el tiempo y el bloque sigue abierto.",
+    "Solo corre un cronómetro a la vez: si inicias otro bloque, SOLU detiene el anterior y te dice cuánto contó.",
+    "Si no usaste el cronómetro, abre el bloque con [[Más]] y haz clic en [[Registrar avance]]. Escribe en «Trabajé» el tiempo (por ejemplo 45 min, 1:15 o 1 h 30) y, si quieres, «¿Qué avanzó? (opcional)». Haz clic en [[Guardar avance]].",
+    "Todo queda en «Lo que ha pasado en este bloque». Una línea de tiempo anotada por error se quita con [[Quitar]]."
+   ],
+   "expect": "Cada bloque muestra «Planeado: … · Real: …». Un cronómetro que quedó abierto más de 8 horas, o desde otro día, no se cuenta: SOLU lo marca «quedó abierto» y te pide el tiempo a mano. Menos de un minuto no se cuenta. Un bloque con tiempo real no se borra: se cierra con «Finalizar» y el tiempo se conserva."
+  },
+  {
+   "id": "dia-finalizar",
+   "m": "midia",
+   "t": "Finalizar un bloque: qué cambió y qué sigue",
+   "path": "MI DÍA → Hoy → Tu día (también en Mi semana)",
+   "why": "Cerrar un bloque toma un clic: dices qué cambió y SOLU lleva el siguiente movimiento a donde corresponde. No hace falta escribir un comentario.",
+   "steps": [
+    "Haz clic en [[Finalizar]] en la fila del bloque o en la ventana del bloque.",
+    "En «¿Qué cambió?» elige uno: Terminado, Avanzó, Esperando tercero, Necesita decisión, Bloqueado, Reprogramado o No fue necesario.",
+    "SOLU propone el siguiente movimiento y su fecha (el siguiente día hábil). Cámbialos si quieres; en «Terminado» y «No fue necesario» son opcionales.",
+    "Si no usaste el cronómetro, escribe el «Tiempo real (opcional)» o haz clic en «Fue lo planeado».",
+    "Haz clic en [[Cerrar bloque]]."
+   ],
+   "expect": "Si el bloque está atado a una Necesidad, el siguiente movimiento (o la espera, con su fecha) queda en la Necesidad y lo que pasó queda en su historia; si no, queda en tu semana ese día, como un bloque sin hora. «Reprogramado» no cierra el bloque: lo pasa al día y la hora que elijas. Un bloque cerrado se reabre con «Abrir de nuevo»."
   },
   {
    "id": "resumen-dia",
@@ -215,7 +250,7 @@
   {
    "id": "semana-bloques",
    "m": "midia",
-   "t": "Mi semana: crear, mover y terminar un bloque de trabajo",
+   "t": "Mi semana: crear, mover y cambiar un bloque de trabajo",
    "path": "MI DÍA → Mi semana",
    "why": "Un bloque de trabajo es tiempo protegido para algo que importa. Se crea en segundos y se mueve cuando la semana cambia.",
    "steps": [
@@ -223,9 +258,9 @@
     "Escribe en «¿En qué vas a trabajar?» y elige la «Familia», el día, la hora y la duración. Si quieres, átalo a una Necesidad o a un cliente en «Relacionado con (opcional)».",
     "Haz clic en [[Agendar bloque]]. El bloque aparece en la semana.",
     "Para moverlo, arrástralo a otro día o a otra hora. Para cambiar cuánto dura, tira de su borde inferior.",
-    "Haz clic en el bloque para abrirlo. [[Hecho]] lo marca como terminado; [[Llevar a la próxima semana]] lo pasa a la semana siguiente; [[Quitar de la semana]] lo deja en tus pendientes sin hora; con «Delegar a» eliges a quién pasárselo."
+    "Haz clic en el bloque para abrirlo. Arriba están [[▶ Iniciar]], [[Finalizar]], [[Registrar avance]], [[Añadir nota]], [[Reprogramar]] y [[Delegar]]. En «Cambiar el bloque» cambias lo escrito; ahí mismo [[Llevar a la próxima semana]] lo pasa a la semana siguiente, [[Quitar de la semana]] lo deja en tus pendientes sin hora y [[Borrar]] lo elimina."
    ],
-   "expect": "Las cifras de arriba cambian con cada movimiento. Si no eliges familia, SOLU la lee de lo que el bloque tiene atado (una cotización abierta es «Convertir futuro», un pedido aceptado es «Cumplir») y la puedes cambiar. Un bloque sin familia se cuenta como «Sin familia» hasta que le pongas una. Si tu Outlook está conectado, el evento sigue al bloque."
+   "expect": "Las cifras de arriba cambian con cada movimiento. Si no eliges familia, SOLU la lee de lo que el bloque tiene atado (una cotización abierta es «Convertir futuro», un pedido aceptado es «Cumplir») y la puedes cambiar. Un bloque sin familia se cuenta como «Sin familia» hasta que le pongas una. Si tu Outlook está conectado, el evento sigue al bloque. Un bloque que ya tiene tiempo real no se borra: se cierra con «Finalizar»."
   },
   {
    "id": "semana-sugerencias",
@@ -2669,7 +2704,7 @@
     "Mira el menú: cada módulo tiene su color, y el módulo donde estás aparece relleno.",
     "Abre dos módulos distintos: cambia el color de la línea bajo la barra superior y de la franja con el nombre del módulo y la sección.",
     "Pasa el cursor por una tabla: la fila que lleva a algún lado se pone azul.",
-    "En Mi Día, mira los títulos de cada sección: ámbar es «necesita de ti», azul es «para mover», verde es «esperando con control»."
+    "En Mi Día, mira los títulos de cada sección: ámbar es «Tus asuntos de hoy», azul es «para mover», verde es «esperando con control»."
    ],
    "expect": "Verde, ámbar y rojo siguen significando protegido, atención y riesgo. El morado sigue siendo solo para la ayuda de SOLU. En el tablero de Necesidades las columnas se hacen más azules a medida que la Necesidad avanza; «OC aceptada» es verde."
   },
@@ -2809,7 +2844,7 @@
     "Abre un proyecto de la lista. Arriba, «Línea de tiempo» muestra en azul la etapa actual y para cuándo es cada una («Abierto, sin fecha» si no se puso).",
     "El responsable, quien lo inició o Gerencia avanza con el botón azul «Pasar a…» (o regresa con «Volver a…»). El cambio queda anotado en el foro.",
     "En «Fechas del proyecto», abre «+ Nueva fecha»: elige «¿Qué es?» (Reunión, Cita o Tarea a ejecutar), escribe el «Título», el «Día» y, si la tiene, la «Hora». Haz clic en [[Agregar fecha]].",
-    "En cada fecha, «Poner en mi Mi Día» la deja como alarma tuya: la ves en MI DÍA → Pendientes desde ya, y en «Tu agenda» de MI DÍA → Hoy cuando llegue el día. «Agregar a Outlook» baja un archivo de calendario: ábrelo y Outlook guarda la reunión.",
+    "En cada fecha, «Poner en mi Mi Día» la deja como alarma tuya: la ves en MI DÍA → Pendientes desde ya, y en «Tu día» de MI DÍA → Hoy cuando llegue el día. «Agregar a Outlook» baja un archivo de calendario: ábrelo y Outlook guarda la reunión.",
     "Para una alarma solo tuya sobre el proyecto, en «Recordármelo en Mi Día» elige el «Día», escribe qué quieres recordar y haz clic en [[Poner alarma]].",
     "En la etapa «Resultados», el responsable escribe «¿Qué se logró?» y hace clic en «Guardar y cerrar el proyecto». Para repetir este tipo de proyecto más adelante, en «Guardar como plantilla» escribe un nombre y haz clic en [[Guardar plantilla]]."
    ],
@@ -2896,7 +2931,7 @@
     "En «NOTAS PENDIENTES», marca la nota con ✓ cuando esté hecha, o abre «Poner alarma» para darle otra fecha.",
     "Si la nota creció y necesitas a más personas, haz clic en «Convertir en proyecto»: pasa a la lista de proyectos, a la vista de todos, y SOLU te pide escribir su objetivo."
    ],
-   "expect": "La alarma aparece en MI DÍA → Pendientes desde ya, y en «Tu agenda» de MI DÍA → Hoy cuando llegue el día (sin hora, queda a las 08:00). Al marcar la nota como hecha se cierran sus alarmas. Ni Gerencia ve las notas de otra persona."
+   "expect": "La alarma aparece en MI DÍA → Pendientes desde ya, y en «Tu día» de MI DÍA → Hoy cuando llegue el día (sin hora, queda a las 08:00). Al marcar la nota como hecha se cierran sus alarmas. Ni Gerencia ve las notas de otra persona."
   }
  ]
 }

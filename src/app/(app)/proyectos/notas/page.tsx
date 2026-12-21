@@ -26,9 +26,9 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
   const when = (d: Date) => new Intl.DateTimeFormat(i.es ? "es-CO" : "en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Bogota" }).format(d);
   const okMsg: Record<string, string> = {
     nota: t("Nota guardada. Solo tú la ves.", "Note saved. Only you see it."),
-    "nota-alarma": t("Nota guardada con su alarma: la verás en MI DÍA → Pendientes desde ya, y en «Tu agenda» de MI DÍA → Hoy cuando llegue el día.", "Note saved with its alarm: you will see it in MY DAY → To-dos from now, and in “Your agenda” in MY DAY → Today when the day comes."),
+    "nota-alarma": t("Nota guardada con su alarma: la verás en MI DÍA → Pendientes desde ya, y en «Tu día» de MI DÍA → Hoy cuando llegue el día.", "Note saved with its alarm: you will see it in MY DAY → To-dos from now, and in “Your day” in MY DAY → Today when the day comes."),
     "nota-alarma-outlook": t("Nota guardada con su alarma, en tu Mi Día y también en tu calendario de Outlook.", "Note saved with its alarm, in your My Day and also in your Outlook calendar."),
-    alarma: t("Alarma puesta: la verás en MI DÍA → Pendientes desde ya, y en «Tu agenda» de MI DÍA → Hoy cuando llegue el día.", "Alarm set: you will see it in MY DAY → To-dos from now, and in “Your agenda” in MY DAY → Today when the day comes."),
+    alarma: t("Alarma puesta: la verás en MI DÍA → Pendientes desde ya, y en «Tu día» de MI DÍA → Hoy cuando llegue el día.", "Alarm set: you will see it in MY DAY → To-dos from now, and in “Your day” in MY DAY → Today when the day comes."),
     "alarma-outlook": t("Alarma puesta en tu Mi Día y también en tu calendario de Outlook.", "Alarm set in your My Day and also in your Outlook calendar."),
     "nota-hecha": t("Nota marcada como hecha. Sus alarmas se cerraron.", "Note marked as done. Its alarms were closed."),
     "nota-abierta": t("La nota volvió a quedar pendiente.", "The note is pending again."),

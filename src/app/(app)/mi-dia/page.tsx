@@ -8,13 +8,19 @@ import { buildBoard, buildBoardExtras } from "@/lib/board";
 import { ValueKindSelect } from "@/components/ValueKindSelect";
 import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
-import { daysBetween } from "@/lib/domain";
-import { buildMiDia, type AgendaItem, type Need } from "@/lib/midia";
+import { daysBetween, today } from "@/lib/domain";
+import { buildMiDia, type Need } from "@/lib/midia";
+import { agendaFor } from "@/lib/outlook";
+import { buildWeek } from "@/lib/week";
+import { FAMILIES, FAMILY, hm, weekStartOf, type Family } from "@/lib/week-rules";
+import { dayView, mattersOf, type Matter } from "@/lib/day";
 import { loadCashJourney } from "@/lib/cash-journey";
 import { CashBags } from "@/components/CashBags";
 import { OutlookNote } from "@/components/OutlookNote";
 import { Popovers } from "@/components/Popovers";
-import { blockDone, defineNext, doneAndNext, logHappened, moveBlock, newPromise, postpone, removeBlock, reserveTime, scheduleMove, scheduleMoveAt } from "./actions";
+import { defineNext, doneAndNext, logHappened, matterDelegate, matterDismiss, matterSchedule, matterSnooze, newPromise, postpone, reserveTime, scheduleMove, scheduleMoveAt } from "./actions";
+import { FamIcon } from "../mi-plan/BlockDialog";
+import { DayBoard } from "./DayBoard";
 
 const Spark = ({ s = 12 }: { s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" /></svg>
@@ -33,7 +39,15 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
-  const [m, cash, board, boardX] = await Promise.all([buildMiDia(user, i), loadCashJourney(i, { ownerId: user.id, light: true }).catch((e) => { console.error("cash journey failed", e); return null; }), buildBoard(user, i, { section: sp.s, period: sp.p, team: sp.eq === "1" }).catch((e) => { console.error("board failed", e); return null; }), buildBoardExtras(user, i, { team: sp.eq === "1" }).catch((e) => { console.error("board extras failed", e); return null; })]);
+  const now = today();
+  // Outlook is read once for the page: «Tu día» takes today's meetings from the same answer the situations use.
+  const agenda = agendaFor(user).then((a) => ({ events: a.events, error: a.error }));
+  const [m, week, links, cash, board, boardX] = await Promise.all([buildMiDia(user, i), buildWeek(user, weekStartOf(now), now, { agenda }).catch((e) => { console.error("week failed", e); return null; }), db.account.findMany({ where: { ownerId: user.id, internal: false }, select: { name: true }, orderBy: { name: "asc" }, take: 300 }).then((a) => a.map((r) => r.name)), loadCashJourney(i, { ownerId: user.id, light: true }).catch((e) => { console.error("cash journey failed", e); return null; }), buildBoard(user, i, { section: sp.s, period: sp.p, team: sp.eq === "1" }).catch((e) => { console.error("board failed", e); return null; }), buildBoardExtras(user, i, { team: sp.eq === "1" }).catch((e) => { console.error("board extras failed", e); return null; })]);
+  const day = week ? dayView(week) : null;
+  // «Tus asuntos de hoy»: seven at most, by family (document §15). The rest waits behind one click.
+  const matters = mattersOf(m.allNeeds, week?.suggestions ?? [], now);
+  const famName = (f: Family) => (i.es ? FAMILY[f].short.es : FAMILY[f].short.en);
+  const famCount = FAMILIES.map((f) => ({ f, n: matters.top.filter((x) => x.family === f).length })).filter((x) => x.n > 0);
   const cashCases = cash ? cash.deliver.length + cash.invoice.length + cash.collect.length + cash.credit.length : 0;
 
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "America/Bogota" }).format(new Date()));
@@ -42,10 +56,9 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
   const toneLabel = { risk: t("Resultado en riesgo", "Result at risk"), move: t("Necesita movimiento", "Needs a move"), clarity: t("Necesita claridad", "Needs clarity") };
 
   const stopId = (k: string) => `parada-${k.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
-  const Card = ({ n, no }: { n: Need; no?: number }) => (
-    <article className="att" id={stopId(n.key)}>
+  const Card = ({ n }: { n: Need }) => (
+    <article className="att">
       <div className="att-top">
-        {no != null && <span className="att-n" data-t={n.tone} aria-label={t(`Parada ${no}`, `Stop ${no}`)}>{no}</span>}
         <span className={`tsig ${n.tone}`}><ToneIcon tone={n.tone} />{toneLabel[n.tone]}</span>
         <span className="due">{n.due.main}{n.due.sub && <small> · {n.due.sub}</small>}</span>
       </div>
@@ -178,42 +191,81 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
     );
   };
 
-  // ----- Tu agenda: today + tomorrow, managed here -----
-  const time = (d: Date) => new Intl.DateTimeFormat(i.es ? "es-CO" : "en-US", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Bogota" }).format(d);
-  const inputDate = (d: Date) => new Date(d.getTime() - 5 * 3600e3).toISOString().slice(0, 10);
-  const AgendaRow = ({ a }: { a: AgendaItem }) => (
-    <div className={`ag-row ${a.kind}`}>
-      <span className="ag-time">{time(a.start)}<small>–{time(a.end)}</small></span>
-      <span className="ag-title">
-        {a.dealId ? <Link href={`/deals/${a.dealId}`}>{a.title}</Link> : a.title}
-        <small>{a.kind === "solu" ? <>{t("Bloque SOLU", "SOLU block")}{a.purpose && a.purpose !== a.title ? ` · ${a.purpose}` : ""}</> : "Outlook"}</small>
-        {a.flags?.map((f) => <small key={f} className="ag-flag">⚠ {f}</small>)}
-      </span>
-      <span className="ag-act">
-        {a.kind === "solu" && a.taskId ? (
-          <>
-            <QA label={t("Mover", "Move")}>
-              <form action={moveBlock.bind(null, a.taskId)} className="qa-form">
-                <div className="qa-row"><input name="date" type="date" defaultValue={inputDate(a.start)} required /><input name="time" type="time" defaultValue={time(a.start)} step={900} required /><Dur v={a.minutes} /></div>
-                <button type="submit">{t("Mover", "Move")}</button>
-              </form>
-            </QA>
-            <form action={blockDone.bind(null, a.taskId)}><button type="submit" className="qa-btn">✓</button></form>
-            <form action={removeBlock.bind(null, a.taskId)}><button type="submit" className="qa-btn" title={t("Quitar del calendario", "Remove from calendar")} aria-label={t("Quitar", "Remove")}>✕</button></form>
-          </>
-        ) : a.webLink ? (
-          <a className="qa-btn" href={a.webLink} target="_blank" rel="noreferrer">{t("Abrir", "Open")}</a>
-        ) : null}
-      </span>
-    </div>
-  );
+  // ----- Tus asuntos de hoy: one short row each; the detail and the quick actions open under it -----
+  const dueOf = (n: number | null) => (n == null ? "" : n === 0 ? t("hoy", "today") : n === 1 ? t("mañana", "tomorrow") : n > 1 ? t(`en ${n} d`, `in ${n} d`) : n === -1 ? t("desde ayer", "since yesterday") : t(`hace ${-n} d`, `${-n} d ago`));
+  const FamChip = ({ f, none }: { f: Family; none?: boolean }) => <span className="mat-fam" data-fam={none ? "NONE" : f}><FamIcon f={none ? null : f} />{none ? t("Sin familia", "No family") : famName(f)}</span>;
+  const MatterRow = ({ x }: { x: Matter }) => {
+    if (x.kind === "need") {
+      const n = x.need;
+      return (
+        <li className="mat" data-fam={n.family} id={stopId(n.key)}>
+          <details className="mat-d">
+            <summary>
+              <FamChip f={n.family} />
+              <span className={`tsig ${n.tone}`}><ToneIcon tone={n.tone} />{toneLabel[n.tone]}</span>
+              <span className="mat-t"><b>{n.who.title}</b><span>{n.next}</span></span>
+              <span className="due">{n.due.main}</span>
+              <Link className="btn sm" href={n.primary.href}>{n.primary.label}</Link>
+            </summary>
+            <Card n={n} />
+          </details>
+        </li>
+      );
+    }
+    const s = x.s;
+    return (
+      <li className="mat" data-fam={s.none ? "NONE" : s.family}>
+        <details className="mat-d">
+          <summary>
+            <FamChip f={s.family} none={s.none} />
+            {s.tone === "risk" ? <span className="tsig risk"><ToneIcon tone="risk" />{t("En riesgo", "At risk")}</span> : s.tone === "attn" ? <span className="tsig move"><ToneIcon tone="move" />{t("Por cuidar", "Needs care")}</span> : null}
+            <span className="mat-t"><b>{s.title}</b><span>{s.detail}</span></span>
+            <span className="due">{dueOf(s.in)}</span>
+            <Link className="btn sm" href={s.href}>{t("Resolver ahora", "Solve now")}</Link>
+          </summary>
+          <div className="mat-b">
+            <p>{s.detail}</p>
+            {(s.code || s.from) && <p className="src">{[s.code, s.from ? t(`Te la pasó ${s.from}`, `From ${s.from}`) : ""].filter(Boolean).join(" · ")}</p>}
+            <div className="qa-bar" aria-label={t("Acciones rápidas", "Quick actions")}>
+              <form action={matterSchedule.bind(null, s.key)}><button type="submit" className="qa-btn">{t(`Agendar ${hm(s.minutes)}`, `Schedule ${hm(s.minutes)}`)}</button></form>
+              <QA label={t("Posponer", "Postpone")}>
+                <form action={matterSnooze.bind(null, s.key, s.tone)} className="qa-form">
+                  <div className="qa-row">
+                    <button type="submit" name="days" value="1" className="secondary">{t("Mañana", "Tomorrow")}</button>
+                    <button type="submit" name="days" value="3" className="secondary">{t("En 3 días", "In 3 days")}</button>
+                    <button type="submit" name="days" value="7" className="secondary">{t("1 semana", "1 week")}</button>
+                  </div>
+                  <div className="qa-row"><input name="until" type="date" defaultValue={tomorrowStr} aria-label={t("Vuelve a aparecer el", "It comes back on")} /><button type="submit">{t("Hasta esa fecha", "Until that date")}</button></div>
+                </form>
+              </QA>
+              {(week?.people.length ?? 0) > 0 && (
+                <QA label={t("Delegar", "Delegate")}>
+                  <form action={matterDelegate.bind(null, s.key)} className="qa-form">
+                    <label>{t("Pasársela a", "Hand it to")}<select name="to" required defaultValue=""><option value="" disabled>{t("Elige una persona", "Choose a person")}</option>{week!.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+                    <button type="submit">{t("Pasar", "Hand over")}</button>
+                  </form>
+                </QA>
+              )}
+              <form action={matterDismiss.bind(null, s.key, s.tone)}><button type="submit" className="qa-btn">{t("No requiere acción", "No action needed")}</button></form>
+            </div>
+          </div>
+        </details>
+      </li>
+    );
+  };
 
+  const okAttn = new Set(["sin-dato", "sin-fecha", "asunto-sin-espacio", "asunto-ya-no", "asunto-sin-persona"]);
   const okMsg: Record<string, string> = {
     agendado: t(`Listo: quedó agendado a las ${sp.t ?? ""}.`, `Done: scheduled at ${sp.t ?? ""}.`),
     reservado: t(`Listo: reservaste tiempo a las ${sp.t ?? ""}.`, `Done: time reserved at ${sp.t ?? ""}.`),
-    movido: t(`Listo: el bloque quedó a las ${sp.t ?? ""}.`, `Done: the block is now at ${sp.t ?? ""}.`),
-    quitado: t("Listo: lo quitaste del calendario.", "Done: removed from the calendar."),
-    "bloque-hecho": t("Bloque hecho. Si era el movimiento de una Necesidad, usa «✓ Hecho» en su tarjeta para decir qué sigue.", "Block done. If it was a Need move, use \"✓ Done\" on its card to say what's next."),
+    "asunto-hoy": t(`Listo: quedó en tu día de hoy a las ${sp.t ?? ""}. Lo ves abajo, en «Tu día».`, `Done: it is in your day today at ${sp.t ?? ""}. You can see it below, under "Your day".`),
+    "asunto-agendado": t(`Hoy ya no quedaba un espacio libre: quedó agendado el ${sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? i.dateShort(new Date(`${sp.d}T00:00:00Z`)) : ""} a las ${sp.t ?? ""}.`, `Today had no free gap left: it is scheduled for ${sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? i.dateShort(new Date(`${sp.d}T00:00:00Z`)) : ""} at ${sp.t ?? ""}.`),
+    "asunto-sin-espacio": t("No encontré un espacio libre esta semana ni la próxima. Ábrelo en «Mi semana» y elige tú la hora.", "I found no free gap this week or the next. Open it in \"My week\" and choose the hour yourself."),
+    "asunto-ya-no": t("Ese asunto ya no está: algo cambió desde que abriste la pantalla.", "That matter is gone: something changed since you opened the screen."),
+    "asunto-pospuesto": t(`Pospuesto: vuelve a aparecer el ${sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? i.dateShort(new Date(`${sp.d}T00:00:00Z`)) : ""}.`, `Postponed: it comes back on ${sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? i.dateShort(new Date(`${sp.d}T00:00:00Z`)) : ""}.`),
+    "asunto-sin-accion": t("Anotado: no requiere acción. Si el asunto se vuelve más serio, SOLU lo trae de vuelta.", "Noted: no action needed. If the matter becomes more serious, SOLU brings it back."),
+    "asunto-delegado": t("Listo: quedó delegado. Vuelve a tu lista si su pendiente se cierra y el asunto sigue abierto.", "Done: delegated. It returns to your list if their to-do is closed and the matter is still open."),
+    "asunto-sin-persona": t("Elige a quién se lo pasas.", "Choose who you hand it to."),
     hecho: t("Listo: quedó registrado como hecho.", "Done: logged as done."),
     siguiente: t("Listo: la Necesidad ya tiene su siguiente movimiento.", "Done: the Need has its next move."),
     espera: t("Listo: quedó como espera con control; SOLU te avisa en la fecha.", "Done: it's a controlled wait; SOLU will remind you on the date."),
@@ -242,10 +294,10 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
         <div className="grow">
           <h1>{hello}, {first}.</h1>
           <p>
-            {m.needCount === 0 ? (
+            {matters.top.length === 0 ? (
               t("Nada requiere tu criterio hoy. ", "Nothing needs your judgment today. ")
             ) : (
-              <>{t("Hay ", m.needCount === 1 ? "There is " : "There are ")}<b>{m.needCount} {m.needCount === 1 ? t("situación", "situation") : t("situaciones", "situations")}</b>{t(" donde tu intervención puede cambiar un resultado hoy. ", m.needCount === 1 ? " where your move can change a result today. " : " where your move can change a result today. ")}</>
+              <>{t("Hoy tienes ", "Today you have ")}<b>{matters.top.length} {matters.top.length === 1 ? t("asunto", "matter") : t("asuntos", "matters")}</b>{t(" donde tu intervención puede cambiar un resultado. ", " where your move can change a result. ")}</>
             )}
             <b>{m.controlledCount} {m.controlledCount === 1 ? t("Necesidad", "Need") : t("Necesidades", "Needs")}</b>
             {m.controlledCount === 1 ? t(" está avanzando o esperando con control.", " is moving or waiting under control.") : t(" están avanzando o esperando con control.", " are moving or waiting under control.")}
@@ -269,8 +321,32 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
       </section>
 
       <OutlookNote code={sp.cal} t={t} />
-      {sp.ok && okMsg[sp.ok] && <div className={`note${sp.ok.startsWith("sin-") ? " attn" : " okn"}`} role="status">{okMsg[sp.ok]}</div>}
+      {sp.ok && okMsg[sp.ok] && <div className={`note${okAttn.has(sp.ok) ? " attn" : " okn"}`} role="status">{okMsg[sp.ok]}</div>}
       <Popovers />
+
+      {/* 1 · TUS ASUNTOS DE HOY: seven at most, by family */}
+      <section className="mblock" data-zone="act" aria-labelledby="h-need" id="asuntos">
+        <div className="bhead">
+          <b id="h-need">{t("TUS ASUNTOS DE HOY", "YOUR MATTERS TODAY")}</b>
+          <span>{famCount.length ? famCount.map((x) => `${famName(x.f)} ${x.n}`).join(" · ") : t("lo que merece tu atención hoy, por familia de trabajo", "what deserves your attention today, by family of work")}</span>
+          <span className="grow" />
+          <Link href="/mi-plan" className="small">{t("Ver todo lo que SOLU sugiere", "See everything SOLU suggests")}</Link>
+        </div>
+        {matters.top.length === 0 ? (
+          <div className="att calm"><b>{t("Nada requiere tu criterio hoy", "Nothing needs your judgment today")}</b><span>{t("Buen momento para mover el futuro: lo que actúes antes sale más barato que reaccionar después.", "Good time to move the future: acting early costs less than reacting later.")}</span></div>
+        ) : (
+          <ol className="mat-l">{matters.top.map((x) => <MatterRow key={x.key} x={x} />)}</ol>
+        )}
+        {matters.rest.length > 0 && (
+          <details className="more">
+            <summary>{matters.rest.length === 1 ? t("1 asunto más, de menor consecuencia", "1 more matter, lower consequence") : t(`${matters.rest.length} asuntos más, de menor consecuencia`, `${matters.rest.length} more matters, lower consequence`)}</summary>
+            <ol className="mat-l">{matters.rest.map((x) => <MatterRow key={x.key} x={x} />)}</ol>
+          </details>
+        )}
+      </section>
+
+      {/* 2 · TU DÍA: today's hours, under the matters (document §16) */}
+      {day ? <DayBoard day={day} lang={i.es ? "ES" : "EN"} links={[...m.openDeals.map((d) => d.label), ...links]} outlook={{ connected: m.agenda.connected, error: m.agenda.error }} /> : <p className="note attn">{t("No pude leer tu día en este momento. Recarga la página; tus bloques están en «Mi semana».", "I could not read your day right now. Reload the page; your blocks are in \"My week\".")}</p>}
 
       {board && <BoardBlock b={board} x={boardX} i={i} />}
 
@@ -295,70 +371,7 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
       )}
 
       <div className="cols">
-        {/* 50 % — NECESITA DE TI */}
         <div className="col">
-          <section className="mblock" data-zone="act" aria-labelledby="h-need">
-            <div className="bhead"><b id="h-need">{t("NECESITA DE TI", "NEEDS YOU")}</b><span>{t("tu criterio puede cambiar el resultado hoy", "your judgment can change the result today")}</span></div>
-            {m.needs.length === 0 ? (
-              <div className="att calm"><b>{t("Nada requiere tu criterio hoy", "Nothing needs your judgment today")}</b><span>{t("Buen momento para mover el futuro: lo que actúes antes sale más barato que reaccionar después.", "Good time to move the future: acting early costs less than reacting later.")}</span></div>
-            ) : (
-              <>
-                {m.needs.length > 1 && (
-                  <nav aria-label={t("Tu ruta de hoy", "Your route today")}>
-                    <p className="src" style={{ margin: "0 0 6px" }}><b>{t(`Tu ruta de hoy: ${m.needs.length} paradas`, `Your route today: ${m.needs.length} stops`)}</b> · {t("en este orden: primero lo que está en riesgo, luego lo que necesita un movimiento", "in this order: first what is at risk, then what needs a move")}</p>
-                    <ol className="route">{m.needs.map((n, k) => <li key={n.key}><a href={`#${stopId(n.key)}`} title={`${toneLabel[n.tone]} · ${n.who.title}`}><i data-t={n.tone}>{k + 1}</i><span>{n.who.title}</span></a></li>)}</ol>
-                  </nav>
-                )}
-                {m.needs.map((n, k) => <Card key={n.key} n={n} no={k + 1} />)}
-              </>
-            )}
-            {m.moreNeeds.length > 0 && (
-              <details className="more">
-                <summary>{t(`${m.moreNeeds.length} situaciones más, de menor consecuencia`, `${m.moreNeeds.length} more situations, lower consequence`)}</summary>
-                <div className="more-list">{m.moreNeeds.map((n) => <Card key={n.key} n={n} />)}</div>
-              </details>
-            )}
-          </section>
-        </div>
-
-        <div className="col">
-          {/* TU AGENDA — today and tomorrow, managed right here */}
-          <section className="mblock" data-zone="plan" aria-labelledby="h-ag">
-            <div className="bhead">
-              <b id="h-ag">{t("TU AGENDA", "YOUR AGENDA")}</b>
-              <span>{m.agenda.connected ? (m.agenda.error ? t("Outlook no respondió", "Outlook didn't respond") : t("sincronizada con Outlook", "synced with Outlook")) : t("solo SOLU · Outlook sin conectar", "SOLU only · Outlook not connected")}</span>
-              <span className="grow" />
-              <Link href="/mi-plan" className="small">{t("Ver semana", "See week")}</Link>
-            </div>
-            <div className="agenda">
-              <div className="ag-day">{t("Hoy", "Today")}</div>
-              {m.calendar.today.length ? m.calendar.today.map((a) => <AgendaRow key={a.key} a={a} />) : <p className="quiet-p">{t("Nada agendado hoy.", "Nothing scheduled today.")}</p>}
-              {m.calendar.tomorrow.length > 0 && (
-                <>
-                  <div className="ag-day">{t("Mañana", "Tomorrow")}</div>
-                  {m.calendar.tomorrow.map((a) => <AgendaRow key={a.key} a={a} />)}
-                </>
-              )}
-              <details className="qa ag-add">
-                <summary className="qa-btn">+ {t("Reservar tiempo", "Reserve time")}</summary>
-                <div className="qa-pop wide">
-                  <form action={reserveTime} className="qa-form">
-                    <label>{t("Para qué", "What for")}<input name="title" required placeholder={t("Ej.: preparar oferta para Química Andina", "E.g.: prepare offer for Química Andina")} /></label>
-                    <label>{t("Necesidad (opcional)", "Need (optional)")}
-                      <select name="dealId" defaultValue="">
-                        <option value="">{t("— Ninguno —", "— None —")}</option>
-                        {m.openDeals.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-                      </select>
-                    </label>
-                    <div className="qa-row"><input name="date" type="date" defaultValue={slotDay} required aria-label={t("Fecha", "Date")} /><input name="time" type="time" defaultValue={nextSlot} step={900} required aria-label={t("Hora", "Time")} /><Dur /></div>
-                    <button type="submit">{user.outlookConnectedAt ? t("Reservar en mi Outlook", "Reserve in my Outlook") : t("Reservar", "Reserve")}</button>
-                  </form>
-                </div>
-              </details>
-              {!user.outlookConnectedAt && <Link href="/profile#outlook" className="small">{t("Conectar Outlook para ver tus reuniones aquí", "Connect Outlook to see your meetings here")}</Link>}
-            </div>
-          </section>
-
           {/* 20 % — FUTURO */}
           <section className="mblock" data-zone="flow" aria-labelledby="h-fut">
             <div className="bhead"><b id="h-fut">{t("FUTURO QUE VALE LA PENA MOVER", "FUTURE WORTH MOVING")}</b><span>{t("actuar antes mejora el resultado", "acting early improves the result")}</span></div>
@@ -405,7 +418,10 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
             )}
           </section>
 
-          {/* 15 % — ESPERANDO CON CONTROL */}
+        </div>
+
+        <div className="col">
+          {/* ESPERANDO CON CONTROL */}
           <section className="mblock" data-zone="calm" aria-labelledby="h-wait">
             <div className="bhead"><b id="h-wait">{t("ESPERANDO CON CONTROL", "WAITING UNDER CONTROL")}</b><span>{t("SOLU vigila; no necesitas hacer nada", "SOLU watches; nothing for you to do")}</span></div>
             {m.waits.length > 0 ? (
@@ -434,7 +450,7 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
             {m.normal > 0 && <div className="quiet"><span className="hollow" aria-hidden />{m.normal === 1 ? t("1 Necesidad avanza normal y no requiere nada.", "1 Need is moving normally and needs nothing.") : t(`${m.normal} Necesidades avanzan normal y no requieren nada.`, `${m.normal} Needs are moving normally and need nothing.`)}</div>}
           </section>
 
-          {/* 10 % — SEÑALES */}
+          {/* SEÑALES */}
           {m.signals.length > 0 && (
             <section className="mblock" data-zone="plan" aria-labelledby="h-sig">
               <div className="bhead"><b id="h-sig">{t("SEÑALES", "SIGNALS")}</b><span>{t("pueden cambiar cómo negocias", "may change how you negotiate")}</span></div>

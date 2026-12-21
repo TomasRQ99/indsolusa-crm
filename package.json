@@ -12,6 +12,7 @@
     "test:quotes": "tsx --tsconfig tsconfig.json scripts/quote-options.test.mts",
     "test:panorama": "tsx --tsconfig tsconfig.json scripts/panorama.test.mts",
     "test:week": "tsx --tsconfig tsconfig.json scripts/week.test.mts",
+    "test:day": "tsx --tsconfig tsconfig.json scripts/day.test.mts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",

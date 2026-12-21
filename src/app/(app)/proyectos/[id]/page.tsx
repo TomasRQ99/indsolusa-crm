@@ -114,7 +114,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     "ext-aprobada": t("Extensión aprobada: el reloj del proyecto tiene más días.", "Extension approved: the project's clock has more days."),
     "ext-negada": t("Extensión no aprobada. Quedó anotado en el foro con el motivo.", "Extension not approved. It is noted in the forum with the reason."),
     plantilla: t("Plantilla guardada. Aparece al crear un proyecto, en «Empezar desde una plantilla».", "Template saved. It shows when creating a project, under “Start from a template”."),
-    alarma: t("Alarma puesta: la verás en MI DÍA → Pendientes desde ya, y en «Tu agenda» de MI DÍA → Hoy cuando llegue el día.", "Alarm set: you will see it in MY DAY → To-dos from now, and in “Your agenda” in MY DAY → Today when the day comes."),
+    alarma: t("Alarma puesta: la verás en MI DÍA → Pendientes desde ya, y en «Tu día» de MI DÍA → Hoy cuando llegue el día.", "Alarm set: you will see it in MY DAY → To-dos from now, and in “Your day” in MY DAY → Today when the day comes."),
     "alarma-outlook": t("Alarma puesta en tu Mi Día y también en tu calendario de Outlook.", "Alarm set in your My Day and also in your Outlook calendar."),
     "alarma-ya": t("Esa fecha ya estaba en tu Mi Día.", "That date was already in your My Day."),
   };

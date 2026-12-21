@@ -7,7 +7,8 @@ import { buildWeek } from "@/lib/week";
 import { dayOf, FAMILIES, FAMILY, hm, iso, parseWeek } from "@/lib/week-rules";
 import { OutlookNote } from "@/components/OutlookNote";
 import { pushPlanToOutlook } from "./actions";
-import { FamIcon, WeekBoard } from "./WeekBoard";
+import { FamIcon } from "./BlockDialog";
+import { WeekBoard } from "./WeekBoard";
 
 // MI SEMANA (owner's document «Mi Día & Mi Semana», 2026-12-21): the week by hours, with its work blocks in five
 // families, the capacity really available, the time kept for urgencies, what SOLU suggests and Mis Top 5.

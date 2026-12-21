@@ -9,14 +9,15 @@ import { isWorkingDay } from "@/lib/holidays";
 import { refreshApp } from "@/lib/revalidate";
 import { bogotaTime, createEvent, deleteEvent, moveEvent } from "@/lib/outlook";
 import { outlookErrorCode, placeTasksInOutlook, taskEventContent } from "@/lib/outlook-sync";
-import { buildWeek, ensureSeries, placeInWeek } from "@/lib/week";
-import { activityOf, clampMinutes, dayOf, isFamily, iso, minutesOf, parseWeek, snap, weekdayOf, weekStartOf, type Family } from "@/lib/week-rules";
+import { buildWeek, dayOfInstant, ensureSeries, placeInWeek } from "@/lib/week";
+import { activityOf, clampMinutes, dayOf, DEFAULT_MINUTES, hm, isFamily, iso, minutesOf, parseWeek, snap, weekdayOf, weekStartOf, type Family } from "@/lib/week-rules";
+import { isResult, parseWorked, RESULT, resultName, timerReading, type Result } from "@/lib/day-rules";
 
 // MI SEMANA: what each button does. A work block is a to-do with time, so everything here writes Task; the
 // calendar in Outlook follows when the person connected it, and a failure there never loses the block.
 
 /** What a button answers to the screen: a line to show, and (when Outlook did not follow) why. */
-export type Done = { ok: boolean; msg: string; cal?: string };
+export type Done = { ok: boolean; msg: string; cal?: string; /** where a new block landed */ at?: { day: string; start: number | null }; /** why not: the suggestion is gone, or the week is full */ code?: "gone" | "full" };
 const es = (u: SessionUser) => u.lang === "ES";
 const say = (u: SessionUser, a: string, b: string) => (es(u) ? a : b);
 const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(dayOf(s).getTime());
@@ -50,6 +51,13 @@ async function unfollow(user: SessionUser, eventId: string | null) {
   if (eventId && user.outlookConnectedAt) await deleteEvent(user.email, eventId).catch(() => {});
 }
 
+/** A block that leaves a day that already came for a later one was rescheduled. Mi día keeps the fact, to learn
+ *  from it; it is never a mark against anyone. */
+function movedNote(user: SessionUser, task: { id: string; status: string; plannedFor: Date | null; scheduledAt: Date | null }, to: Date) {
+  const from = task.scheduledAt ? dayOfInstant(task.scheduledAt) : task.plannedFor;
+  return from && task.status === "OPEN" && from <= today() && to > from ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: from, kind: "MOVE", nextOn: to } })] : [];
+}
+
 const placeSchema = z.object({ day: z.string().refine(isDay), start: z.number().int().min(0).max(24 * 60 - 15).nullable(), minutes: z.number() });
 
 /** Drag, resize or the hour boxes of a block: its day, its hour (none = on the day, no hour yet) and how long. */
@@ -60,7 +68,7 @@ export async function placeBlock(taskId: string, day: string, start: number | nu
   if (!f.success) return { ok: false, msg: say(user, "No pude leer el día o la hora.", "I could not read the day or the hour.") };
   const mins = clampMinutes(f.data.minutes);
   const at = f.data.start == null ? null : bogotaTime(dayOf(f.data.day), Math.min(f.data.start, 24 * 60 - mins));
-  await db.task.update({ where: { id: task.id }, data: { plannedFor: dayOf(f.data.day), scheduledAt: at, estimateMinutes: mins } });
+  await db.$transaction([db.task.update({ where: { id: task.id }, data: { plannedFor: dayOf(f.data.day), scheduledAt: at, estimateMinutes: mins } }), ...movedNote(user, task, dayOf(f.data.day))]);
   const cal = await follow(user, task, at, mins);
   refreshApp();
   return { ok: true, cal, msg: at ? say(user, `Quedó el ${dayText(user, f.data.day)} a las ${hour(snap(f.data.start!))}.`, `Set for ${dayText(user, f.data.day)} at ${hour(snap(f.data.start!))}.`) : say(user, `Quedó para el ${dayText(user, f.data.day)}, sin hora.`, `Set for ${dayText(user, f.data.day)}, with no hour.`) };
@@ -138,7 +146,10 @@ export async function editBlock(taskId: string, input: EditInput): Promise<Done>
   const start = minutesOf(v.time);
   const at = start == null ? null : bogotaTime(dayOf(v.day), start);
   const activity = activityOf(v.activity)?.key ?? null;
-  await db.task.update({ where: { id: task.id }, data: { title: v.title, family: isFamily(v.family) ? v.family : activityOf(activity)?.family ?? null, activity, purpose: v.purpose || null, plannedFor: dayOf(v.day), scheduledAt: at, estimateMinutes: minutes } });
+  await db.$transaction([
+    db.task.update({ where: { id: task.id }, data: { title: v.title, family: isFamily(v.family) ? v.family : activityOf(activity)?.family ?? null, activity, purpose: v.purpose || null, plannedFor: dayOf(v.day), scheduledAt: at, estimateMinutes: minutes } }),
+    ...movedNote(user, task, dayOf(v.day)),
+  ]);
   const cal = await follow(user, task, at, minutes);
   refreshApp();
   return { ok: true, cal, msg: say(user, "Bloque guardado.", "Block saved.") };
@@ -153,12 +164,13 @@ export async function setFamily(taskId: string, family: string): Promise<Done> {
   return { ok: true, msg: say(user, "Familia guardada.", "Family saved.") };
 }
 
-export async function finishBlock(taskId: string, done: boolean): Promise<Done> {
+/** «Abrir de nuevo»: the block is open again. The time and the notes already on record stay. */
+export async function reopenBlock(taskId: string): Promise<Done> {
   const { user, task } = await ownBlock(taskId);
   if (!task) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
-  await db.task.update({ where: { id: task.id }, data: { status: done ? "DONE" : "OPEN", completedAt: done ? new Date() : null } });
+  await db.task.update({ where: { id: task.id }, data: { status: "OPEN", completedAt: null, result: null, resultAt: null } });
   refreshApp();
-  return { ok: true, msg: done ? say(user, "Bloque hecho.", "Block done.") : say(user, "Bloque abierto de nuevo.", "Block open again.") };
+  return { ok: true, msg: say(user, "Bloque abierto de nuevo.", "Block open again.") };
 }
 
 /** «Quitar de la semana»: the to-do stays in Pendientes without time. «Borrar»: it is gone. A block of a weekly
@@ -166,6 +178,10 @@ export async function finishBlock(taskId: string, done: boolean): Promise<Done> 
 export async function removeBlock(taskId: string, how: "unplan" | "delete"): Promise<Done> {
   const { user, task } = await ownBlock(taskId);
   if (!task) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
+  // Real time already told is never lost with the block: it is closed with its result, or taken out of the week.
+  if ((how === "delete" || task.seriesId) && (await db.workEntry.count({ where: { taskId: task.id, kind: "TIME" } })) > 0) {
+    return { ok: false, msg: say(user, "Este bloque ya tiene tiempo real registrado, así que no se borra. Ciérralo con «Finalizar» (por ejemplo «No fue necesario») y el tiempo se conserva.", "This block already has real time on record, so it is not deleted. Close it with \"Finish\" (for example \"Not needed\") and the time is kept.") };
+  }
   await unfollow(user, task.outlookEventId);
   if (task.seriesId && task.seriesDay) {
     await db.$transaction([
@@ -176,7 +192,7 @@ export async function removeBlock(taskId: string, how: "unplan" | "delete"): Pro
     return { ok: true, msg: say(user, "Quitado solo de esta semana. La próxima semana vuelve a aparecer.", "Taken out for this week only. It comes back next week.") };
   }
   if (how === "delete") await db.task.delete({ where: { id: task.id } });
-  else await db.task.update({ where: { id: task.id }, data: { plannedFor: null, scheduledAt: null, outlookEventId: null } });
+  else await db.task.update({ where: { id: task.id }, data: { plannedFor: null, scheduledAt: null, outlookEventId: null, timerAt: null } });
   refreshApp();
   return { ok: true, msg: how === "delete" ? say(user, "Bloque borrado.", "Block deleted.") : say(user, "Quitado de la semana. Sigue en tus pendientes, sin tiempo reservado.", "Taken out of the week. It stays in your to-dos, with no time reserved.") };
 }
@@ -188,7 +204,7 @@ export async function toNextWeek(taskId: string): Promise<Done> {
   let day = addDays(task.plannedFor, 7), shift = 7;
   while (!isWorkingDay(day) && shift < 14) { day = addDays(day, 1); shift++; }
   const at = task.scheduledAt ? addDays(task.scheduledAt, shift) : null;
-  await db.task.update({ where: { id: task.id }, data: { plannedFor: day, scheduledAt: at } });
+  await db.$transaction([db.task.update({ where: { id: task.id }, data: { plannedFor: day, scheduledAt: at } }), ...movedNote(user, task, day)]);
   const cal = await follow(user, task, at, task.estimateMinutes ?? 30);
   refreshApp();
   return { ok: true, cal, msg: say(user, `Quedó para el ${dayText(user, iso(day))}.`, `Moved to ${dayText(user, iso(day))}.`) };
@@ -205,7 +221,7 @@ export async function delegateBlock(taskId: string, toId: string): Promise<Done>
   const to = await teammate(user, toId);
   if (!task || !to) return { ok: false, msg: say(user, "Elige a quién se lo pasas.", "Choose who you hand it to.") };
   await unfollow(user, task.outlookEventId);
-  await db.task.update({ where: { id: task.id }, data: { assigneeId: to.id, plannedFor: null, scheduledAt: null, outlookEventId: null, seriesId: null, seriesDay: null, delegatedByName: user.name } });
+  await db.task.update({ where: { id: task.id }, data: { assigneeId: to.id, plannedFor: null, scheduledAt: null, outlookEventId: null, seriesId: null, seriesDay: null, delegatedByName: user.name, timerAt: null } });
   refreshApp();
   return { ok: true, msg: say(user, `Listo: ahora lo tiene ${to.name}. Lo verá entre lo que SOLU le sugiere, con tu nombre.`, `Done: ${to.name} has it now. They will see it among SOLU's suggestions, with your name.`) };
 }
@@ -239,16 +255,16 @@ async function makeBlock(user: SessionUser, s: NonNullable<Awaited<ReturnType<ty
 export async function scheduleSuggestion(key: string, w: string, at?: { day: string; start: number }): Promise<Done> {
   const user = await requireUser();
   const { week, s } = await mySuggestion(user, key, w);
-  if (!s) return { ok: false, msg: say(user, "Esa sugerencia ya no está: algo cambió desde que abriste la pantalla.", "That suggestion is gone: something changed since you opened the screen.") };
+  if (!s) return { ok: false, code: "gone", msg: say(user, "Esa sugerencia ya no está: algo cambió desde que abriste la pantalla.", "That suggestion is gone: something changed since you opened the screen.") };
   const minutes = clampMinutes(s.minutes);
   const drop = at && placeSchema.safeParse({ day: at.day, start: snap(at.start), minutes }).success ? { day: at.day, start: snap(at.start) } : null;
   const by = s.in != null && s.in >= 0 ? iso(addDays(today(), s.in)) : undefined;
   const spot = drop ?? placeInWeek(week, minutes, { day: s.day, by }, user.workdayMinutes);
-  if (!spot) return { ok: false, msg: say(user, "No queda un espacio libre en esta semana. Arrástrala a la hora que prefieras, o agéndala en la próxima semana.", "There is no free gap left this week. Drag it to the hour you prefer, or schedule it next week.") };
+  if (!spot) return { ok: false, code: "full", msg: say(user, "No queda un espacio libre en esta semana. Arrástrala a la hora que prefieras, o agéndala en la próxima semana.", "There is no free gap left this week. Drag it to the hour you prefer, or schedule it next week.") };
   const made = await makeBlock(user, s, spot, minutes);
-  if (!made) return { ok: false, msg: say(user, "Ese pendiente ya no es tuyo.", "That to-do is no longer yours.") };
+  if (!made) return { ok: false, code: "gone", msg: say(user, "Ese pendiente ya no es tuyo.", "That to-do is no longer yours.") };
   refreshApp();
-  return { ok: true, cal: made.cal, msg: say(user, `Agendado el ${dayText(user, spot.day)} a las ${hour(spot.start)}.`, `Scheduled for ${dayText(user, spot.day)} at ${hour(spot.start)}.`) };
+  return { ok: true, cal: made.cal, at: spot, msg: say(user, `Agendado el ${dayText(user, spot.day)} a las ${hour(spot.start)}.`, `Scheduled for ${dayText(user, spot.day)} at ${hour(spot.start)}.`) };
 }
 
 /** «Agendar lo que tiene fecha esta semana»: every suggestion with a date inside the week, in order, each in its
@@ -265,7 +281,7 @@ export async function scheduleDue(w: string): Promise<Done> {
     const spot = free >= minutes ? placeInWeek(week, minutes, { day: s.day, by }, user.workdayMinutes) : null;
     if (!spot || !(await makeBlock(user, s, spot, minutes))) { left++; continue; }
     placed++; free -= minutes;
-    week = { ...week, blocks: [...week.blocks, { id: `new-${placed}`, title: s.title, day: spot.day, start: spot.start, minutes, family: s.family, guessed: false, activity: null, purpose: null, done: false, account: null, dealId: null, dealCode: null, refLabel: null, href: null, seriesId: null, inOutlook: false, due: null, from: null }] };
+    week = { ...week, blocks: [...week.blocks, { id: `new-${placed}`, title: s.title, day: spot.day, start: spot.start, minutes, family: s.family, guessed: false, activity: null, purpose: null, done: false, account: null, dealId: null, dealCode: null, refLabel: null, href: null, seriesId: null, inOutlook: false, due: null, from: null, real: 0, timerAt: null, result: null, accountHref: null, log: [] }] };
   }
   refreshApp();
   if (!due.length) return { ok: true, msg: say(user, "No hay sugerencias con fecha en esta semana.", "No suggestion has a date in this week.") };
@@ -301,7 +317,7 @@ export async function delegateSuggestion(key: string, w: string, toId: string): 
   const to = await teammate(user, toId);
   if (!to) return { ok: false, msg: say(user, "Elige a quién se la pasas.", "Choose who you hand it to.") };
   const { s } = await mySuggestion(user, key, w);
-  if (!s) return { ok: false, msg: say(user, "Esa sugerencia ya no está: algo cambió desde que abriste la pantalla.", "That suggestion is gone: something changed since you opened the screen.") };
+  if (!s) return { ok: false, code: "gone", msg: say(user, "Esa sugerencia ya no está: algo cambió desde que abriste la pantalla.", "That suggestion is gone: something changed since you opened the screen.") };
   if (s.taskId) return delegateBlock(s.taskId, to.id);
   const deal = s.dealId ? await db.deal.findUnique({ where: { id: s.dealId }, select: { id: true, accountId: true } }) : null;
   await db.$transaction([
@@ -327,6 +343,176 @@ export async function reserveTop(dealId: string, minutes: number, w: string): Pr
   const cal = await follow(user, { id: task.id, outlookEventId: null }, when, mins);
   refreshApp();
   return { ok: true, cal, msg: say(user, `Reservado el ${dayText(user, spot.day)} a las ${hour(spot.start)}.`, `Reserved for ${dayText(user, spot.day)} at ${hour(spot.start)}.`) };
+}
+
+// ---------- Mi día: real time, notes and what changed (document §17–§22) ----------
+
+const sameDay = (at: Date) => dayOfInstant(at).getTime() === today().getTime();
+const nextWorkingDay = (from: Date) => { let d = addDays(from, 1), k = 0; while (!isWorkingDay(d) && k++ < 10) d = addDays(d, 1); return d; };
+const badTime = (user: SessionUser): Done => ({ ok: false, msg: say(user, "No entendí el tiempo. Escríbelo como 45 min, 1:15 o 1 h 30.", "I could not read the time. Write it like 45 min, 1:15 or 1 h 30.") });
+
+/** Stops whatever timer the person has running (one at a time) and counts its time when it can be trusted. */
+async function stopRunning(user: SessionUser, except?: string) {
+  const running = await db.task.findMany({ where: { assigneeId: user.id, timerAt: { not: null }, ...(except ? { id: { not: except } } : {}) }, select: { id: true, title: true, timerAt: true } });
+  let last: { title: string; minutes: number; trusted: boolean } | null = null;
+  for (const k of running) {
+    const r = timerReading(k.timerAt!, new Date(), sameDay(k.timerAt!));
+    await db.$transaction([
+      db.task.update({ where: { id: k.id }, data: { timerAt: null } }),
+      ...(r.trusted && r.minutes >= 1 ? [db.workEntry.create({ data: { taskId: k.id, userId: user.id, day: today(), kind: "TIME", minutes: r.minutes, source: "TIMER" } })] : []),
+    ]);
+    last = { title: k.title, ...r };
+  }
+  return last;
+}
+
+/** «Iniciar»: the timer of this block starts. One block runs at a time: another one running is stopped and counted. */
+export async function startTimer(taskId: string): Promise<Done> {
+  const { user, task } = await ownBlock(taskId);
+  if (!task || task.status === "DONE") return { ok: false, msg: say(user, "Ese bloque ya no está abierto.", "That block is no longer open.") };
+  if (task.timerAt && sameDay(task.timerAt)) return { ok: true, msg: say(user, "El cronómetro de este bloque ya está en marcha.", "This block's timer is already running.") };
+  const prev = await stopRunning(user, task.id);
+  await db.task.update({ where: { id: task.id }, data: { timerAt: new Date() } });
+  refreshApp();
+  const also = !prev ? "" : prev.trusted
+    ? (prev.minutes >= 1 ? say(user, ` Detuve el de «${prev.title}» y conté ${hm(prev.minutes)}.`, ` I stopped the one on "${prev.title}" and counted ${hm(prev.minutes)}.`) : "")
+    : say(user, ` El de «${prev.title}» llevaba demasiado tiempo abierto y no lo conté: si trabajaste en él, anota el tiempo a mano.`, ` The one on "${prev.title}" had been open too long and I did not count it: if you worked on it, add the time by hand.`);
+  return { ok: true, msg: say(user, "Cronómetro en marcha.", "Timer running.") + also };
+}
+
+/** «Detener»: the time since «Iniciar» is counted and the block stays open. */
+export async function stopTimer(taskId: string): Promise<Done> {
+  const { user, task } = await ownBlock(taskId);
+  if (!task?.timerAt) return { ok: false, msg: say(user, "El cronómetro de ese bloque no está en marcha.", "That block's timer is not running.") };
+  const r = timerReading(task.timerAt, new Date(), sameDay(task.timerAt));
+  await db.$transaction([
+    db.task.update({ where: { id: task.id }, data: { timerAt: null } }),
+    ...(r.trusted && r.minutes >= 1 ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: today(), kind: "TIME", minutes: r.minutes, source: "TIMER" } })] : []),
+  ]);
+  refreshApp();
+  if (!r.trusted) return { ok: false, msg: say(user, "Ese cronómetro llevaba demasiado tiempo abierto y no lo conté. Dime cuánto trabajaste con «Registrar avance».", "That timer had been open too long and I did not count it. Tell me how long you worked with \"Log progress\".") };
+  return { ok: true, msg: r.minutes >= 1 ? say(user, `Conté ${hm(r.minutes)}. El bloque sigue abierto.`, `Counted ${hm(r.minutes)}. The block stays open.`) : say(user, "Fue menos de un minuto: no conté nada.", "It was less than a minute: nothing counted.") };
+}
+
+/** A note on a block tied to a Need is also part of that Need's history. */
+async function noteOnNeed(user: SessionUser, task: { dealId: string | null }, subject: string, body: string | null) {
+  if (!task.dealId) return;
+  const deal = await db.deal.findUnique({ where: { id: task.dealId }, select: { id: true, accountId: true } });
+  if (deal) await db.activity.create({ data: { type: "NOTE", subject: subject.slice(0, 200), body: body ? body.slice(0, 2000) : null, userId: user.id, accountId: deal.accountId, dealId: deal.id } });
+}
+
+/** «Registrar avance» (time worked, told by hand, and what moved) and «Añadir nota» (the note alone). The block
+ *  stays open. Time told by hand counts on the day it is told. */
+export async function logProgress(taskId: string, input: { worked?: string; text?: string }): Promise<Done> {
+  const { user, task } = await ownBlock(taskId);
+  if (!task) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
+  const text = String(input.text ?? "").trim().slice(0, 1000);
+  const raw = String(input.worked ?? "").trim();
+  const minutes = raw ? parseWorked(raw) : null;
+  if (raw && minutes == null) return badTime(user);
+  if (!minutes && !text) return { ok: false, msg: say(user, "Escribe cuánto trabajaste o una nota.", "Write how long you worked or a note.") };
+  await db.$transaction([
+    ...(minutes ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: today(), kind: "TIME", minutes, source: "MANUAL" } })] : []),
+    ...(text ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: today(), kind: "NOTE", text } })] : []),
+  ]);
+  if (text) await noteOnNeed(user, task, text, null);
+  refreshApp();
+  return { ok: true, msg: [minutes ? say(user, `Anotado: ${hm(minutes)} de trabajo real.`, `Noted: ${hm(minutes)} of real work.`) : "", text ? (task.dealId ? say(user, "Nota guardada; queda también en la historia de la Necesidad.", "Note saved; it is also in the Need's history.") : say(user, "Nota guardada.", "Note saved.")) : ""].filter(Boolean).join(" ") };
+}
+
+/** «Quitar» on a line of time or a note the person wrote by mistake. */
+export async function removeEntry(entryId: string): Promise<Done> {
+  const user = await requireUser();
+  const r = await db.workEntry.deleteMany({ where: { id: entryId, userId: user.id, kind: { in: ["TIME", "NOTE"] } } });
+  refreshApp();
+  return r.count ? { ok: true, msg: say(user, "Quitado.", "Removed.") } : { ok: false, msg: say(user, "Esa línea ya no está.", "That line is gone.") };
+}
+
+const closeSchema = z.object({
+  result: z.string().refine(isResult),
+  /** real time to add now, as the person writes it; empty = whatever the running timer measured */
+  worked: z.string().trim().max(40).optional(),
+  text: z.string().trim().max(1000).optional(),
+  next: z.string().trim().max(200).optional(), nextOn: z.string().optional(),
+  /** «Reprogramado»: where the block goes */
+  day: z.string().optional(), time: z.string().optional(),
+});
+export type CloseInput = z.input<typeof closeSchema>;
+
+/** «Finalizar»: what changed, in one click (document §21). Every result closes the block except «Reprogramado»,
+ *  which moves it. The next move the person names goes where it belongs: to the Need the block is tied to (its
+ *  next move, or its controlled wait), or to a to-do on the day named. Nothing asks for a written account. */
+export async function closeBlock(taskId: string, input: CloseInput): Promise<Done> {
+  const { user, task } = await ownBlock(taskId);
+  if (!task) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
+  const f = closeSchema.safeParse(input);
+  if (!f.success) return { ok: false, msg: say(user, "Elige qué cambió.", "Choose what changed.") };
+  const v = f.data, result = v.result as Result, now = today(), at = new Date();
+  const raw = v.worked ?? "";
+  const told = raw ? parseWorked(raw) : null;
+  if (raw && told == null) return badTime(user);
+  const reading = task.timerAt ? timerReading(task.timerAt, at, sameDay(task.timerAt)) : null;
+  const measured = reading?.trusted && reading.minutes >= 1 ? reading.minutes : null;
+  const minutes = told ?? measured;
+  const source = told != null && !(measured != null && Math.abs(told - measured) <= 1) ? "MANUAL" : "TIMER";
+  const time = minutes ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: now, kind: "TIME", minutes, source } })] : [];
+  const worked = minutes ? say(user, ` Tiempo real: ${hm(minutes)}.`, ` Real time: ${hm(minutes)}.`) : "";
+
+  if (result === "MOVED") {
+    if (!isDay(v.day)) return { ok: false, msg: say(user, "Elige el día al que pasa el bloque.", "Choose the day the block moves to.") };
+    const day = dayOf(v.day), start = minutesOf(v.time), mins = task.estimateMinutes ?? DEFAULT_MINUTES;
+    const when = start == null ? null : bogotaTime(day, Math.min(start, 24 * 60 - mins));
+    const from = task.scheduledAt ? dayOfInstant(task.scheduledAt) : task.plannedFor;
+    await db.$transaction([
+      db.task.update({ where: { id: task.id }, data: { plannedFor: day, scheduledAt: when, timerAt: null, status: "OPEN", completedAt: null, result: null, resultAt: null } }),
+      db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: from ?? now, kind: "MOVE", nextOn: day, text: v.text || null } }),
+      ...time,
+    ]);
+    const cal = await follow(user, task, when, mins);
+    refreshApp();
+    return { ok: true, cal, msg: say(user, `Reprogramado para el ${dayText(user, v.day)}${start == null ? ", sin hora" : ` a las ${hour(start)}`}.`, `Rescheduled for ${dayText(user, v.day)}${start == null ? ", with no hour" : ` at ${hour(start)}`}.`) + worked };
+  }
+
+  const next = (v.next ?? "").trim();
+  const nextDay = next ? (isDay(v.nextOn) ? dayOf(v.nextOn) : nextWorkingDay(now)) : null;
+  await db.$transaction([
+    db.task.update({ where: { id: task.id }, data: { status: "DONE", completedAt: at, result, resultAt: at, timerAt: null } }),
+    db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: now, kind: "RESULT", result, text: v.text || null, next: next || null, nextOn: nextDay } }),
+    ...time,
+  ]);
+
+  // Where the next move goes.
+  let where = "";
+  const deal = task.dealId ? await db.deal.findUnique({ where: { id: task.dealId }, select: { id: true, code: true, accountId: true, ownerId: true, nextMove: true } }) : null;
+  if (deal) {
+    const name = resultName(result, es(user));
+    await db.activity.create({ data: { type: "NOTE", subject: `✓ ${task.title}`.slice(0, 200), body: [name, v.text, next ? say(user, `Sigue: ${next}`, `Next: ${next}`) : ""].filter(Boolean).join(" · ").slice(0, 2000), userId: user.id, accountId: deal.accountId, dealId: deal.id } });
+    if (canEdit(user, deal.ownerId)) {
+      if (next && result === "WAITING") {
+        await db.deal.update({ where: { id: deal.id }, data: { waitingFor: next, waitingUntil: nextDay, nextMove: null, nextMoveDate: null } });
+        where = say(user, ` ${deal.code ?? "La Necesidad"} queda en espera con control hasta el ${dayText(user, iso(nextDay!))}.`, ` ${deal.code ?? "The Need"} is now a controlled wait until ${dayText(user, iso(nextDay!))}.`);
+      } else if (next) {
+        await db.deal.update({ where: { id: deal.id }, data: { nextMove: next, nextMoveDate: nextDay, waitingFor: null, waitingUntil: null } });
+        where = say(user, ` ${deal.code ?? "La Necesidad"} ya tiene su siguiente movimiento para el ${dayText(user, iso(nextDay!))}.`, ` ${deal.code ?? "The Need"} has its next move for ${dayText(user, iso(nextDay!))}.`);
+      } else if (deal.nextMove && deal.nextMove === task.title) {
+        // The block was the Need's next move and nothing follows yet: the Need says so, and «Hoy» asks what is next.
+        await db.deal.update({ where: { id: deal.id }, data: { nextMove: null, nextMoveDate: null } });
+        where = say(user, ` ${deal.code ?? "La Necesidad"} quedó sin siguiente movimiento: defínelo cuando lo sepas.`, ` ${deal.code ?? "The Need"} has no next move now: set it when you know it.`);
+      }
+    }
+  } else if (next) {
+    const title = (result === "WAITING" ? say(user, `Confirmar si llegó — ${next}`, `Check if it arrived — ${next}`) : next).slice(0, 200);
+    await db.task.create({
+      data: {
+        title, family: task.family, activity: task.activity, accountId: task.accountId, projectId: task.projectId, explorationId: task.explorationId, refLabel: task.refLabel, refHref: task.refHref,
+        purpose: say(user, `Viene de «${task.title}» (${resultName(result, true).toLowerCase()}).`, `Follows "${task.title}" (${resultName(result, false).toLowerCase()}).`).slice(0, 500),
+        assigneeId: user.id, dueDate: nextDay, plannedFor: nextDay, estimateMinutes: DEFAULT_MINUTES,
+      },
+    });
+    where = say(user, ` El siguiente movimiento quedó en tu semana para el ${dayText(user, iso(nextDay!))}.`, ` The next move is in your week for ${dayText(user, iso(nextDay!))}.`);
+  }
+  refreshApp();
+  return { ok: true, msg: say(user, `Bloque cerrado: ${RESULT[result].name.es.toLowerCase()}.`, `Block closed: ${RESULT[result].name.en.toLowerCase()}.`) + worked + where };
 }
 
 // ---------- Blocks that repeat every week ----------
