@@ -2057,6 +2057,42 @@
   ],
   "expect": "Each figure carries a bar measured against the highest one in its column, and the “Team” row adds everyone up. Everyone sees this page, with the same figures. No score joins the columns."
  },
+ "mi-panorama": {
+  "t": "My outlook: what is coming and what is worth taking care of",
+  "why": "See on one page what you have, what is coming in the next 7 days and what is worth taking care of in requests, quotes, purchase orders, receivables, credit limits, tasks and projects. It always looks ahead.",
+  "steps": [
+   "Open [[MI DÍA]] and click the [[Mi panorama]] tab.",
+   "Read “Evaluation”: one light per area and, under its name, how many things it has. Green: on track. Amber: something to take care of. Red: something at risk. Click an area to go down to its detail.",
+   "Read “Where to start”: up to five lines. What is at risk comes first, then what needs care, then what comes soonest. Click the name in bold to open that case.",
+   "In each area read “What is coming (next 7 days)” and “What to take care of”. Each line gives the date and the next step. If the list is long, click “See … more”.",
+   "To go to the full list of an area, click the link to the right of its title, for example “See Needs” or “See credit limits”."
+  ],
+  "expect": "The seven areas are Requests, Quotes, Purchase orders, Receivables, Credit limits, Tasks and Projects. A Need shows in one area only: in Requests while no quote has been presented, in Quotes while the customer decides and in Purchase orders once the order arrives. Everything comes from what is recorded in SOLU: what is not recorded does not show. If a date already passed, the line says what to agree now."
+ },
+ "panorama-correo": {
+  "t": "My outlook by email: receive it every day and share it with your leader",
+  "why": "SOLU emails you your outlook every working day, and your leader once a week. Here you ask for it right away, share it or stop receiving it.",
+  "steps": [
+   "Open [[MI DÍA]], click the [[Mi panorama]] tab and go down to “Who receives it”.",
+   "Read “Every working day”: it says which email it reaches and from what time. Read “Once a week”: it says who receives it on the first working day of the week.",
+   "To receive it right now, click [[Enviármelo ahora]].",
+   "For your leader to receive it today, without waiting for next week, click [[Compartir con mi líder ahora]].",
+   "To stop receiving it, click “Stop receiving it by email”. To receive it again, click “Receive it by email again”.",
+   "If you are in Management: under “Automatic emails for the whole team” tick or untick the two emails and click “Save emails”."
+  ],
+  "expect": "The daily email goes out from 7:00 a.m. (Colombia time) and only when something is on record in your name. The weekly one goes to your leader or your mentor; if no leader is on record, it goes to the Commercial Director or Management by role. If it says “Missing: your leader”, Management records it in TEAM → Role clarity. Stopping the daily email does not change the weekly email to your leader. These emails are internal: no customer receives them."
+ },
+ "panorama-equipo": {
+  "t": "The people I accompany: your team's outlook",
+  "why": "If you lead or accompany other people, see how each one stands for what is coming and prepare the week's conversation.",
+  "steps": [
+   "Open [[MI DÍA]] and click the [[Mi panorama]] tab.",
+   "At the top right, click “The people I accompany”. It shows if you lead or accompany someone, or if you are in Management or the Commercial Director.",
+   "Read the table: one row per person and one column per area, with its state. Whoever has something at risk comes first, then whoever has more to take care of. The last column, “Where to start”, brings the first thing worth talking about with that person.",
+   "Click a person's name to open their full outlook. To go back to yours, click “Back to mine”."
+  ],
+  "expect": "On the first working day of each week SOLU emails each leader the outlook of the people in their care. It is for the week's conversation, not for going over what already happened. A person's outlook is seen by the person, whoever leads or mentors them, Management and the Commercial Director."
+ },
  "necesidad-ia": {
   "t": "Create Need with AI",
   "why": "Tell the case by voice or in writing and let SOLU fill in the Need, say what still needs asking, propose what to do and prepare the reply to the customer. Nothing is created or sent until you review it.",

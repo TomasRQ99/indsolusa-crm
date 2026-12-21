@@ -153,6 +153,51 @@
    "expect": "Cada cifra lleva una barra medida contra la más alta de su columna, y la fila «Equipo» suma a todos. Todos ven esta página, con las mismas cifras. No hay un puntaje que junte las columnas."
   },
   {
+   "id": "mi-panorama",
+   "m": "midia",
+   "t": "Mi panorama: lo que viene y lo que conviene cuidar",
+   "path": "MI DÍA → Mi panorama",
+   "why": "Ver en una sola página lo que tienes, lo que viene en los próximos 7 días y lo que conviene cuidar en solicitudes, cotizaciones, órdenes de compra, cartera, cupos, tareas y proyectos. Siempre mira hacia adelante.",
+   "steps": [
+    "Abre [[MI DÍA]] y haz clic en la pestaña [[Mi panorama]].",
+    "Lee «Evaluación»: una luz por cada frente y, debajo del nombre, cuántas cosas tiene. Verde: al día. Ámbar: algo por cuidar. Rojo: algo en riesgo. Haz clic en un frente para bajar a su detalle.",
+    "Lee «Por dónde empezar»: hasta cinco líneas. Va primero lo que está en riesgo, luego lo que hay que cuidar y luego lo que viene más pronto. Haz clic en el nombre en negrita para abrir ese caso.",
+    "En cada frente lee «Lo que viene (próximos 7 días)» y «Qué cuidar». Cada línea dice la fecha y el paso que sigue. Si la lista es larga, haz clic en «Ver … más».",
+    "Para ir a la lista completa de un frente, haz clic en el enlace que está a la derecha de su título, por ejemplo «Ver las Necesidades» o «Ver los cupos de crédito»."
+   ],
+   "expect": "Los siete frentes son Solicitudes, Cotizaciones, Órdenes de compra, Cartera, Cupos, Tareas y Proyectos. Una Necesidad aparece en un solo frente: en Solicitudes mientras no tiene cotización presentada, en Cotizaciones mientras el cliente decide y en Órdenes de compra desde que llega la orden. Todo sale de lo registrado en SOLU: lo que no está registrado no aparece. Si una fecha ya pasó, la línea dice qué acordar ahora."
+  },
+  {
+   "id": "panorama-correo",
+   "m": "midia",
+   "t": "Mi panorama por correo: recibirlo cada día y compartirlo con tu líder",
+   "path": "MI DÍA → Mi panorama · Quién lo recibe",
+   "why": "SOLU te envía tu panorama por correo cada día hábil, y a tu líder una vez por semana. Aquí lo pides en el momento, lo compartes o dejas de recibirlo.",
+   "steps": [
+    "Abre [[MI DÍA]], haz clic en la pestaña [[Mi panorama]] y baja hasta «Quién lo recibe».",
+    "Lee «Cada día hábil»: dice a qué correo te llega y desde qué hora. Lee «Una vez por semana»: dice quién lo recibe el primer día hábil de la semana.",
+    "Para recibirlo en este momento, haz clic en [[Enviármelo ahora]].",
+    "Para que tu líder lo reciba hoy, sin esperar a la semana siguiente, haz clic en [[Compartir con mi líder ahora]].",
+    "Para dejar de recibirlo, haz clic en «Dejar de recibirlo por correo». Para recibirlo otra vez, haz clic en «Volver a recibirlo por correo».",
+    "Si eres de Gerencia: en «Envíos automáticos para todo el equipo» marca o desmarca los dos envíos y haz clic en «Guardar envíos»."
+   ],
+   "expect": "El correo diario sale desde las 7:00 a. m. (hora de Colombia) y solo si hay algo registrado a tu nombre. El semanal lo recibe tu líder o tu mentor; si no hay un líder registrado, lo recibe Dirección Comercial o Gerencia por su cargo. Si dice «Falta: tu líder», Gerencia lo registra en EQUIPO → Claridad de roles. Dejar de recibir el correo diario no cambia el envío semanal a tu líder. Estos correos son internos: ningún cliente los recibe."
+  },
+  {
+   "id": "panorama-equipo",
+   "m": "midia",
+   "t": "Las personas que acompaño: el panorama de tu equipo",
+   "path": "MI DÍA → Mi panorama · Las personas que acompaño",
+   "why": "Si lideras o acompañas a otras personas, ver cómo está cada una para lo que viene y preparar la conversación de la semana.",
+   "steps": [
+    "Abre [[MI DÍA]] y haz clic en la pestaña [[Mi panorama]].",
+    "Arriba a la derecha, haz clic en «Las personas que acompaño». Aparece si lideras o acompañas a alguien, o si eres de Gerencia o de Dirección Comercial.",
+    "Lee la tabla: una fila por persona y una columna por frente, con su estado. Primero aparece quien tiene algo en riesgo, luego quien tiene más por cuidar. La última columna, «Por dónde empezar», trae lo primero que conviene conversar con esa persona.",
+    "Haz clic en el nombre de una persona para abrir su panorama completo. Para volver al tuyo, haz clic en «Volver al mío»."
+   ],
+   "expect": "El primer día hábil de cada semana SOLU envía por correo a cada líder el panorama de las personas que tiene a su cargo. Sirve para la conversación de la semana, no para revisar lo que ya pasó. El panorama de una persona lo ven ella misma, quien la lidera o la acompaña como mentor, Gerencia y Dirección Comercial."
+  },
+  {
    "id": "miplan",
    "m": "midia",
    "t": "Mi Plan y archivo para Outlook",

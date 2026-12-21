@@ -3,6 +3,7 @@ import { eveningDue } from "./sales-budget-rules";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { briefDue } from "./gerencia-rules";
+import { panoramaDue } from "./panorama-rules";
 
 // Durable worker (decision 2026-11-10). Render's free plan has no background processes, so a free GitHub
 // schedule calls POST /api/worker every 15 minutes with a key. Each call:
@@ -10,10 +11,11 @@ import { briefDue } from "./gerencia-rules";
 //   2. plans the recurring work as jobs (one per time slot, so it never doubles),
 //   3. claims due jobs with FOR UPDATE SKIP LOCKED (two calls never take the same job),
 //   4. runs them within a time budget; a failure retries later with backoff, then stays FAILED for a person.
-// Every call is recorded in WorkerRun. Nothing here sends money. The only email it sends on its own is the monthly
-// reminder to Gerencia that the Business Pulse is ready to issue (decision 2026-11-11).
+// Every call is recorded in WorkerRun. Nothing here sends money. The emails it sends on its own are all internal,
+// never to a customer: the monthly reminder to Gerencia that the Business Pulse is ready (decision 2026-11-11), the
+// executive close, the budget evening email and each person's panorama with its weekly copy to the leader (2026-12-18).
 
-export const JOB_KINDS = ["MAIL_REPLIES", "CUSTOMER_MAIL", "CATALOG_SYNC", "PAY_BEHAVIOR", "PAY_BEHAVIOR_ALL", "HOUSEKEEPING", "PULSE_REMINDER", "ADMIN_DAILY", "GERENCIA_DAILY", "GERENCIA_BRIEF", "FX_RATES", "BUDGET_EVENING"] as const;
+export const JOB_KINDS = ["MAIL_REPLIES", "CUSTOMER_MAIL", "CATALOG_SYNC", "PAY_BEHAVIOR", "PAY_BEHAVIOR_ALL", "HOUSEKEEPING", "PULSE_REMINDER", "ADMIN_DAILY", "GERENCIA_DAILY", "GERENCIA_BRIEF", "FX_RATES", "BUDGET_EVENING", "PANORAMA"] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 export const JOB_LABEL: Record<JobKind, [string, string]> = {
@@ -29,6 +31,7 @@ export const JOB_LABEL: Record<JobKind, [string, string]> = {
   GERENCIA_BRIEF: ["Avisar a Gerencia por correo que el cierre ejecutivo está listo", "Email Management that the executive close is ready"],
   FX_RATES: ["Actualizar las tasas de cambio del mercado (Yahoo Finance)", "Update market exchange rates (Yahoo Finance)"],
   BUDGET_EVENING: ["Enviar el correo de la tarde del presupuesto comercial (si está encendido)", "Send the commercial budget's evening email (when turned on)"],
+  PANORAMA: ["Enviar Mi panorama: a cada persona cada día hábil y a su líder una vez por semana", "Send My outlook: to each person every working day and to their leader once a week"],
 };
 
 /** Slot keys contain "@": they stay forever (a slot runs once). Plain keys are released when the job ends. */
@@ -101,6 +104,10 @@ const HANDLERS: Record<JobKind, Handler> = {
     const { budgetEvening } = await import("./sales-insight");
     return budgetEvening();
   },
+  async PANORAMA() {
+    const { panoramaRound } = await import("./panorama");
+    return panoramaRound();
+  },
   async FX_RATES() {
     const { refreshMarket } = await import("./fx-market");
     const r = await refreshMarket();
@@ -130,6 +137,9 @@ export async function planRecurring(now = new Date()) {
   // Working days from 5 in the afternoon, company time: the job itself checks whether the email is turned on.
   const evening = eveningDue(now);
   if (evening) await enqueue("BUDGET_EVENING", {}, { dedupeKey: `BUDGET_EVENING@${evening}`, maxAttempts: 1 });
+  // Working days from 7 in the morning, company time: each person's outlook; the job reads the switches itself.
+  const pan = panoramaDue(now);
+  if (pan) await enqueue("PANORAMA", {}, { dedupeKey: `PANORAMA@${pan.day}`, maxAttempts: 1 });
   // Once a month, in its first week: the month that just ended is ready to issue.
   if (now.getUTCDate() <= 7) await enqueue("PULSE_REMINDER", {}, { dedupeKey: `PULSE_REMINDER@${day.slice(0, 7)}`, maxAttempts: 3 });
 }

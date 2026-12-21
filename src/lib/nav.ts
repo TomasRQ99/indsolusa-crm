@@ -41,6 +41,7 @@ export const MODULES: NavModule[] = [
     key: "midia", es: "MI DÍA", en: "MY DAY", match: ["/mi-dia", "/mi-plan", "/tasks", "/comunicacion", "/email", "/correo"],
     tabs: [
       { href: "/mi-dia", es: "Hoy", en: "Today" },
+      { href: "/mi-dia/panorama", es: "Mi panorama", en: "My outlook" },
       { href: "/mi-plan", es: "Mi Plan", en: "My Plan" },
       { href: "/mi-dia/calendario", es: "Calendario de casos", en: "Case calendar" },
       { href: "/mi-dia/equipo", es: "Comparar equipo", en: "Compare the team" },

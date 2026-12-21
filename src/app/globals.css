@@ -3505,3 +3505,55 @@ td > .block-chip { display: table; }
 .nq-opts { align-items: center; margin-top: 8px; }
 .nq-opts > .k { margin-right: 2px; }
 @media (max-width: 560px) { .nq-pop { max-height: 70vh; } .nq-src li { flex-wrap: wrap; gap: 6px 12px; } .nq-src li .nq-n { flex-basis: 100%; } }
+
+
+/* Mi panorama: what is coming and what to take care of, area by area (mi-dia/panorama, owner 2026-12-18). */
+.pan .note { margin-bottom: 12px; }
+.pan .bhead { flex-wrap: wrap; row-gap: 4px; }
+.pan-lights { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 16px; }
+.pan-lights a { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.pan-lights a:hover { background: var(--surface-sunken); }
+.pan-lights .pan-v { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.pan-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--ok); align-self: center; }
+.pan-dot.attn { background: var(--attn); }
+.pan-dot.risk { background: var(--risk); }
+.pan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+.pan-grid > .card { margin-bottom: 0; }
+.pan-a { border-top: 3px solid var(--ok); scroll-margin-top: 80px; }
+.pan-a.attn { border-top-color: var(--attn); }
+.pan-a.risk { border-top-color: var(--risk); }
+.pan-a h3, .pan-round h3 { margin: 12px 0 4px; font-size: 12px; line-height: 16px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+.pan-have { margin: 0 0 4px; font-size: 13px; color: var(--ink-2); }
+.pan-l { list-style: none; margin: 0; padding: 0; }
+ol.pan-l { counter-reset: pan; }
+ol.pan-l > li { counter-increment: pan; }
+ol.pan-l > li::before { content: counter(pan) "."; font-weight: 700; margin-right: 6px; }
+.pan-l > li { padding: 7px 0 7px 10px; border-left: 3px solid var(--line-strong); border-top: 1px solid var(--line); font-size: 13px; line-height: 19px; overflow-wrap: anywhere; }
+.pan-l > li:first-child { border-top: 0; }
+.pan-l > li.attn { border-left-color: var(--attn); }
+.pan-l > li.risk { border-left-color: var(--risk); }
+.pan-l > li > a { margin-right: 6px; }
+.pan-l > li .sig { margin-left: 6px; vertical-align: baseline; }
+.pan-area { font-size: 11px; line-height: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); margin-right: 6px; }
+.pan-more > summary { cursor: pointer; font-size: 12px; color: var(--brand); padding: 6px 0 2px 13px; }
+.pan-more > .pan-l > li:first-child { border-top: 1px solid var(--line); }
+.pan-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0 0 12px; font-size: 13px; }
+.pan-dl dt { font-weight: 600; color: var(--ink-2); }
+.pan-dl dd { margin: 0; }
+.pan-f { display: inline-block; margin-left: 8px; }
+.pan-miss { color: var(--risk); }
+.pan-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pan-btns form { margin: 0; }
+.pan-foot { display: block; margin: 6px 0 0; }
+.pan-round { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pan-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; }
+.pan-chk input { width: auto; margin: 0; }
+.pan-team { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pan-team th, .pan-team td { padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; text-align: left; }
+.pan-team thead th { border-top: 0; font-size: 12px; color: var(--ink-2); }
+.pan-team tbody th { font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); min-width: 150px; width: 200px; }
+.pan-team tbody th .src { display: block; font-weight: 400; white-space: normal; }
+.pan-team .sig, .pan-team td > .src { white-space: nowrap; }
+.pan-teamfirst { min-width: 260px; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .pan-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .pan-dl { grid-template-columns: minmax(0, 1fr); gap: 2px 0; } .pan-dl dd { margin-bottom: 8px; } .pan-f { display: block; margin: 6px 0 0; } .pan-lights { grid-template-columns: minmax(0, 1fr); } }
