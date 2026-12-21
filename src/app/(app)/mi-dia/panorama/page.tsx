@@ -111,7 +111,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
     mio: t(`Listo: SOLU te envió tu panorama de hoy a ${user.email}.`, `Done: SOLU sent today's outlook to ${user.email}.`),
     lider: t(`Listo: SOLU compartió tu panorama de hoy con ${leaderNames || "tu líder"}.`, `Done: SOLU shared today's outlook with ${leaderNames || "your leader"}.`),
     recibir: t("Listo: vuelves a recibir tu panorama por correo cada día hábil.", "Done: you receive your outlook by email again every working day."),
-    "no-recibir": t("Listo: ya no recibes tu panorama por correo. Aquí sigue disponible, y tu líder lo sigue recibiendo cada semana.", "Done: you no longer receive your outlook by email. It stays available here, and your leader still gets it every week."),
+    "no-recibir": s.weekly ? t("Listo: ya no recibes tu panorama por correo. Aquí sigue disponible, y tu líder lo sigue recibiendo cada semana.", "Done: you no longer receive your outlook by email. It stays available here, and your leader still gets it every week.") : t("Listo: ya no recibes tu panorama por correo. Aquí sigue disponible.", "Done: you no longer receive your outlook by email. It stays available here."),
     envios: t("Listo: los envíos automáticos quedaron como los marcaste.", "Done: the automatic emails are set as you marked them."),
   };
   const ERR: Record<string, string> = {
@@ -186,7 +186,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
           <dt>{t("Cada día hábil", "Every working day")}</dt>
           <dd>
             {sample ? t("Las personas de ejemplo no reciben correos.", "Sample people do not receive emails.")
-              : !s.daily ? t("El envío diario está apagado para todos.", "The daily email is turned off for everyone.")
+              : !s.daily ? t("El envío diario está apagado para todos. Gerencia lo enciende en esta misma pantalla.", "The daily email is turned off for everyone. Management turns it on on this same screen.")
               : off ? (mine ? t("Lo tienes apagado: no te llega por correo.", "You turned it off: it does not reach you by email.") : t(`${pan.person} lo tiene apagado: no le llega por correo.`, `${pan.person} turned it off: it does not reach them by email.`))
               : mine ? t(`SOLU te lo envía a ${target.email} desde las ${hour} (hora de Colombia), si hay algo registrado.`, `SOLU sends it to ${target.email} from ${hour} (Colombia time), when something is on record.`)
               : t(`SOLU se lo envía a ${pan.person} desde las ${hour} (hora de Colombia), si hay algo registrado.`, `SOLU sends it to ${pan.person} from ${hour} (Colombia time), when something is on record.`)}
@@ -198,7 +198,7 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
           </dd>
           <dt>{t("Una vez por semana", "Once a week")}</dt>
           <dd>
-            {!s.weekly ? t("El envío semanal al líder está apagado para todos.", "The weekly email to the leader is turned off for everyone.")
+            {!s.weekly ? t("El envío semanal al líder está apagado para todos. Gerencia lo enciende en esta misma pantalla.", "The weekly email to the leader is turned off for everyone. Management turns it on on this same screen.")
               : leaders.length === 0 ? <><b className="pan-miss">{mine ? t("Falta: tu líder.", "Missing: your leader.") : t("Falta: su líder.", "Missing: their leader.")}</b> {t("Nadie lo recibe cada semana. Gerencia lo registra en", "Nobody receives it every week. Management records it in")} <Link href="/equipo/claridad">{t("EQUIPO → Claridad de roles", "TEAM → Role clarity")}</Link>.</>
               : byRole ? <>{t(`El primer día hábil de la semana lo recibe ${leaderNames}, por su cargo (${es ? ROLE_LABEL[leaders[0].role].es : ROLE_LABEL[leaders[0].role].en}), porque no hay un líder registrado.`, `On the first working day of the week it goes to ${leaderNames}, by role (${ROLE_LABEL[leaders[0].role].en}), because no leader is on record.`)} {t("Para que le llegue a otra persona, Gerencia registra el líder en", "For it to reach someone else, Management records the leader in")} <Link href="/equipo/claridad">{t("EQUIPO → Claridad de roles", "TEAM → Role clarity")}</Link>.</>
               : t(`El primer día hábil de la semana lo recibe ${leaderNames}, junto con el de las demás personas que acompaña.`, `On the first working day of the week it goes to ${leaderNames}, together with the other people they accompany.`)}

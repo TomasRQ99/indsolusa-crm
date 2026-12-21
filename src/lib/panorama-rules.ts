@@ -45,7 +45,8 @@ export type Panorama = {
 
 /** `roundBy` / `roundAt`: who last changed the two switches for the whole team, and when (a person turning their own email off does not count). */
 export type PanSettings = { daily: boolean; weekly: boolean; off: string[]; roundBy: string | null; roundAt: string | null };
-export const DEFAULT_PAN_SETTINGS: PanSettings = { daily: true, weekly: true, off: [], roundBy: null, roundAt: null };
+/** Both emails start off: Gerencia turns them on after seeing the screen (owner, 2026-12-21). */
+export const DEFAULT_PAN_SETTINGS: PanSettings = { daily: false, weekly: false, off: [], roundBy: null, roundAt: null };
 export function readPanSettings(v: unknown): PanSettings {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   return {

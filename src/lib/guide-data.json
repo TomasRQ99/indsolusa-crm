@@ -172,16 +172,16 @@
    "m": "midia",
    "t": "Mi panorama por correo: recibirlo cada día y compartirlo con tu líder",
    "path": "MI DÍA → Mi panorama · Quién lo recibe",
-   "why": "SOLU te envía tu panorama por correo cada día hábil, y a tu líder una vez por semana. Aquí lo pides en el momento, lo compartes o dejas de recibirlo.",
+   "why": "Cuando Gerencia enciende los envíos, SOLU te manda tu panorama por correo cada día hábil, y a tu líder una vez por semana. Aquí lo pides en el momento, lo compartes o dejas de recibirlo.",
    "steps": [
     "Abre [[MI DÍA]], haz clic en la pestaña [[Mi panorama]] y baja hasta «Quién lo recibe».",
-    "Lee «Cada día hábil»: dice a qué correo te llega y desde qué hora. Lee «Una vez por semana»: dice quién lo recibe el primer día hábil de la semana.",
+    "Lee «Cada día hábil»: dice a qué correo te llega y desde qué hora, o que el envío está apagado. Lee «Una vez por semana»: dice quién lo recibe el primer día hábil de la semana.",
     "Para recibirlo en este momento, haz clic en [[Enviármelo ahora]].",
     "Para que tu líder lo reciba hoy, sin esperar a la semana siguiente, haz clic en [[Compartir con mi líder ahora]].",
-    "Para dejar de recibirlo, haz clic en «Dejar de recibirlo por correo». Para recibirlo otra vez, haz clic en «Volver a recibirlo por correo».",
-    "Si eres de Gerencia: en «Envíos automáticos para todo el equipo» marca o desmarca los dos envíos y haz clic en «Guardar envíos»."
+    "Con el envío diario encendido: para dejar de recibirlo, haz clic en «Dejar de recibirlo por correo». Para recibirlo otra vez, haz clic en «Volver a recibirlo por correo».",
+    "Si eres de Gerencia: en «Envíos automáticos para todo el equipo» marca «Enviar a cada persona su panorama cada día hábil» y «Enviar al líder el panorama de su equipo una vez por semana», o desmárcalos, y haz clic en «Guardar envíos»."
    ],
-   "expect": "El correo diario sale desde las 7:00 a. m. (hora de Colombia) y solo si hay algo registrado a tu nombre. El semanal lo recibe tu líder o tu mentor; si no hay un líder registrado, lo recibe Dirección Comercial o Gerencia por su cargo. Si dice «Falta: tu líder», Gerencia lo registra en EQUIPO → Claridad de roles. Dejar de recibir el correo diario no cambia el envío semanal a tu líder. Estos correos son internos: ningún cliente los recibe."
+   "expect": "Los dos envíos automáticos empiezan apagados: Gerencia los enciende en esta pantalla. «Enviármelo ahora» y «Compartir con mi líder ahora» funcionan aunque estén apagados. Encendido, el correo diario sale desde las 7:00 a. m. (hora de Colombia) y solo si hay algo registrado a tu nombre. El semanal lo recibe tu líder o tu mentor; si no hay un líder registrado, lo recibe Dirección Comercial o Gerencia por su cargo. Si dice «Falta: tu líder», Gerencia lo registra en EQUIPO → Claridad de roles. Dejar de recibir el correo diario no cambia el envío semanal a tu líder. Estos correos son internos: ningún cliente los recibe."
   },
   {
    "id": "panorama-equipo",
@@ -195,7 +195,7 @@
     "Lee la tabla: una fila por persona y una columna por frente, con su estado. Primero aparece quien tiene algo en riesgo, luego quien tiene más por cuidar. La última columna, «Por dónde empezar», trae lo primero que conviene conversar con esa persona.",
     "Haz clic en el nombre de una persona para abrir su panorama completo. Para volver al tuyo, haz clic en «Volver al mío»."
    ],
-   "expect": "El primer día hábil de cada semana SOLU envía por correo a cada líder el panorama de las personas que tiene a su cargo. Sirve para la conversación de la semana, no para revisar lo que ya pasó. El panorama de una persona lo ven ella misma, quien la lidera o la acompaña como mentor, Gerencia y Dirección Comercial."
+   "expect": "Si Gerencia tiene encendido el envío semanal, el primer día hábil de cada semana SOLU envía por correo a cada líder el panorama de las personas que tiene a su cargo. Sirve para la conversación de la semana, no para revisar lo que ya pasó. El panorama de una persona lo ven ella misma, quien la lidera o la acompaña como mentor, Gerencia y Dirección Comercial."
   },
   {
    "id": "miplan",

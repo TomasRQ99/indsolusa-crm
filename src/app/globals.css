@@ -3546,7 +3546,7 @@ ol.pan-l > li::before { content: counter(pan) "."; font-weight: 700; margin-righ
 .pan-btns form { margin: 0; }
 .pan-foot { display: block; margin: 6px 0 0; }
 .pan-round { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.pan-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; }
+.pan-chk { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; color: var(--ink); }
 .pan-chk input { width: auto; margin: 0; }
 .pan-team { width: 100%; border-collapse: collapse; font-size: 13px; }
 .pan-team th, .pan-team td { padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; text-align: left; }

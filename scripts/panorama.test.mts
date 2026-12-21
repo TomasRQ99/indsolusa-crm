@@ -87,12 +87,13 @@ test("the leader's email goes out on the first working day of the week, also whe
   assert.deepEqual(panoramaDue(bogota(2027, 1, 13, 8)), { day: "2027-01-13", weekly: false });
 });
 
-test("the switches: on by default, a damaged value never turns anything on or off by surprise", () => {
-  assert.deepEqual(readPanSettings(null), { daily: true, weekly: true, off: [], roundBy: null, roundAt: null });
-  assert.deepEqual(readPanSettings({ daily: false, off: ["a", "a", "", 3, "b"] }), { daily: false, weekly: true, off: ["a", "b"], roundBy: null, roundAt: null });
-  assert.deepEqual(readPanSettings({ weekly: false, roundBy: " Ana ", roundAt: "2026-12-18T15:00:00.000Z" }), { daily: true, weekly: false, off: [], roundBy: "Ana", roundAt: "2026-12-18T15:00:00.000Z" });
+test("the switches: off until Gerencia turns them on, a damaged value never turns anything on by surprise", () => {
+  assert.deepEqual(readPanSettings(null), { daily: false, weekly: false, off: [], roundBy: null, roundAt: null });
+  assert.deepEqual(readPanSettings({ daily: true, off: ["a", "a", "", 3, "b"] }), { daily: true, weekly: false, off: ["a", "b"], roundBy: null, roundAt: null });
+  assert.deepEqual(readPanSettings({ weekly: true, roundBy: " Ana ", roundAt: "2026-12-18T15:00:00.000Z" }), { daily: false, weekly: true, off: [], roundBy: "Ana", roundAt: "2026-12-18T15:00:00.000Z" });
+  assert.deepEqual(readPanSettings({ daily: "sí", weekly: 1 }), { daily: false, weekly: false, off: [], roundBy: null, roundAt: null });
   assert.equal(readPanSettings({ roundBy: "", roundAt: "ayer" }).roundAt, null);
-  assert.deepEqual(readPanSettings("x"), { daily: true, weekly: true, off: [], roundBy: null, roundAt: null });
+  assert.deepEqual(readPanSettings("x"), { daily: false, weekly: false, off: [], roundBy: null, roundAt: null });
 });
 
 const sample = () => pan([
