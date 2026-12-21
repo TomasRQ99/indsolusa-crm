@@ -12,6 +12,8 @@ import { outlookErrorCode, placeTasksInOutlook, taskEventContent } from "@/lib/o
 import { buildWeek, dayOfInstant, ensureSeries, placeInWeek } from "@/lib/week";
 import { activityOf, clampMinutes, dayOf, DEFAULT_MINUTES, hm, isFamily, iso, minutesOf, parseWeek, snap, weekdayOf, weekStartOf, type Family } from "@/lib/week-rules";
 import { isResult, parseWorked, RESULT, resultName, timerReading, type Result } from "@/lib/day-rules";
+import { readSaid, type VoiceBlock, type VoiceRead } from "@/lib/day-voice";
+import { saidNote } from "@/lib/voice-rules";
 
 // MI SEMANA: what each button does. A work block is a to-do with time, so everything here writes Task; the
 // calendar in Outlook follows when the person connected it, and a failure there never loses the block.
@@ -281,7 +283,7 @@ export async function scheduleDue(w: string): Promise<Done> {
     const spot = free >= minutes ? placeInWeek(week, minutes, { day: s.day, by }, user.workdayMinutes) : null;
     if (!spot || !(await makeBlock(user, s, spot, minutes))) { left++; continue; }
     placed++; free -= minutes;
-    week = { ...week, blocks: [...week.blocks, { id: `new-${placed}`, title: s.title, day: spot.day, start: spot.start, minutes, family: s.family, guessed: false, activity: null, purpose: null, done: false, account: null, dealId: null, dealCode: null, refLabel: null, href: null, seriesId: null, inOutlook: false, due: null, from: null, real: 0, timerAt: null, result: null, accountHref: null, log: [] }] };
+    week = { ...week, blocks: [...week.blocks, { id: `new-${placed}`, title: s.title, day: spot.day, start: spot.start, minutes, family: s.family, guessed: false, activity: null, purpose: null, done: false, account: null, dealId: null, dealCode: null, refLabel: null, href: null, seriesId: null, inOutlook: false, due: null, from: null, real: 0, timerAt: null, result: null, unplanned: false, accountHref: null, log: [] }] };
   }
   refreshApp();
   if (!due.length) return { ok: true, msg: say(user, "No hay sugerencias con fecha en esta semana.", "No suggestion has a date in this week.") };
@@ -403,7 +405,7 @@ async function noteOnNeed(user: SessionUser, task: { dealId: string | null }, su
 
 /** «Registrar avance» (time worked, told by hand, and what moved) and «Añadir nota» (the note alone). The block
  *  stays open. Time told by hand counts on the day it is told. */
-export async function logProgress(taskId: string, input: { worked?: string; text?: string }): Promise<Done> {
+export async function logProgress(taskId: string, input: { worked?: string; text?: string; via?: "VOICE" }): Promise<Done> {
   const { user, task } = await ownBlock(taskId);
   if (!task) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
   const text = String(input.text ?? "").trim().slice(0, 1000);
@@ -412,7 +414,7 @@ export async function logProgress(taskId: string, input: { worked?: string; text
   if (raw && minutes == null) return badTime(user);
   if (!minutes && !text) return { ok: false, msg: say(user, "Escribe cuánto trabajaste o una nota.", "Write how long you worked or a note.") };
   await db.$transaction([
-    ...(minutes ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: today(), kind: "TIME", minutes, source: "MANUAL" } })] : []),
+    ...(minutes ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: today(), kind: "TIME", minutes, source: input.via === "VOICE" ? "VOICE" : "MANUAL" } })] : []),
     ...(text ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: today(), kind: "NOTE", text } })] : []),
   ]);
   if (text) await noteOnNeed(user, task, text, null);
@@ -436,6 +438,8 @@ const closeSchema = z.object({
   next: z.string().trim().max(200).optional(), nextOn: z.string().optional(),
   /** «Reprogramado»: where the block goes */
   day: z.string().optional(), time: z.string().optional(),
+  /** the time was said aloud («Registrar por voz») */
+  via: z.enum(["VOICE"]).optional(),
 });
 export type CloseInput = z.input<typeof closeSchema>;
 
@@ -454,7 +458,7 @@ export async function closeBlock(taskId: string, input: CloseInput): Promise<Don
   const reading = task.timerAt ? timerReading(task.timerAt, at, sameDay(task.timerAt)) : null;
   const measured = reading?.trusted && reading.minutes >= 1 ? reading.minutes : null;
   const minutes = told ?? measured;
-  const source = told != null && !(measured != null && Math.abs(told - measured) <= 1) ? "MANUAL" : "TIMER";
+  const source = told != null && !(measured != null && Math.abs(told - measured) <= 1) ? (v.via === "VOICE" ? "VOICE" : "MANUAL") : "TIMER";
   const time = minutes ? [db.workEntry.create({ data: { taskId: task.id, userId: user.id, day: now, kind: "TIME", minutes, source } })] : [];
   const worked = minutes ? say(user, ` Tiempo real: ${hm(minutes)}.`, ` Real time: ${hm(minutes)}.`) : "";
 
@@ -513,6 +517,99 @@ export async function closeBlock(taskId: string, input: CloseInput): Promise<Don
   }
   refreshApp();
   return { ok: true, msg: say(user, `Bloque cerrado: ${RESULT[result].name.es.toLowerCase()}.`, `Block closed: ${RESULT[result].name.en.toLowerCase()}.`) + worked + where };
+}
+
+// ---------- Mi día · «Registrar por voz» (document §18-C, §19, §20) ----------
+
+/** Bogotá hour of an instant, "14:00". */
+const hourOf = (at: Date | null) => { if (!at) return null; const b = new Date(at.getTime() - 5 * 3600000); return hour(b.getUTCHours() * 60 + b.getUTCMinutes()); };
+const voiceSelect = { id: true, title: true, scheduledAt: true, family: true, activity: true, status: true, deal: { select: { code: true } }, account: { select: { name: true } } } as const;
+const asVoiceBlock = (k: { id: string; title: string; scheduledAt: Date | null; family: string | null; activity: string | null; deal: { code: string | null } | null; account: { name: string } | null }): VoiceBlock =>
+  ({ id: k.id, title: k.title, start: hourOf(k.scheduledAt), family: k.family, activity: k.activity, code: k.deal?.code ?? null, account: k.account?.name ?? null });
+
+/** The person's open blocks of today and of the earlier days of this week (what they may be speaking about), and
+ *  their open Needs and customers (what work that was not planned may be tied to). */
+async function voiceContext(user: SessionUser) {
+  const now = today(), ws = weekStartOf(now), end = addDays(now, 1);
+  const [tasks, deals, accounts] = await Promise.all([
+    db.task.findMany({ where: { assigneeId: user.id, status: "OPEN", OR: [{ scheduledAt: { gte: bogotaTime(ws, 0), lt: bogotaTime(end, 0) } }, { scheduledAt: null, plannedFor: { gte: ws, lte: now } }] }, select: voiceSelect, orderBy: [{ plannedFor: "desc" }, { scheduledAt: "asc" }], take: 30 }),
+    db.deal.findMany({ where: { ownerId: user.id, stage: { not: "LOST" }, closedAt: null, resultAchievedAt: null }, select: { code: true, title: true, account: { select: { name: true } } }, orderBy: { updatedAt: "desc" }, take: 40 }),
+    db.account.findMany({ where: { ownerId: user.id, internal: false }, select: { name: true }, orderBy: { name: "asc" }, take: 80 }),
+  ]);
+  const links = [...deals.map((d) => `${d.code ? `${d.code} · ` : ""}${d.account.name} · ${d.title}`.slice(0, 160)), ...accounts.map((a) => a.name.slice(0, 160))];
+  return { blocks: tasks.map(asVoiceBlock), links: [...new Set(links)] };
+}
+
+export type VoiceAnswer = { ok: true; read: VoiceRead; blocks: { id: string; title: string; start: string | null }[]; links: string[] } | { ok: false; msg: string };
+
+/** What SOLU proposes from what the person said: about the block they opened, or, from «Tu día», about whichever of
+ *  today's blocks it was (none = work that was not planned). Nothing is saved here. */
+export async function readVoice(input: { text: string; taskId?: string | null }): Promise<VoiceAnswer> {
+  const user = await requireUser();
+  const text = String(input.text ?? "").trim();
+  if (text.length < 3) return { ok: false, msg: say(user, "Di o escribe qué pasó: cuánto trabajaste, qué cambió y qué sigue.", "Say or write what happened: how long you worked, what changed and what comes next.") };
+  let block: VoiceBlock | null = null;
+  if (input.taskId) {
+    const k = await db.task.findFirst({ where: { id: input.taskId, assigneeId: user.id }, select: voiceSelect });
+    if (!k) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
+    block = asVoiceBlock(k);
+  }
+  const ctx = block ? { blocks: [], links: [] } : await voiceContext(user);
+  const read = await readSaid({ text, lang: user.lang === "EN" ? "EN" : "ES", userName: user.name, today: iso(today()), block, blocks: ctx.blocks, links: ctx.links });
+  return { ok: true, read, blocks: ctx.blocks.map((b) => ({ id: b.id, title: b.title, start: b.start })), links: ctx.links };
+}
+
+const voiceSchema = z.object({
+  /** the block it was about; empty = work that was not planned, which becomes a block of today */
+  taskId: z.string().nullable().optional(),
+  title: z.string().trim().max(200).optional(), family: z.string().optional(), activity: z.string().optional(), link: z.string().trim().max(160).optional(),
+  worked: z.string().trim().max(40).optional(),
+  result: z.string().optional(),
+  outcome: z.string().trim().max(300).optional(), pending: z.string().trim().max(200).optional(),
+  next: z.string().trim().max(200).optional(), nextOn: z.string().optional(),
+  moveTo: z.string().optional(), moveTime: z.string().optional(),
+  /** true: close the block with the result; false: only note the progress (the block stays open) */
+  close: z.boolean(),
+  /** it was said aloud (not typed) */
+  spoken: z.boolean().optional(),
+});
+export type VoiceInput = z.input<typeof voiceSchema>;
+
+/** The person confirms what SOLU proposed (document §19: "El usuario confirma"). With a result, the block closes the
+ *  way «Finalizar» closes it; without one, it is progress and the block stays open. Work that was not planned becomes
+ *  a block of today, marked as not planned, so it never counts as planned time. */
+export async function confirmVoice(input: VoiceInput): Promise<Done> {
+  const user = await requireUser();
+  const f = voiceSchema.safeParse(input);
+  if (!f.success) return { ok: false, msg: say(user, "No pude leer lo que confirmaste. Revísalo e inténtalo de nuevo.", "I could not read what you confirmed. Check it and try again.") };
+  const v = f.data;
+  const worked = v.worked ?? "";
+  if (worked && parseWorked(worked) == null) return badTime(user);
+  const result = v.close ? (isResult(v.result) ? v.result : null) : null;
+  if (v.close && !result) return { ok: false, msg: say(user, "Elige qué cambió, o guarda solo el avance.", "Choose what changed, or save the progress only.") };
+  if (result === "MOVED" && !isDay(v.moveTo)) return { ok: false, msg: say(user, "Elige el día al que pasa el bloque.", "Choose the day the block moves to.") };
+  const note = saidNote(v.outcome ?? "", v.pending ?? "", es(user));
+  if (!v.close && !worked && !note) return { ok: false, msg: say(user, "Di o escribe cuánto trabajaste o qué pasó.", "Say or write how long you worked or what happened.") };
+  const via = v.spoken ? ("VOICE" as const) : undefined;
+
+  let taskId = v.taskId ?? null, made = "";
+  if (taskId) {
+    const { task } = await ownBlock(taskId);
+    if (!task) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
+    if (v.close && task.status === "DONE") return { ok: false, msg: say(user, "Ese bloque ya está cerrado. Puedes anotar el avance, o abrirlo de nuevo.", "That block is already closed. You can note the progress, or open it again.") };
+  } else {
+    const title = (v.title ?? "").trim();
+    if (!title) return { ok: false, msg: say(user, "Ponle un nombre al trabajo que hiciste.", "Give the work you did a name.") };
+    const family: Family | null = isFamily(v.family) ? v.family : activityOf(v.activity)?.family ?? null;
+    const now = today();
+    const task = await db.task.create({ data: { title: title.slice(0, 200), family, activity: activityOf(v.activity)?.key ?? null, assigneeId: user.id, dueDate: now, plannedFor: now, estimateMinutes: clampMinutes(parseWorked(worked) ?? DEFAULT_MINUTES), unplanned: true, ...(await tie(user, v.link)) } });
+    taskId = task.id;
+    made = say(user, "Quedó en tu día como trabajo no planeado. ", "It is in your day as work that was not planned. ");
+  }
+  const done = v.close && result
+    ? await closeBlock(taskId, { result, worked, text: note, next: v.next ?? "", nextOn: v.nextOn, day: v.moveTo, time: v.moveTime, via })
+    : await logProgress(taskId, { worked, text: note, via });
+  return { ...done, msg: made + done.msg };
 }
 
 // ---------- Blocks that repeat every week ----------

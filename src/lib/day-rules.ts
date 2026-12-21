@@ -83,9 +83,12 @@ export function timerText(seconds: number) {
   return h ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`;
 }
 
-/** «Planeado: 60 min · Real: 85 min» (document §22). With no real time on record it says so; it never guesses. */
-export function plannedVsReal(planned: number, real: number, es: boolean) {
-  return es ? `Planeado: ${hm(planned)} · Real: ${real > 0 ? hm(real) : "sin registrar"}` : `Planned: ${hm(planned)} · Actual: ${real > 0 ? hm(real) : "not recorded"}`;
+/** «Planeado: 60 min · Real: 85 min» (document §22). With no real time on record it says so; it never guesses.
+ *  `planned` null: the work was not planned (told afterwards), so there is nothing planned to compare with. */
+export function plannedVsReal(planned: number | null, real: number, es: boolean) {
+  const r = real > 0 ? hm(real) : es ? "sin registrar" : "not recorded";
+  if (planned == null) return es ? `No planeado · Real: ${r}` : `Not planned · Actual: ${r}`;
+  return es ? `Planeado: ${hm(planned)} · Real: ${r}` : `Planned: ${hm(planned)} · Actual: ${r}`;
 }
 
 // ---------- The matters of the day (document §15): 5 to 7, by family, never 40 ----------

@@ -19,18 +19,19 @@
    "In [[MI DÍA]], scroll down to “Your day”. Next to the title it says what is planned, the real time on record and what is available today.",
    "Each row is a block of your week or a fixed commitment (an Outlook meeting, a project date or a planned visit). The “Now” line separates what has started from what is coming; what has no hour goes at the end, “no hour”.",
    "On each block: [[▶ Iniciar]] starts the timer, [[Finalizar]] closes it and [[Más]] opens the block's window with all its actions.",
-   "[[+ Bloque]] adds a block for today. [[Ver semana]] opens MY DAY → My week.",
+   "[[🎙 Registrar por voz]] lets you say what happened on a block and SOLU notes it (see the guide “Log by voice”). [[+ Bloque]] adds a block for today. [[Ver semana]] opens MY DAY → My week.",
    "If a block from an earlier day this week was left open, it shows under “From earlier days, still open”: [[Pasar a hoy]] brings it to today, or close it with [[Finalizar]]. “Tomorrow” shows in one line what you already have for the next day; click it to see the detail."
   ],
   "expect": "The blocks are the same as in My week: what you change here changes there. If your Outlook is connected, your meetings show with their time. Real time is for planning better; it is never used to measure anyone, and going over the plan is never painted red."
  },
  "dia-tiempo-real": {
-  "t": "A block's real time: by timer or by hand",
+  "t": "A block's real time: by timer, by voice or by hand",
   "why": "Knowing how long each thing really took helps you plan next week. You say it, with one click.",
   "steps": [
    "On the block's row, click [[▶ Iniciar]]. The timer runs and “Timer running” shows above “Your day”.",
    "When you stop, click [[■ Detener]]. SOLU counts the time and the block stays open.",
    "Only one timer runs at a time: if you start another block, SOLU stops the previous one and tells you how much it counted.",
+   "You can also say it: click [[🎙 Registrar por voz]] and say how long you worked, for example “I spent an hour and twenty minutes on this quote”. SOLU takes the time and you confirm it.",
    "If you did not use the timer, open the block with [[Más]] and click [[Registrar avance]]. Type the time under “I worked” (for example 45 min, 1:15 or 1 h 30) and, if you want, “What moved forward? (optional)”. Click [[Guardar avance]].",
    "Everything stays under “What has happened on this block”. A line of time noted by mistake is removed with [[Quitar]]."
   ],
@@ -43,10 +44,22 @@
    "Click [[Finalizar]] on the block's row or in the block's window.",
    "Under “What changed?” choose one: Finished, Moved forward, Waiting on someone, Needs a decision, Blocked, Rescheduled or Not needed.",
    "SOLU proposes the next move and its date (the next working day). Change them if you want; with “Finished” and “Not needed” they are optional.",
-   "If you did not use the timer, type the “Real time (optional)” or click “It was as planned”.",
+   "If you did not use the timer, type the “Real time (optional)” or click “It was as planned”. To leave a note, the 🎙 microphone next to “Note (optional)” dictates it.",
    "Click [[Cerrar bloque]]."
   ],
   "expect": "If the block is tied to a Need, the next move (or the wait, with its date) goes to the Need and what happened goes to its history; if not, it goes into your week on that day, as a block with no hour. “Rescheduled” does not close the block: it moves it to the day and hour you choose. A closed block is reopened with “Open again”."
+ },
+ "dia-voz": {
+  "t": "Log by voice: say what happened and SOLU notes it",
+  "why": "Telling what you did takes less than writing it. You say how long you worked, what changed and what comes next; SOLU proposes the record and you confirm it.",
+  "steps": [
+   "In “Your day”, click [[🎙 Registrar por voz]]. Inside a block ([[Más]] → [[🎙 Registrar por voz]]) you speak about that block only.",
+   "Click [[🎙 Hablar]] and say what happened. For example: “I worked an hour and a half on the Colanta proposal. I found a direct manufacturer. Freight is missing. Tomorrow I must confirm with the supplier.” When you finish, tap the button again.",
+   "SOLU proposes the “Block” you spoke about (or “Work not planned”, if it was not in your day), the “Real time”, “What was achieved”, “Still missing (optional)”, “What changed?” and the next move with its date. Correct what is wrong.",
+   "Click [[Confirmar y cerrar el bloque]] to close it, or [[Guardar solo el avance]] if the block stays open. [[Volver a dictar]] lets you say it again.",
+   "If you prefer writing, write under “What you said (you can correct it or write it)” and click [[Ver lo que SOLU propone]]."
+  ],
+  "expect": "Nothing is saved until you confirm. Your browser does the dictation (Chrome, Edge or Safari): SOLU never receives or keeps the audio, only the text you confirm. Time said aloud shows as “by voice” in the block's history. Work that was not planned goes into your day as “Not planned”: its real time counts, but it does not add to what was planned. If the AI is off, SOLU reads it with its own rules and tells you so."
  },
  "miplan": {
   "t": "My week: your week by hours",
@@ -68,7 +81,7 @@
    "Write under “What will you work on?” and choose the “Family”, the day, the hour and the duration. If you want, tie it to a Need or a customer under “Related to (optional)”.",
    "Click [[Agendar bloque]]. The block shows in the week.",
    "To move it, drag it to another day or hour. To change how long it lasts, pull its bottom edge.",
-   "Click the block to open it. At the top are [[▶ Iniciar]], [[Finalizar]], [[Registrar avance]], [[Añadir nota]], [[Reprogramar]] and [[Delegar]]. Under “Change the block” you change what is written; right there [[Llevar a la próxima semana]] takes it to the following week, [[Quitar de la semana]] leaves it in your to-dos with no hour and [[Borrar]] deletes it."
+   "Click the block to open it. At the top are [[▶ Iniciar]], [[🎙 Registrar por voz]], [[Finalizar]], [[Registrar avance]], [[Añadir nota]], [[Reprogramar]] and [[Delegar]]. Under “Change the block” you change what is written; right there [[Llevar a la próxima semana]] takes it to the following week, [[Quitar de la semana]] leaves it in your to-dos with no hour and [[Borrar]] deletes it."
   ],
   "expect": "The figures at the top change with every move. If you do not choose a family, SOLU reads it from what the block is tied to (an open quote is “Convert the future”, an accepted order is “Deliver”) and you can change it. A block with no family counts as “No family” until you give it one. If your Outlook is connected, the event follows the block. A block that already has real time is not deleted: it is closed with “Finish”."
  },

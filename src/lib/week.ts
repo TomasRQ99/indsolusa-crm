@@ -30,6 +30,7 @@ export type WeekBlock = {
   /** Mi día · minutes really worked, as the person told them (timer or by hand); 0 = none on record */ real: number;
   /** the instant its timer started, while it runs */ timerAt: string | null;
   /** what changed when it was closed (day-rules RESULT) */ result: string | null;
+  /** work done without having been planned, told afterwards: it does not count as planned */ unplanned: boolean;
   /** the customer's page, when the block is tied to one */ accountHref: string | null;
   log: BlockLog[];
 };
@@ -78,7 +79,7 @@ export async function ensureSeries(user: { id: string }, weekStart: Date, now: D
 
 const blockSelect = {
   id: true, title: true, status: true, dueDate: true, plannedFor: true, scheduledAt: true, estimateMinutes: true, outlookEventId: true, family: true, activity: true, purpose: true,
-  refLabel: true, refHref: true, sourceKey: true, seriesId: true, delegatedByName: true, projectId: true, explorationId: true, accountId: true, timerAt: true, result: true,
+  refLabel: true, refHref: true, sourceKey: true, seriesId: true, delegatedByName: true, projectId: true, explorationId: true, accountId: true, timerAt: true, result: true, unplanned: true,
   account: { select: { id: true, name: true } }, deal: { select: { id: true, code: true, stage: true, poAcceptedAt: true } },
 } as const;
 
@@ -147,7 +148,7 @@ export async function buildWeek(user: Who, weekStart: Date, now: Date = today(),
       dealId: k.deal?.id ?? null, dealCode: k.deal?.code ?? null, refLabel: k.refLabel,
       href: k.refHref ?? (k.deal ? `/deals/${k.deal.id}` : k.account ? `/accounts/${k.account.id}` : k.projectId ? `/proyectos/${k.projectId}` : null),
       seriesId: k.seriesId, inOutlook: !!k.outlookEventId, due: k.dueDate ? iso(k.dueDate) : null, from: k.delegatedByName,
-      real: realBy.get(k.id) ?? 0, timerAt: k.timerAt ? k.timerAt.toISOString() : null, result: k.result, accountHref: k.account ? `/accounts/${k.account.id}` : null, log: logBy.get(k.id) ?? [],
+      real: realBy.get(k.id) ?? 0, timerAt: k.timerAt ? k.timerAt.toISOString() : null, result: k.result, unplanned: k.unplanned, accountHref: k.account ? `/accounts/${k.account.id}` : null, log: logBy.get(k.id) ?? [],
     };
   };
   const blocks = tasks.map(toBlock).filter((b) => b.day >= iso(weekStart) && b.day < iso(weekEnd));
@@ -180,12 +181,12 @@ export async function buildWeek(user: Who, weekStart: Date, now: Date = today(),
     const trip = trips.find((m) => m.startDate <= date && date <= m.endDate);
     days.push({
       day: key, today: date.getTime() === now.getTime(), past: date < now, off, trip: trip ? trip.destination : null, workday, fixed: cap.fixed, available: cap.available,
-      scheduled: blocks.filter((b) => b.day === key).reduce((s, b) => s + b.minutes, 0), real: realByDay.get(key) ?? 0,
+      scheduled: blocks.filter((b) => b.day === key && !b.unplanned).reduce((s, b) => s + b.minutes, 0), real: realByDay.get(key) ?? 0,
     });
   }
   const load = weekLoad(days, user.bufferPct);
   const byFamily = { FUTURO: 0, CONVERTIR: 0, CUMPLIR: 0, CAJA: 0, RECURSOS: 0, NONE: 0 } as Record<Family | "NONE", number>;
-  for (const b of blocks) byFamily[b.family ?? "NONE"] += b.minutes;
+  for (const b of blocks) if (!b.unplanned) byFamily[b.family ?? "NONE"] += b.minutes;
 
   const timed = [...blocks.filter((b) => b.start != null).map((b) => ({ start: b.start!, minutes: b.minutes })), ...fixed.filter((f) => f.start != null).map((f) => ({ start: f.start!, minutes: f.minutes }))];
   const fromMin = Math.max(0, Math.min(7 * 60, ...timed.map((x) => Math.floor(x.start / 60) * 60)));

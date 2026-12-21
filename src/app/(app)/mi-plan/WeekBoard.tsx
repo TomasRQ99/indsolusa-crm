@@ -242,7 +242,7 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
                 <div key={d.day} className="wk-allday" data-wk-day={d.day} data-wk-zone="day" data-drop={ghost && !ghost.floating && ghost.day === d.day && ghost.start == null ? "" : undefined}>
                   {week.fixed.filter((f) => f.day === d.day && f.start == null).map((f) => (f.href ? <Link key={f.key} href={f.href} className="wk-chip wk-fx" title={f.title}>{f.title}</Link> : <span key={f.key} className="wk-chip wk-fx" title={f.title}>{f.title}</span>))}
                   {blocks.filter((b) => b.day === d.day && b.start == null).map((b) => (
-                    <button key={b.id} type="button" className="wk-chip wk-b" data-fam={b.family ?? "NONE"} data-done={b.done || undefined} data-drag={ghost?.id === b.id || undefined} title={`${b.title} · ${fam(b.family)} · ${plannedVsReal(b.minutes, b.real, es)}${b.result ? ` · ${resultName(b.result, es)}` : ""}`}
+                    <button key={b.id} type="button" className="wk-chip wk-b" data-fam={b.family ?? "NONE"} data-done={b.done || undefined} data-drag={ghost?.id === b.id || undefined} title={`${b.title} · ${fam(b.family)} · ${plannedVsReal(b.unplanned ? null : b.minutes, b.real, es)}${b.result ? ` · ${resultName(b.result, es)}` : ""}`}
                       onPointerDown={(e) => !b.done && down(e, "move", { id: b.id, minutes: b.minutes, day: b.day, start: null, label: b.title, fam: b.family })} onPointerMove={moveTo} onPointerUp={() => up(() => setDlg({ mode: "edit", block: b, form: true }))} onPointerCancel={cancel} onLostPointerCapture={cancel}
                       onClick={(e) => { if (b.done || e.detail === 0) setDlg({ mode: "edit", block: b, form: true }); }}>
                       <FamIcon f={b.family} /><span>{b.done ? "✓ " : ""}{b.title}</span>{b.timerAt && !b.done ? <Tick since={b.timerAt} es={es} /> : null}<i className="val">{hm(b.minutes)}</i>
@@ -276,7 +276,7 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
                       const b = it.b;
                       return (
                         <div key={b.id} className="wk-blk wk-b" style={pos} data-fam={b.family ?? "NONE"} data-done={b.done || undefined} data-drag={ghost?.id === b.id || undefined} data-size={b.minutes < 45 ? "s" : b.minutes < 90 ? "m" : "l"}>
-                          <button type="button" className="wk-b-main" title={`${b.title} · ${clock(b.start!)}–${clock(b.start! + b.minutes)} · ${fam(b.family)} · ${plannedVsReal(b.minutes, b.real, es)}${b.result ? ` · ${resultName(b.result, es)}` : ""}`}
+                          <button type="button" className="wk-b-main" title={`${b.title} · ${clock(b.start!)}–${clock(b.start! + b.minutes)} · ${fam(b.family)} · ${plannedVsReal(b.unplanned ? null : b.minutes, b.real, es)}${b.result ? ` · ${resultName(b.result, es)}` : ""}`}
                             onPointerDown={(e) => !b.done && down(e, "move", { id: b.id, minutes: b.minutes, day: b.day, start: b.start, label: b.title, fam: b.family })} onPointerMove={moveTo} onPointerUp={() => up(() => setDlg({ mode: "edit", block: b, form: true }))} onPointerCancel={cancel} onLostPointerCapture={cancel}
                             onClick={(e) => { if (b.done || e.detail === 0) setDlg({ mode: "edit", block: b, form: true }); }}>
                             <span className="wk-b-t"><FamIcon f={b.family} />{b.done ? "✓ " : ""}{b.title}</span>
@@ -386,8 +386,8 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
       </div>
 
 
-      <dialog ref={dref} className="wk-dlg" aria-labelledby="wk-dlg-h" onClose={() => setDlg(null)}>
-        {dlg && <BlockDialog key={dlg.mode === "edit" ? dlg.block.id : dlg.mode === "series" ? dlg.s.id : `add-${dlg.day}-${dlg.time}-${dlg.family}-${dlg.repeat}`} dlg={dlg} start={week.start} people={week.people} es={es} links={links} pending={pending} close={() => setDlg(null)} run={(fn) => { setDlg(null); run(fn); }} />}
+      <dialog ref={dref} className="wk-dlg" aria-labelledby="wk-dlg-h" onClose={() => setDlg(null)} onCancel={(e) => e.preventDefault()}>
+        {dlg && <BlockDialog key={dlg.mode === "edit" ? dlg.block.id : dlg.mode === "series" ? dlg.s.id : dlg.mode === "voice" ? "voice" : `add-${dlg.day}-${dlg.time}-${dlg.family}-${dlg.repeat}`} dlg={dlg} start={week.start} people={week.people} es={es} links={links} pending={pending} close={() => setDlg(null)} run={(fn) => { setDlg(null); run(fn); }} />}
       </dialog>
 
       {ghost?.floating && <div className="wk-float" style={{ left: ghost.x + 12, top: ghost.y + 12 }} data-fam={ghost.fam ?? "NONE"}>{ghost.label}</div>}

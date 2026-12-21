@@ -926,6 +926,8 @@ model Task {
   /// what changed when the block was closed: DONE | ADVANCED | WAITING | DECISION | BLOCKED | UNNEEDED
   result          String?
   resultAt        DateTime?
+  /// Mi día · work done without having been planned, told afterwards («Registrar por voz»): it is not counted as planned
+  unplanned       Boolean      @default(false)
   entries         WorkEntry[]
   createdAt       DateTime     @default(now())
 

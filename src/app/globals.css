@@ -3810,3 +3810,16 @@ button .dy-tick, button .dy-tick[data-stale] { color: inherit; }
   .dy-log li { grid-template-columns: minmax(0, 1fr) auto; }
   .dy-log li > .src { grid-column: 1 / -1; }
 }
+/* Mi día · Part 3 «Voz» (owner's document §18-C, §19, §20): speak first, write second; what SOLU proposes is checked and confirmed */
+.dy-voice { gap: 10px; }
+.dy-talk { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start; min-height: 44px; padding: 10px 20px; font-size: 15px; font-weight: 600; border-radius: 999px; }
+.dy-talk.on { background: var(--surface); color: var(--brand); border: 2px solid var(--brand); }
+.dy-interim { margin: 0; font-size: 13px; color: var(--ink-3); font-style: italic; overflow-wrap: anywhere; }
+.dy-ai-note { margin: 0; align-self: flex-start; padding: 4px 10px; border-radius: 4px; background: var(--ai-soft); color: var(--ai); font-size: 12.5px; line-height: 17px; }
+.dy-said { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line-strong); color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+.dy-field { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.dy-field > input { flex: 1; min-width: 0; }
+.dy-mic { flex: none; min-width: 36px; padding-left: 8px; padding-right: 8px; }
+.dy-mic.on { color: var(--brand); border-color: var(--brand); }
+.dy-voice .wk-dlg-a { flex-wrap: wrap; align-items: center; }
+.dy-voice textarea { resize: vertical; }

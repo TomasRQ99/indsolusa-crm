@@ -17,6 +17,7 @@ const FEATURES: { keys: string[]; es: string; en: string; whereEs: string; where
   { keys: ["mail-progress", "mail-offer", "mail-rewrite", "mail-translate"], es: "Redactar y reescribir con IA (correos de una Necesidad)", en: "Draft and rewrite with AI (emails of a Need)", whereEs: "En el correo, bloque «Reescribir con IA»", whereEn: "On the email, “Rewrite with AI” block", href: "/cotizaciones" },
   { keys: ["mail-delay"], es: "Proponer con IA (aviso de retraso)", en: "Propose with AI (delay notice)", whereEs: "En una Necesidad atrasada · Aviso de retraso", whereEn: "On a late Need · Delay notice", href: "/mi-dia" },
   { keys: ["BUDGET_INSIGHT"], es: "Prioridades del día del presupuesto comercial", en: "Commercial budget's priorities of the day", whereEs: "COMERCIAL → Presupuesto comercial → Cumplimiento y radar", whereEn: "COMMERCIAL → Commercial budget → Achievement and radar", href: "/comercial/presupuesto/cumplimiento" },
+  { keys: ["DAY_VOICE"], es: "Registrar por voz (bloques de trabajo)", en: "Log by voice (work blocks)", whereEs: "MI DÍA → Hoy → Tu día, y la ventana de cada bloque", whereEn: "MY DAY → Today → Your day, and each block's window", href: "/mi-dia" },
   { keys: ["VISIT_DRAFT"], es: "Borrador con IA (resultado de una visita)", en: "AI draft (visit outcome)", whereEs: "COMERCIAL → Visitas → una visita", whereEn: "COMMERCIAL → Visits → a visit", href: "/visitas" },
 ];
 

@@ -16,8 +16,8 @@ Source: the owner's document «SOLU 2.0 — Diseño de "Mi Día & Mi Semana"» (
 | Part | Sections of the document | State |
 |---|---|---|
 | 1. Mi semana | 3–14 | Built 2026-12-21; approved by the owner the same day; not published |
-| 2. Mi día: timeline of the day, quick actions on a block, real time by timer or by hand, result + next move, planned vs actual | 15–18, 20–22 | Built 2026-12-21; waits for the owner's OK; not published |
-| 3. Voice: say what happened and SOLU fills the result | 19 | Not started; needs the AI key |
+| 2. Mi día: timeline of the day, quick actions on a block, real time by timer or by hand, result + next move, planned vs actual | 15–18, 20–22 | Built 2026-12-21; approved by the owner the same day; not published |
+| 3. Voice: say what happened and SOLU fills the result | 17 (audio), 18-C, 19, 20 | Built 2026-12-21; waits for the owner's OK; not published |
 | 4. Closings: day (5 p.m.) and week, the optional last question, improvement questions in coach tone | 23–27 | Not started |
 | 5. Leader, Director Comercial and Gerencia views; what could be automated | 28–31 | Not started |
 | 6. Value Creation Journey | 32 | Not started |
@@ -132,5 +132,46 @@ Known limit: the Convertir and Caja situations of Hoy come from the attention li
 
 ### Open
 
-- Voice (section 18-C and 19) is Part 3 and needs the AI key.
+- Voice (section 18-C and 19) is Part 3 (built; see below).
 - The videos MI DÍA 01 «Hoy» and EMPEZAR 01 show «Necesita de ti» and «Tu agenda», which no longer exist; MI DÍA 02 shows the old tab name. The owner agreed to remake them once, after the last part.
+
+## Part 3 — Voz (2026-12-21)
+
+MI DÍA → Hoy → **Tu día**, and the window of every block (on Hoy and on Mi semana): «🎙 Registrar por voz».
+
+| Section | What is on screen |
+|---|---|
+| 17 «Grabar audio» and 19 Registro por voz | «🎙 Registrar por voz» is the main button of «Tu día» («+ Bloque» beside it is now secondary); it is also in the strip «Cronómetro en marcha» and in each block window. The person taps «🎙 Hablar», says what happened and taps again to finish; SOLU proposes by itself. The proposal: «Bloque» (from «Tu día», SOLU finds which of the open blocks it was, or «Trabajo no planeado»), «Tiempo real», «Lo que se logró», «Pendiente (opcional)», «¿Qué cambió?» and the next move with its date. The person corrects and confirms with «Confirmar y cerrar el bloque» (or «Confirmar y reprogramar»), or uses «Guardar solo el avance», «Volver a dictar» or «Cancelar». Nothing is saved before confirming ("El usuario confirma"). |
+| 18-C Voice for real time | "Estuve una hora y veinte trabajando en esta cotización" → «Tiempo real: 1 h 20». Time said aloud shows as «por voz» in «Lo que ha pasado en este bloque». |
+| 20 Writing, the second way | The same box takes typed text («Lo que dijiste (puedes corregirlo o escribirlo)» → «Ver lo que SOLU propone»). A small 🎙 next to the notes of «Finalizar», «Registrar avance» and «Añadir nota» dictates into them. Where the browser cannot dictate, no microphone shows and the box says «Escribe lo que pasó». |
+| 20 AI help | The browser transcribes. The AI extracts, classifies, summarises and proposes the next move (feature `DAY_VOICE`). When the AI is off, paused for the month or does not answer, SOLU's own rules read the time, the day, what is missing and the next move, and the window says so in amber. |
+
+Code: `src/lib/voice-rules.ts` (pure rules, Spanish and English: the time said, the day said, what is missing, the next move, what changed, which block; cleaning the AI's answer), `src/lib/day-voice.ts` (`readSaid`: the AI, with the rules as fallback), `src/app/(app)/mi-plan/VoicePanel.tsx` (client: browser dictation, `MicButton`, `VoicePanel`), `mi-plan/actions.ts` (section "Mi día · «Registrar por voz»": `readVoice`, `confirmVoice`; `logProgress` and `closeBlock` record the source `VOICE`), `BlockDialog.tsx`, `mi-dia/DayBoard.tsx`, `WeekBoard.tsx`. `/administracion/ia` lists «Registrar por voz (bloques de trabajo)». Migration `20270218120000_unplanned_work` (additive: `Task.unplanned`). Styles `dy-voice`, `dy-talk`, `dy-mic`, `dy-ai-note`, `dy-said` in `globals.css`. Checks: `npm run test:voice`. Guides: new `dia-voz`; `midia-agenda` step 4, `dia-tiempo-real` (title and a step), `dia-finalizar` step 4 and `semana-bloques` step 5 (ES + EN).
+
+### Defaults taken in Part 3 (NOT confirmed)
+
+| # | Default |
+|---|---|
+| MV-01 | Section 17 «Grabar audio» is read as «Registrar por voz»: the audio is never kept. SOLU keeps only the text the person confirms (time, result, note, next move). |
+| MV-02 | The dictation is the browser's own: Chrome, Edge and Safari can do it; Firefox cannot, and there the person writes (or uses the phone keyboard's microphone). Chrome sends the voice to Google and Edge to Microsoft to turn it into text; SOLU's server never receives it. |
+| MV-03 | The AI reads only when the person finishes speaking or taps «Ver lo que SOLU propone»: one call each time, counted under `DAY_VOICE` in the month's cap. |
+| MV-04 | From «Tu día», the candidates are the person's open blocks of today and of the earlier days of this week (at most 30). When none is clearly meant, the proposal is «Trabajo no planeado». Without the AI, a Need code said wins; otherwise the block sharing the most long words, never counting words of time or days; a tie proposes none. Work that was not planned always comes with a name: when the AI gives none, SOLU names it from the first thing said. |
+| MV-05 | Work that was not planned becomes a block of today, with no hour, marked «No planeado»: its real time counts, but it never adds to «Planeado», to «Programado» of the week nor to the family totals. Its length is the time said (30 min when none was said). |
+| MV-06 | With a result chosen, confirming closes the block exactly as «Finalizar» does (the next move goes to the Need, or a follow-up block). Without a result, it is progress: time and note, and the block stays open. What was achieved and what is missing are kept together as the note: "Fabricante directo encontrado · Pendiente: Freight". |
+| MV-07 | Time goes on record as «por voz» only when it was said aloud; typed in the same window it is «a mano». |
+| MV-08 | For work that was not planned, the AI may tie it only to one of the person's open Needs (at most 40) or customers (at most 80); anything else it proposes is dropped. |
+| MV-09 | The windows with work in them (the block window, the voice window, the new block form) no longer close with Esc, only with × or «Cancelar» (the owner's rule for pop-ups). |
+| MV-10 | With the AI off, no time is ever estimated: when none was said, «Tiempo real» stays empty. |
+
+### Checked (2026-12-21)
+
+- `npm run test:voice`: 10 rule checks (the time said in words or figures, the day said, the next move, what is missing, what changed, which block, the document's example without the AI, a name for work that was not planned, clamping the AI's answer, the note left). `test:day` (14) still passes.
+- Browser, on a production build against the private local copy, with a stand-in for the Claude API and a stand-in microphone: 53 checks. From «Tu día» (21): the button, the window, dictation as it comes, the automatic proposal with the document's example, confirming and closing, the Need's next move, the time «por voz», the AI call counted, writing instead of speaking, progress only. In a block window and the timer strip (9), work that was not planned (8), the microphone next to the notes and a browser that cannot dictate (6), the AI failing (1), the AI off, with the block found by its words (2), English (3), phone width and a name for work that was not planned (3). The Part 1 (55) and Part 2 (75) browser checks still pass on the same build.
+- The migration applied on a fresh copy of the local database (Parts 1–3) leaves nothing of these tables pending.
+- Found by the browser check and fixed: without the AI, «una hora y media» tied the block «Llamada sin hora» with the block that was meant, so none was proposed. Words of time and days no longer count when matching a block. Also found: «Trabajé» with its accent was not taken off the name SOLU gives to work that was not planned («Trabajé con la propuesta…»); fixed.
+- **Not checked:** the real AI on `DAY_VOICE` (there is no key locally; the stand-in answers like the API); a real microphone (dictation was simulated in the browser); Safari and phones; the live site.
+
+### Open
+
+- MV-02 is a privacy point for the owner: the browser's dictation goes through Google (Chrome) or Microsoft (Edge).
+- The video MI DÍA 01 «Hoy» will also show «🎙 Registrar por voz» when it is remade at the end.

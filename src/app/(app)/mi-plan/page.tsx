@@ -32,7 +32,7 @@ export default async function MiSemanaPage({ searchParams }: { searchParams: Pro
   const dm = new Intl.DateTimeFormat(i.es ? "es-CO" : "en-US", { day: "numeric", month: "short", timeZone: "UTC" });
   const label = t(`Semana del ${dm.format(dayOf(week.start))} al ${dm.format(dayOf(week.end))}`, `Week of ${dm.format(dayOf(week.start))} to ${dm.format(dayOf(week.end))}`);
   const off = week.days.filter((d) => d.off === "holiday" || d.off === "absence").length;
-  const blocksN = week.blocks.length;
+  const blocksN = week.blocks.filter((b) => !b.unplanned).length;
   // The bar: the blocks by family, then what is free, then the reserve at the end of the capacity.
   const total = Math.max(1, L.available, L.scheduled);
   const pct = (m: number) => `${(m / total) * 100}%`;

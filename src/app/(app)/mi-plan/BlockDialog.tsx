@@ -5,18 +5,22 @@ import { useEffect, useState } from "react";
 import type { BlockLog, WeekBlock, WeekSeriesRow } from "@/lib/week";
 import { ACTIVITIES, activityLabel, activityOf, clock, FAMILIES, FAMILY, hm, type Family } from "@/lib/week-rules";
 import { companyDayOf, offeredNext, plannedVsReal, RESULT, RESULTS, resultName, timerText, TIMER_MAX_MIN, type Result } from "@/lib/day-rules";
+import { MicButton, VoicePanel } from "./VoicePanel";
 import { addBlock, closeBlock, delegateBlock, editBlock, logProgress, removeBlock, removeEntry, reopenBlock, saveSeries, startTimer, stopTimer, toNextWeek, type Done } from "./actions";
 
 // The window of a work block, the same one in Mi semana and in Mi día (owner's document §17): «Iniciar» and
-// «Detener» its timer, «Finalizar» with what changed, «Registrar avance», «Añadir nota», «Reprogramar», «Delegar»,
-// open what it is tied to, and change the block itself. A new block and a weekly series use the form alone.
+// «Detener» its timer, «🎙 Registrar por voz», «Finalizar» with what changed, «Registrar avance», «Añadir nota»,
+// «Reprogramar», «Delegar», open what it is tied to, and change the block itself. A new block and a weekly series use
+// the form alone; «Registrar por voz» from «Tu día» opens the voice alone and SOLU finds the block.
 
 export const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
-export type Panel = "close" | "progress" | "note" | "delegate";
+export type Panel = "close" | "progress" | "note" | "delegate" | "voice";
 export type Dlg =
   | { mode: "add"; day: string; time: string; family: Family | null; repeat: boolean }
   | { mode: "edit"; block: WeekBlock; /** the part that starts open */ panel?: Panel; result?: Result; /** the form to change the block starts open (Mi semana) */ form?: boolean }
-  | { mode: "series"; s: WeekSeriesRow };
+  | { mode: "series"; s: WeekSeriesRow }
+  /** «🎙 Registrar por voz» from «Tu día»: SOLU finds which block it was about (or it was not planned) */
+  | { mode: "voice" };
 type Run = (fn: () => Promise<Done>) => void;
 type Common = { start: string; people: { id: string; name: string }[]; es: boolean; links: string[]; pending: boolean; close: () => void; run: Run };
 
@@ -61,7 +65,13 @@ export function nextWeekday(day: string) {
 }
 
 export function BlockDialog(p: Common & { dlg: Dlg }) {
-  return p.dlg.mode === "edit" ? <BlockCard {...p} dlg={p.dlg} /> : <BlockForm {...p} dlg={p.dlg} />;
+  if (p.dlg.mode === "voice") return (
+    <div className="wk-form">
+      <div className="wk-dlg-h"><h2 id="wk-dlg-h">{p.es ? "Registrar por voz" : "Log by voice"}</h2><button type="button" className="link" onClick={p.close} aria-label={p.es ? "Cerrar" : "Close"}>×</button></div>
+      <VoicePanel es={p.es} pending={p.pending} run={p.run} onCancel={p.close} />
+    </div>
+  );
+  return p.dlg.mode === "edit" ? <BlockCard {...p} dlg={p.dlg} /> : <BlockForm {...p} dlg={p.dlg as Exclude<Dlg, { mode: "voice" }>} />;
 }
 
 // ---------- A block that exists: what the person does with it ----------
@@ -103,7 +113,7 @@ function BlockCard({ dlg, start, people, es, links, pending, close, run }: Commo
         <span className="small">{[famName, activityLabel(b.activity, es), dayFmt.format(asDate(b.day)), b.start == null ? t("sin hora", "no hour") : `${clock(b.start)}–${clock(b.start + b.minutes)}`, b.seriesId ? t("cada semana", "weekly") : ""].filter(Boolean).join(" · ")}</span>
         {b.purpose && <span className="small muted">{b.purpose}</span>}
         {b.from && <span className="src">{t(`Te lo pasó ${b.from}.`, `${b.from} handed it to you.`)}</span>}
-        <span className="dy-pvr">{plannedVsReal(b.minutes, b.real, es)}{b.timerAt && !b.done ? <> · <Tick since={b.timerAt} es={es} /></> : null}</span>
+        <span className="dy-pvr">{plannedVsReal(b.unplanned ? null : b.minutes, b.real, es)}{b.timerAt && !b.done ? <> · <Tick since={b.timerAt} es={es} /></> : null}</span>
       </div>
       {b.done && <p className="note okn">{b.result ? t(`Cerrado: ${resultName(b.result, true).toLowerCase()}.`, `Closed: ${resultName(b.result, false).toLowerCase()}.`) : t("Este bloque está hecho.", "This block is done.")}</p>}
 
@@ -115,6 +125,7 @@ function BlockCard({ dlg, start, people, es, links, pending, close, run }: Commo
             {b.timerAt
               ? <button type="button" className="sm" disabled={pending} onClick={() => run(() => stopTimer(b.id))}>■ {t("Detener", "Stop")}</button>
               : <button type="button" className="sm" disabled={pending} onClick={() => run(() => startTimer(b.id))}>▶ {t("Iniciar", "Start")}</button>}
+            <button type="button" className="sm" aria-expanded={panel === "voice"} onClick={() => open("voice")}>🎙 {t("Registrar por voz", "Log by voice")}</button>
             <button type="button" className="sm" aria-expanded={panel === "close" && result !== "MOVED"} onClick={() => { setPanel(panel === "close" && result !== "MOVED" ? null : "close"); if (result === "MOVED") setResult(""); }}>{t("Finalizar", "Finish")}</button>
             <button type="button" className="sm secondary" aria-expanded={panel === "progress"} onClick={() => open("progress")}>{t("Registrar avance", "Log progress")}</button>
             <button type="button" className="sm secondary" aria-expanded={panel === "note"} onClick={() => open("note")}>{t("Añadir nota", "Add note")}</button>
@@ -125,6 +136,8 @@ function BlockCard({ dlg, start, people, es, links, pending, close, run }: Commo
         {b.href && <Link className="btn sm secondary" href={b.href}>{t("Abrir", "Open")} {tied ?? t("lo relacionado", "what it is tied to")}</Link>}
         {b.accountHref && b.accountHref !== b.href && <Link className="btn sm secondary" href={b.accountHref}>{t("Abrir cliente", "Open customer")}</Link>}
       </div>
+
+      {panel === "voice" && !b.done && <VoicePanel key={b.id} es={es} block={{ id: b.id, title: b.title }} pending={pending} run={run} onCancel={() => setPanel(null)} />}
 
       {panel === "close" && !b.done && (
         <form className="dy-panel" onSubmit={(e) => { e.preventDefault(); if (!result) return; run(() => closeBlock(b.id, { result, worked, text, next: RESULT[result].closes ? next : "", nextOn, day, time })); }}>
@@ -163,7 +176,7 @@ function BlockCard({ dlg, start, people, es, links, pending, close, run }: Commo
                   : <button type="button" className="link small" onClick={() => setWorked(hm(b.minutes))}>{t(`Fue lo planeado: ${hm(b.minutes)}`, `It was as planned: ${hm(b.minutes)}`)}</button>}
                 {b.real > 0 ? <> · {t(`Ya registrado: ${hm(b.real)}`, `Already on record: ${hm(b.real)}`)}</> : null}
               </p>
-              <label>{t("Nota (opcional)", "Note (optional)")}<input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} /></label>
+              <label>{t("Nota (opcional)", "Note (optional)")}<span className="dy-field"><input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} /><MicButton es={es} onText={(s) => setText((c) => (c ? `${c} ${s}` : s).slice(0, 1000))} /></span></label>
               <div className="wk-dlg-a"><button type="submit" disabled={pending}>{R.closes ? t("Cerrar bloque", "Close block") : t("Reprogramar", "Reschedule")}</button><button type="button" className="secondary" onClick={() => setPanel(null)}>{t("Cancelar", "Cancel")}</button></div>
             </>
           )}
@@ -175,7 +188,7 @@ function BlockCard({ dlg, start, people, es, links, pending, close, run }: Commo
         <form className="dy-panel" onSubmit={(e) => { e.preventDefault(); run(() => logProgress(b.id, { worked, text })); }}>
           <div className="wk-row">
             <label>{t("Trabajé", "I worked")}<input value={worked} onChange={(e) => setWorked(e.target.value)} maxLength={40} autoFocus placeholder={t("Ej.: 1 h 15, 45 min o 1:15", "E.g. 1 h 15, 45 min or 1:15")} /></label>
-            <label>{t("¿Qué avanzó? (opcional)", "What moved forward? (optional)")}<input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} /></label>
+            <label>{t("¿Qué avanzó? (opcional)", "What moved forward? (optional)")}<span className="dy-field"><input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} /><MicButton es={es} onText={(s) => setText((c) => (c ? `${c} ${s}` : s).slice(0, 1000))} /></span></label>
           </div>
           <p className="src">{t("El bloque sigue abierto. El tiempo cuenta en el día de hoy.", "The block stays open. The time counts on today.")}</p>
           <div className="wk-dlg-a"><button type="submit" disabled={pending || (!worked.trim() && !text.trim())}>{t("Guardar avance", "Save progress")}</button><button type="button" className="secondary" onClick={() => setPanel(null)}>{t("Cancelar", "Cancel")}</button></div>
@@ -184,7 +197,7 @@ function BlockCard({ dlg, start, people, es, links, pending, close, run }: Commo
 
       {panel === "note" && !b.done && (
         <form className="dy-panel" onSubmit={(e) => { e.preventDefault(); run(() => logProgress(b.id, { text })); }}>
-          <label>{t("Nota", "Note")}<input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} autoFocus required /></label>
+          <label>{t("Nota", "Note")}<span className="dy-field"><input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} autoFocus required /><MicButton es={es} onText={(s) => setText((c) => (c ? `${c} ${s}` : s).slice(0, 1000))} /></span></label>
           {b.dealId && <p className="src">{t(`Queda también en la historia de ${b.dealCode ?? "la Necesidad"}.`, `It is also kept in the history of ${b.dealCode ?? "the Need"}.`)}</p>}
           <div className="wk-dlg-a"><button type="submit" disabled={pending || !text.trim()}>{t("Guardar nota", "Save note")}</button><button type="button" className="secondary" onClick={() => setPanel(null)}>{t("Cancelar", "Cancel")}</button></div>
         </form>

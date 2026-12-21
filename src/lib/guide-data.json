@@ -78,7 +78,7 @@
     "En [[MI DÍA]], baja a «Tu día». Junto al título dice lo planeado, el tiempo real registrado y lo disponible del día.",
     "Cada fila es un bloque de tu semana o un compromiso fijo (reunión de Outlook, fecha de proyecto o visita planeada). La línea «Ahora» separa lo que ya empezó de lo que viene; lo que no tiene hora va al final, «sin hora».",
     "En cada bloque: [[▶ Iniciar]] pone en marcha el cronómetro, [[Finalizar]] lo cierra y [[Más]] abre la ventana del bloque con todas sus acciones.",
-    "[[+ Bloque]] agrega un bloque para hoy. [[Ver semana]] abre MI DÍA → Mi semana.",
+    "[[🎙 Registrar por voz]] te deja decir lo que pasó en un bloque y SOLU lo anota (ver la guía «Registrar por voz»). [[+ Bloque]] agrega un bloque para hoy. [[Ver semana]] abre MI DÍA → Mi semana.",
     "Si un bloque de un día anterior de esta semana quedó sin cerrar, aparece en «De días anteriores, sin cerrar»: [[Pasar a hoy]] lo trae a hoy, o ciérralo con [[Finalizar]]. «Mañana» muestra en una línea lo que ya tienes para el día siguiente; haz clic para ver el detalle."
    ],
    "expect": "Los bloques son los mismos de Mi semana: lo que cambias aquí cambia allá. Si tu Outlook está conectado, tus reuniones aparecen con su hora. El tiempo real sirve para planear mejor; no se usa para medir a nadie, y pasar de lo planeado no se pinta de rojo."
@@ -86,13 +86,14 @@
   {
    "id": "dia-tiempo-real",
    "m": "midia",
-   "t": "Tiempo real de un bloque: con cronómetro o a mano",
+   "t": "Tiempo real de un bloque: con cronómetro, por voz o a mano",
    "path": "MI DÍA → Hoy → Tu día (también en Mi semana)",
    "why": "Saber cuánto tomó de verdad cada cosa te ayuda a planear la próxima semana. Lo dices tú, con un clic.",
    "steps": [
     "En la fila del bloque, haz clic en [[▶ Iniciar]]. El cronómetro corre y arriba de «Tu día» aparece «Cronómetro en marcha».",
     "Cuando pares, haz clic en [[■ Detener]]. SOLU cuenta el tiempo y el bloque sigue abierto.",
     "Solo corre un cronómetro a la vez: si inicias otro bloque, SOLU detiene el anterior y te dice cuánto contó.",
+    "También puedes decirlo: haz clic en [[🎙 Registrar por voz]] y di cuánto trabajaste, por ejemplo «Estuve una hora y veinte trabajando en esta cotización». SOLU toma el tiempo y tú lo confirmas.",
     "Si no usaste el cronómetro, abre el bloque con [[Más]] y haz clic en [[Registrar avance]]. Escribe en «Trabajé» el tiempo (por ejemplo 45 min, 1:15 o 1 h 30) y, si quieres, «¿Qué avanzó? (opcional)». Haz clic en [[Guardar avance]].",
     "Todo queda en «Lo que ha pasado en este bloque». Una línea de tiempo anotada por error se quita con [[Quitar]]."
    ],
@@ -108,10 +109,25 @@
     "Haz clic en [[Finalizar]] en la fila del bloque o en la ventana del bloque.",
     "En «¿Qué cambió?» elige uno: Terminado, Avanzó, Esperando tercero, Necesita decisión, Bloqueado, Reprogramado o No fue necesario.",
     "SOLU propone el siguiente movimiento y su fecha (el siguiente día hábil). Cámbialos si quieres; en «Terminado» y «No fue necesario» son opcionales.",
-    "Si no usaste el cronómetro, escribe el «Tiempo real (opcional)» o haz clic en «Fue lo planeado».",
+    "Si no usaste el cronómetro, escribe el «Tiempo real (opcional)» o haz clic en «Fue lo planeado». Si quieres dejar una nota, el micrófono 🎙 junto a «Nota (opcional)» la dicta.",
     "Haz clic en [[Cerrar bloque]]."
    ],
    "expect": "Si el bloque está atado a una Necesidad, el siguiente movimiento (o la espera, con su fecha) queda en la Necesidad y lo que pasó queda en su historia; si no, queda en tu semana ese día, como un bloque sin hora. «Reprogramado» no cierra el bloque: lo pasa al día y la hora que elijas. Un bloque cerrado se reabre con «Abrir de nuevo»."
+  },
+  {
+   "id": "dia-voz",
+   "m": "midia",
+   "t": "Registrar por voz: di qué pasó y SOLU lo anota",
+   "path": "MI DÍA → Hoy → Tu día (también en la ventana de cada bloque)",
+   "why": "Contar lo que hiciste toma menos que escribirlo. Dices cuánto trabajaste, qué cambió y qué sigue; SOLU propone el registro y tú lo confirmas.",
+   "steps": [
+    "En «Tu día», haz clic en [[🎙 Registrar por voz]]. Dentro de un bloque ([[Más]] → [[🎙 Registrar por voz]]) hablas solo de ese bloque.",
+    "Haz clic en [[🎙 Hablar]] y di lo que pasó. Por ejemplo: «Trabajé una hora y media con la propuesta de Colanta. Encontré fabricante directo. Falta el freight. Mañana debo confirmar con el proveedor.» Cuando termines, toca otra vez el botón.",
+    "SOLU propone el «Bloque» del que hablaste (o «Trabajo no planeado», si no estaba en tu día), el «Tiempo real», «Lo que se logró», «Pendiente (opcional)», «¿Qué cambió?» y el siguiente movimiento con su fecha. Corrige lo que no sea.",
+    "Haz clic en [[Confirmar y cerrar el bloque]] para cerrarlo, o en [[Guardar solo el avance]] si el bloque sigue abierto. [[Volver a dictar]] te deja decirlo otra vez.",
+    "Si prefieres escribir, escribe en «Lo que dijiste (puedes corregirlo o escribirlo)» y haz clic en [[Ver lo que SOLU propone]]."
+   ],
+   "expect": "Nada se guarda hasta que confirmas. El dictado lo hace tu navegador (Chrome, Edge o Safari): SOLU no recibe ni guarda el audio, solo el texto que confirmas. El tiempo dicho queda «por voz» en la historia del bloque. Un trabajo no planeado queda en tu día como «No planeado»: su tiempo real cuenta, pero no suma a lo planeado. Si la IA está apagada, SOLU lo lee con sus propias reglas y te lo dice."
   },
   {
    "id": "resumen-dia",
@@ -258,7 +274,7 @@
     "Escribe en «¿En qué vas a trabajar?» y elige la «Familia», el día, la hora y la duración. Si quieres, átalo a una Necesidad o a un cliente en «Relacionado con (opcional)».",
     "Haz clic en [[Agendar bloque]]. El bloque aparece en la semana.",
     "Para moverlo, arrástralo a otro día o a otra hora. Para cambiar cuánto dura, tira de su borde inferior.",
-    "Haz clic en el bloque para abrirlo. Arriba están [[▶ Iniciar]], [[Finalizar]], [[Registrar avance]], [[Añadir nota]], [[Reprogramar]] y [[Delegar]]. En «Cambiar el bloque» cambias lo escrito; ahí mismo [[Llevar a la próxima semana]] lo pasa a la semana siguiente, [[Quitar de la semana]] lo deja en tus pendientes sin hora y [[Borrar]] lo elimina."
+    "Haz clic en el bloque para abrirlo. Arriba están [[▶ Iniciar]], [[🎙 Registrar por voz]], [[Finalizar]], [[Registrar avance]], [[Añadir nota]], [[Reprogramar]] y [[Delegar]]. En «Cambiar el bloque» cambias lo escrito; ahí mismo [[Llevar a la próxima semana]] lo pasa a la semana siguiente, [[Quitar de la semana]] lo deja en tus pendientes sin hora y [[Borrar]] lo elimina."
    ],
    "expect": "Las cifras de arriba cambian con cada movimiento. Si no eliges familia, SOLU la lee de lo que el bloque tiene atado (una cotización abierta es «Convertir futuro», un pedido aceptado es «Cumplir») y la puedes cambiar. Un bloque sin familia se cuenta como «Sin familia» hasta que le pongas una. Si tu Outlook está conectado, el evento sigue al bloque. Un bloque que ya tiene tiempo real no se borra: se cierra con «Finalizar»."
   },

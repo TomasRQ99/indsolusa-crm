@@ -63,7 +63,7 @@ export function DayBoard({ day, lang, links, outlook }: { day: DayView; lang: "E
       <span className="dy-main">
         <b><FamIcon f={b.family} /> {b.done ? "✓ " : ""}{b.title}</b>
         <small>{[famShort(b.family), b.dealCode ?? b.refLabel, b.account, b.seriesId ? t("cada semana", "weekly") : ""].filter(Boolean).join(" · ")}</small>
-        <small className="dy-pvr">{plannedVsReal(b.minutes, b.real, es)}{b.done && b.result ? ` · ${resultName(b.result, es)}` : ""}</small>
+        <small className="dy-pvr">{plannedVsReal(b.unplanned ? null : b.minutes, b.real, es)}{b.done && b.result ? ` · ${resultName(b.result, es)}` : ""}</small>
       </span>
       <span className="dy-btns">
         {!b.done && (b.timerAt
@@ -92,7 +92,8 @@ export function DayBoard({ day, lang, links, outlook }: { day: DayView; lang: "E
         <span>{dayFmt.format(asDate(day.date))} · {t(`${plannedVsReal(day.planned, day.real, es)} · disponible ${hm(day.available)}`, `${plannedVsReal(day.planned, day.real, es)} · available ${hm(day.available)}`)}</span>
         <span className="grow" />
         <Link href="/mi-plan" className="small">{t("Ver semana", "See week")}</Link>
-        <button type="button" className="sm" onClick={() => setDlg({ mode: "add", day: day.date, time: nextSlot, family: null, repeat: false })}>{t("+ Bloque", "+ Block")}</button>
+        <button type="button" className="sm" onClick={() => setDlg({ mode: "voice" })}>🎙 {t("Registrar por voz", "Log by voice")}</button>
+        <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "add", day: day.date, time: nextSlot, family: null, repeat: false })}>{t("+ Bloque", "+ Block")}</button>
       </div>
 
       {day.running && (
@@ -100,6 +101,7 @@ export function DayBoard({ day, lang, links, outlook }: { day: DayView; lang: "E
           <span className="dy-run-dot" aria-hidden />
           <span>{t("Cronómetro en marcha", "Timer running")}: <b>{day.running.title}</b> · <Tick since={day.running.timerAt} es={es} /></span>
           <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => stopTimer(day.running!.id))}>■ {t("Detener", "Stop")}</button>
+          {runningHere && <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "edit", block: runningHere, panel: "voice" })}>🎙 {t("Registrar por voz", "Log by voice")}</button>}
           {runningHere && <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "edit", block: runningHere, panel: "close" })}>{t("Finalizar", "Finish")}</button>}
         </p>
       )}
@@ -138,10 +140,10 @@ export function DayBoard({ day, lang, links, outlook }: { day: DayView; lang: "E
 
       {!outlook.connected && <Link href="/profile#outlook" className="small">{t("Conectar Outlook para ver tus reuniones aquí", "Connect Outlook to see your meetings here")}</Link>}
       {outlook.connected && outlook.error && <Link href="/profile#outlook" className="small warn">{t("Outlook no respondió: tus reuniones no aparecen por ahora", "Outlook did not respond: your meetings are not shown for now")}</Link>}
-      <p className="src">{t("El tiempo real lo dices tú: con «Iniciar» y «Detener», o a mano al finalizar o en «Registrar avance». Sirve para planear mejor; no se usa para medir a nadie.", "Real time is what you say it is: with \"Start\" and \"Stop\", or by hand when finishing or in \"Log progress\". It is for planning better; it is not used to measure anyone.")}</p>
+      <p className="src">{t("El tiempo real lo dices tú: con «Iniciar» y «Detener», diciéndolo con «Registrar por voz», o a mano al finalizar o en «Registrar avance». Sirve para planear mejor; no se usa para medir a nadie.", "Real time is what you say it is: with \"Start\" and \"Stop\", saying it with \"Log by voice\", or by hand when finishing or in \"Log progress\". It is for planning better; it is not used to measure anyone.")}</p>
 
-      <dialog ref={dref} className="wk-dlg" aria-labelledby="wk-dlg-h" onClose={() => setDlg(null)}>
-        {dlg && <BlockDialog key={dlg.mode === "edit" ? `${dlg.block.id}-${dlg.panel ?? ""}` : dlg.mode === "series" ? dlg.s.id : `add-${dlg.day}-${dlg.time}`} dlg={dlg} start={day.weekStart} people={day.people} es={es} links={links} pending={pending} close={() => setDlg(null)} run={(fn) => { setDlg(null); run(fn); }} />}
+      <dialog ref={dref} className="wk-dlg" aria-labelledby="wk-dlg-h" onClose={() => setDlg(null)} onCancel={(e) => e.preventDefault()}>
+        {dlg && <BlockDialog key={dlg.mode === "edit" ? `${dlg.block.id}-${dlg.panel ?? ""}` : dlg.mode === "series" ? dlg.s.id : dlg.mode === "voice" ? "voice" : `add-${dlg.day}-${dlg.time}`} dlg={dlg} start={day.weekStart} people={day.people} es={es} links={links} pending={pending} close={() => setDlg(null)} run={(fn) => { setDlg(null); run(fn); }} />}
       </dialog>
       <div className="wk-toast" role="status" aria-live="polite" data-ok={msg ? (msg.ok ? "1" : "0") : undefined}>{msg?.text}</div>
     </section>
