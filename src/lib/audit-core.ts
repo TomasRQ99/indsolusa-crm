@@ -136,6 +136,8 @@ export const AUDITED: Record<string, readonly string[] | "all"> = {
   // Documents asked of accounting for a delivery (owner, 2026-12-17).
   DocRequest: ["state", "wantsRemision", "wantsInvoice", "takenById", "remisionNumber", "invoiceNumber", "invoiceDate", "invoiceTotal", "question", "answer", "cancelReason"],
   DocRequestFile: ["kind", "name", "mime", "size", "uploadedByName", "supersededAt"],
+  // Closing an order (owner, 2026-12-17). The summary itself is not copied into the log: it is on the row.
+  OrderClosing: ["closedByName", "closingDate", "missingReason", "reopenedAt", "reopenedByName", "reopenReason"],
   GoodsReceipt: "all",
   GoodsReceiptLine: "all",
   StockLot: "all",

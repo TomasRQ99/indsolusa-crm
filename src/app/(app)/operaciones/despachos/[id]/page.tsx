@@ -10,7 +10,8 @@ import { ShrinkFileInput } from "@/components/ShrinkFileInput";
 import { DocRequests } from "@/components/DocRequests";
 import { docsStateOf } from "@/lib/doc-request";
 import { ENTRY_KINDS, EVIDENCE_KINDS, FAIL_CAUSES, MAX_DELIVERY_EVIDENCE, PHASES, RESOURCES, STATES, aging, canDeliver, canDispatch, dispatchState, leavesWithoutDocs, type Line, type StateIn } from "@/lib/dispatch-rules";
-import { addEvidence, addRequirement, cancelOrder, markDispatched, recordAttempt, retireRequirement, saveCost, saveEntryRef, scheduleOrder, setCustomerHold, toggleCheck } from "../actions";
+import { asksOutbound, groupOf } from "@/lib/order-closing";
+import { addEvidence, addRequirement, cancelOrder, markDispatched, recordAttempt, retireRequirement, saveCost, saveEntryRef, saveTracking, scheduleOrder, setCustomerHold, toggleCheck } from "../actions";
 
 // Operaciones O8 · one dispatch order: where it is, what holds it there and the next step.
 
@@ -49,14 +50,14 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
   const okMsg: Record<string, string> = {
     creado: t("Despacho creado.", "Dispatch order created."), requisito: t("Requisito actualizado.", "Requirement updated."), programado: t("Programación guardada.", "Schedule saved."), espera: t("Espera del cliente actualizada.", "Customer wait updated."),
     despachado: t("Salió hacia el cliente. Lo comprometido de esta Necesidad salió del inventario.", "On its way to the customer. This Need's committed stock left the warehouse."), fallido: t("Intento fallido registrado. El despacho vuelve a programarse y la mercancía vuelve al inventario.", "Failed attempt recorded. The order goes back to scheduling and the goods return to stock."),
-    entregado: t("Entregado. Se creó la remisión.", "Delivered. The delivery note was created."), entrada: t("Entrada del cliente registrada.", "Customer entry recorded."), costo: t("Costo guardado.", "Cost saved."), evidencia: t("Evidencia guardada.", "Evidence saved."), cancelado: t("Despacho cancelado.", "Dispatch order cancelled."), perfil: t("Perfil de entrega del cliente actualizado.", "Customer delivery profile updated."),
+    entregado: t("Entregado. Se creó la remisión.", "Delivered. The delivery note was created."), entrada: t("Entrada del cliente registrada.", "Customer entry recorded."), costo: t("Costo guardado.", "Cost saved."), guia: t("Guía de salida guardada.", "Outbound tracking number saved."), evidencia: t("Evidencia guardada.", "Evidence saved."), cancelado: t("Despacho cancelado.", "Dispatch order cancelled."), perfil: t("Perfil de entrega del cliente actualizado.", "Customer delivery profile updated."),
   };
   const errMsg: Record<string, string> = {
     permiso: t("No tienes permiso sobre este despacho.", "You don't have permission on this dispatch order."), accion: t("Ese paso no aplica en el estado actual.", "That step doesn't apply in the current state."), recurso: t("Elige cómo se entrega.", "Choose how it is delivered."), motivo: t("Escribe el motivo.", "Write the reason."),
     "no-listo": t("Aún no puede salir: falta la instrucción de Comercial, un requisito de antes de despachar o hay una espera del cliente.", "It can't leave yet: the instruction from Sales, a before-dispatch requirement, or a customer wait is pending."),
     documentos: t("Contabilidad aún no entrega los documentos de este despacho. Si tiene que salir así, escribe por qué.", "Accounting hasn't delivered this dispatch's documents yet. If it has to leave like this, write why."),
     intento: t("Para un intento fallido indica de quién fue la causa y qué pasó.", "For a failed attempt say whose cause it was and what happened."), quien: t("Escribe quién recibió.", "Write who received it."), "al-entregar": t("Marca primero los requisitos de «Al entregar».", "Tick the \"At delivery\" requirements first."),
-    entrada: t("Indica el tipo y el número de la entrada del cliente.", "Give the kind and number of the customer entry."), costo: t("Escribe el costo.", "Write the cost."), archivo: t("Elige una foto o PDF de hasta 5 MB.", "Choose a photo or PDF up to 5 MB."), lleno: t(`Ya hay ${MAX_DELIVERY_EVIDENCE} archivos en este despacho.`, `This order already has ${MAX_DELIVERY_EVIDENCE} files.`), requisito: t("Elige la fase y escribe el requisito.", "Choose the phase and write the requirement."),
+    entrada: t("Indica el tipo y el número de la entrada del cliente.", "Give the kind and number of the customer entry."), costo: t("Escribe el costo.", "Write the cost."), guia: t("Escribe la guía de salida.", "Write the outbound tracking number."), archivo: t("Elige una foto o PDF de hasta 5 MB.", "Choose a photo or PDF up to 5 MB."), lleno: t(`Ya hay ${MAX_DELIVERY_EVIDENCE} archivos en este despacho.`, `This order already has ${MAX_DELIVERY_EVIDENCE} files.`), requisito: t("Elige la fase y escribe el requisito.", "Choose the phase and write the requirement."),
   };
 
   return (
@@ -201,6 +202,13 @@ export default async function DispatchOrderPage({ params, searchParams }: { para
             </form>
           )}
           {st.key === "INVOICE_READY" && <p className="small" style={{ marginTop: 8 }}><span className="sig ok">✓</span> {t("Listo para facturar:", "Invoice ready:")} <Link href={`/deals/${d.id}/facturacion`}>{t("abrir facturación de la Necesidad", "open the Need's billing")}</Link></p>}
+          {st.key === "INVOICED" && <p className="small" style={{ marginTop: 8 }}><span className="sig ok">✓</span> {t("Entregado y facturado. Lo que sigue:", "Delivered and invoiced. Next:")} <Link href={`/deals/${d.id}/resultado#cierre-orden`}>{t("revisar el cierre de la orden", "review the order closing")}</Link></p>}
+          {o.dispatchedAt && asksOutbound(groupOf(o.resourceKind)) && (
+            <form action={saveTracking.bind(null, o.id)} id="guia" className="qa-row" style={{ flexWrap: "wrap", alignItems: "flex-end", marginTop: 10 }}>
+              <label style={{ flex: "0 0 260px" }}>{t("Guía de salida (la que da la transportadora)", "Outbound tracking number (the carrier's)")}<input name="tracking" required maxLength={80} defaultValue={o.tracking ?? ""} /></label>
+              <button type="submit" className="secondary" style={{ flex: "0 0 auto" }}>{t("Guardar guía", "Save tracking number")}</button>
+            </form>
+          )}
           <form action={saveCost.bind(null, o.id)} className="qa-row" style={{ flexWrap: "wrap", alignItems: "flex-end", marginTop: 10 }}>
             <label style={{ flex: "0 0 150px" }}>{t("Costo de la entrega", "Delivery cost")}<input name="cost" inputMode="decimal" defaultValue={o.cost != null ? String(o.cost) : ""} /></label>
             <label style={{ flex: "0 0 90px" }}>{t("Moneda", "Currency")}<input name="currency" maxLength={3} defaultValue={o.costCurrency} /></label>

@@ -139,3 +139,34 @@ Open: whether SOLU's freight quote should carry this breakdown (tariff, discount
 and does not block: `leavesWithoutDocs` makes the departure ask for a one-line reason, kept in
 `DispatchOrder.noDocsReason` and on the Need's timeline. A cancelled dispatch frees its request for the next one with
 the same units; after a failed attempt the documents stay with the dispatch. Details in `administracion-14-fit-and-plan.md`.
+
+## Closing the order (Cierre de órdenes, part 2), 2026-12-21
+
+A block «Cierre de la orden» sits first on the Result page (`/deals/[id]/resultado`, `components/OrderClosing.tsx`):
+one card per delivery, every value read from its record (`lib/order-closings.ts`) and linked to it. The rules are pure
+and tested (`lib/order-closing.ts`, `npm run test:closing`). A closing is a row of `OrderClosing` (who, when, the
+closing date, the summary as reviewed); reopening needs a reason and keeps the row as history.
+
+Owner decisions (2026-12-17): closing the order is separate from closing the Need; the closing date is the day of the
+last delivery; the three DIAN confirmations are required for the Colombian company, or the order closes by writing why.
+
+Defaults chosen while building, not yet confirmed by the owner:
+- Hard (cannot close): nothing delivered, units still to deliver (unless the Need is "no longer relevant"), a delivery
+  without its invoice, an invoice the customer rejected and that was not submitted again.
+- Soft (close by writing one reason): a DIAN confirmation, an outbound tracking number with a carrier or a direct
+  shipment, an inbound tracking number on an import, who received the delivery.
+- A soft detail is typed in the block and saved in its own record (delivery, dispatch order, shipment, supplier order,
+  invoice step). It stays fillable after the order is closed, so confirmations that arrive later can be recorded.
+- "Local purchase" = the supplier's country is the selling company's country. With no country on the supplier, the
+  shipment's own "international" mark decides.
+- A delivery typed without a dispatch order has no type of dispatch and no outbound number is asked. A delivery born
+  from a supplier's shipment to the customer is "direct": that shipment's number is the outbound one.
+- The purchases behind a delivery are the supplier orders that name one of its products (code, else description); an
+  order with no lines, or a delivery nothing matches, takes them all.
+- Who closes and reopens: the Need's owner, management or a Negociador Operativo (`canCloseOrder`). The DIAN
+  confirmations: also Finanzas and Administración (`canEditMoney`).
+- The Need's closing list shows «Orden cerrada» as information; it does not hold «Cerrar Necesidad».
+- `InvoiceStep` gained the kind `GOODS_RECEIVED`, ranked between "received" and "accepted" (`cash-rules.ts`); an
+  invoice at that step still counts as "not accepted yet" for the collection alerts (`awaitsAcceptance`).
+- The dispatch page lets the carrier's tracking number be typed or corrected after the goods left («Guardar guía»).
+  A shipment's tracking number still cannot be corrected on the shipment page once it has one.

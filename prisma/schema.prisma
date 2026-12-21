@@ -493,6 +493,7 @@ model Deal {
   productExperiences    ProductExperience[]
   meetings              Meeting[]
   docRequests           DocRequest[]
+  orderClosings         OrderClosing[]
 
   @@index([stage])
   @@index([ownerId])
@@ -6621,4 +6622,28 @@ model DocRequestFile {
   supersededAt   DateTime?
 
   @@index([requestId])
+}
+
+/// Closing an order (owner, 2026-12-17): delivered, documented and invoiced. Not the same as closing the Need, which
+/// waits for the customer's result. One row per closing; a reopened one stays as history.
+model OrderClosing {
+  id             String    @id @default(cuid())
+  dealId         String
+  deal           Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  closedAt       DateTime  @default(now())
+  closedById     String
+  closedByName   String
+  /// The official closing date: the day of the last delivery.
+  closingDate    DateTime
+  /// Why it was closed with something still missing (a DIAN confirmation, a tracking number). Null when complete.
+  missingReason  String?
+  /// What was missing then: [{kind, ref}]
+  missing        Json?
+  /// The summary as it was reviewed, one entry per delivery.
+  summary        Json
+  reopenedAt     DateTime?
+  reopenedByName String?
+  reopenReason   String?
+
+  @@index([dealId])
 }

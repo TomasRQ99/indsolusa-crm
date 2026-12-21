@@ -3668,3 +3668,17 @@ ol.pan-l > li::before { content: counter(pan) "."; font-weight: 700; margin-righ
 .mt-link { align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .mt-link label { min-width: 280px; }
 @media (max-width: 600px) { .mt-score { grid-template-columns: 1fr; } }
+/* Order closing (Result tab): one card per delivery, what is missing right under it. */
+.oc > .src { display: block; margin: 0 0 10px; }
+.oc .oc-dels { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.oc .oc-del { scroll-margin-top: 90px; }
+.oc .oc-del > .qv-dl { margin-top: 10px; }
+.oc .oc-gaps { margin-top: 10px; }
+.oc .oc-gaps li { scroll-margin-top: 110px; }
+.oc .oc-gaps li.hard .ic { background: var(--risk-soft); color: var(--risk); }
+.oc .oc-gaps li:target > span:last-child { outline: 2px solid var(--attn); outline-offset: 4px; border-radius: 6px; }
+.oc .oc-fill { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 6px; }
+.oc .oc-fill label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; min-width: 200px; max-width: 320px; flex: 1 1 200px; }
+.oc .oc-acks { display: flex; gap: 2px 16px; flex-wrap: wrap; }
+.oc .oc-closed { margin-bottom: 10px; }
+.oc .oc-close { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

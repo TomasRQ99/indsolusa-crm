@@ -79,6 +79,10 @@ export function assertCanEditOps(u: U, ownerId: string) {
  *  first to take one is responsible. Gerencia can do it too. Never the negotiator who asks. */
 export const canPrepareDocs = (u: U) => u.role === "GERENCIA" || isMoneyRole(u.role);
 
+/** Closing an order, and reopening it (owner, 2026-12-17): whoever runs the delivery of that Need. Its owner,
+ *  management or a Negociador Operativo. Accounting records the invoice's confirmations (canEditMoney), not the closing. */
+export const canCloseOrder = (u: U, ownerId: string) => canEditOps(u, ownerId);
+
 /** Credit authority (user decision 2026-11-10): credit limits, terms and credit exceptions are decided by
  *  Finanzas or Gerencia, never by the person who asks. Director Comercial sees and supports requests. */
 export function canDecideCredit(u: U) {

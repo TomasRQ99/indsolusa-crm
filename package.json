@@ -13,6 +13,7 @@
     "test:panorama": "tsx --tsconfig tsconfig.json scripts/panorama.test.mts",
     "test:meetings": "tsx --tsconfig tsconfig.json scripts/meetings.test.mts",
     "test:docs": "tsx --tsconfig tsconfig.json scripts/doc-request.test.mts",
+    "test:closing": "tsx --tsconfig tsconfig.json scripts/order-closing.test.mts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",

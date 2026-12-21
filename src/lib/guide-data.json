@@ -919,7 +919,7 @@
     "Termínala en [[Resolver Recovery]]: exitosa, no se recuperó o ya no aplica.",
     "Cuando la lista PREPARACIÓN PARA EL CIERRE esté completa, cierra con [[Cerrar Necesidad]]. Anota cualquier señal de una necesidad futura (continuidad), con una fecha de seguimiento."
    ],
-   "expect": "Una señal de continuidad crea una tarea de seguimiento. No crea una oportunidad de venta por sí sola."
+   "expect": "Una señal de continuidad crea una tarea de seguimiento. No crea una oportunidad de venta por sí sola. La lista PREPARACIÓN PARA EL CIERRE también muestra «Orden cerrada»: informa, y la Necesidad se puede cerrar sin eso. La orden se cierra en el bloque CIERRE DE LA ORDEN, arriba en la misma pantalla."
   },
   {
    "id": "aviso-retraso",
@@ -1567,7 +1567,22 @@
     "Al entregar: quién recibió y [[Entregado: crear remisión]]. Si no se pudo: [[No se pudo entregar]].",
     "Si el cliente da número de entrada (MIGO u otro), guárdalo."
    ],
-   "expect": "No sale sin la instrucción de Comercial ni con requisitos pendientes. Un intento fallido queda en la historia, devuelve la mercancía al inventario y el despacho vuelve a programarse. Si falta la instrucción, el despacho lo dice y trae el enlace «Emitir la instrucción ahora →»."
+   "expect": "No sale sin la instrucción de Comercial ni con requisitos pendientes. Un intento fallido queda en la historia, devuelve la mercancía al inventario y el despacho vuelve a programarse. Si falta la instrucción, el despacho lo dice y trae el enlace «Emitir la instrucción ahora →». Con una transportadora, la guía de salida se escribe o se corrige después de que salió, con [[Guardar guía]]. Cuando el despacho está entregado y facturado, trae el enlace «revisar el cierre de la orden»."
+  },
+  {
+   "id": "cierre-orden",
+   "m": "operaciones",
+   "t": "Cerrar la orden: entregada, documentada y facturada",
+   "path": "Necesidad → Resultado → CIERRE DE LA ORDEN",
+   "why": "Cuando la OC ya está entregada y facturada, el resumen del cierre sale de los registros: factura, tipo de despacho, fechas, quién recibió y guías. Nadie lo escribe dos veces.",
+   "steps": [
+    "En la Necesidad, abre la pestaña Resultado y haz clic en [[Abrir resultado y cierre]]. El primer bloque es CIERRE DE LA ORDEN, con una tarjeta por cada entrega.",
+    "Revisa cada tarjeta: «Factura», «Tipo de despacho», «Instrucción de despacho», «Fecha de despacho», «Fecha de entrega», «Recibió», «Guía de entrada» y «Guía de salida». Si un dato está mal, haz clic en el enlace que tiene al lado y corrígelo en su registro.",
+    "Lo que falta aparece debajo de su entrega, con «!». En rojo está lo que impide cerrar: unidades sin entregar o una entrega sin factura, con el enlace a donde se resuelve. Los demás datos se escriben ahí mismo y se guardan con [[Guardar]].",
+    "En las ventas de la empresa en Colombia aparece «Acuses DIAN». Registra cada uno («Factura recibida», «Mercancía recibida» y «Factura aceptada») con la fecha en que el cliente lo dio y [[Registrar]].",
+    "Haz clic en [[Guardar y cerrar]]. Si quedó algún dato sin llenar, SOLU pide escribir por qué antes de cerrar."
+   ],
+   "expect": "La orden queda «Cerrada», con la fecha de cierre (la de la última entrega) y con quién la cerró y cuándo. Con logística propia, o cuando el cliente recoge, no se pide guía de salida; en una compra local no se pide guía de entrada. Para corregir algo después, usa [[Reabrir la orden]] y escribe el motivo: el cierre anterior queda en «Cierres anteriores». Cerrar la orden no cierra la Necesidad: esa se cierra después, con el resultado del cliente."
   },
   {
    "id": "ops-auditoria",

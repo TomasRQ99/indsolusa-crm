@@ -469,5 +469,9 @@
  "pedir tambien la factura": "Request the invoice too",
  "responder a contabilidad": "Answer accounting",
  "solicitar documentos a contabilidad": "Request documents from accounting",
- "tomar esta solicitud": "Take this request"
+ "tomar esta solicitud": "Take this request",
+ "abrir resultado y cierre": "Open result & closure",
+ "guardar guia": "Save tracking number",
+ "guardar y cerrar": "Save and close",
+ "reabrir la orden": "Reopen the order"
 }

@@ -164,6 +164,15 @@ export async function saveEntryRef(id: string, fd: FormData) {
   to(id, "ok=entrada");
 }
 
+/** The carrier's tracking number, also once the goods left: the order's closing reads it from here. */
+export async function saveTracking(id: string, fd: FormData) {
+  const { o } = await load(id);
+  const tracking = txt(fd, "tracking", 80);
+  if (o.cancelledAt || !o.dispatchedAt || !tracking) to(id, "err=guia");
+  await db.dispatchOrder.update({ where: { id }, data: { tracking } });
+  to(id, "ok=guia");
+}
+
 export async function saveCost(id: string, fd: FormData) {
   const { o } = await load(id);
   const cost = num(fd, "cost");

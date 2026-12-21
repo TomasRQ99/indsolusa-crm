@@ -453,7 +453,7 @@
    "Finish it under [[Resolver Recovery]]: successful, not recovered or no longer applies.",
    "When the CLOSURE READINESS list is complete, close with [[Cerrar Necesidad]]. Note any signal of a future need (continuity), with a follow-up date."
   ],
-  "expect": "A continuity signal creates a follow-up task. It does not create a sales opportunity by itself."
+  "expect": "A continuity signal creates a follow-up task. It does not create a sales opportunity by itself. The CLOSURE READINESS list also shows “Order closed”: it informs, and the Need can close without it. The order is closed in the ORDER CLOSING block, higher up on the same screen."
  },
  "dinero": {
   "t": "To deliver, invoice and collect",
@@ -903,7 +903,7 @@
    "On delivery: who received it and [[Entregado: crear remisión]]. If it could not be done: [[No se pudo entregar]].",
    "If the customer gives a goods-receipt number (MIGO or other), save it."
   ],
-  "expect": "It does not leave without Commercial's instruction or with requirements pending. A failed attempt stays in the history, returns the goods to stock and the dispatch is scheduled again. If the instruction is missing, the dispatch says so and carries the link “Issue the instruction now →”."
+  "expect": "It does not leave without Commercial's instruction or with requirements pending. A failed attempt stays in the history, returns the goods to stock and the dispatch is scheduled again. If the instruction is missing, the dispatch says so and carries the link “Issue the instruction now →”. With a carrier, the outbound tracking number is typed or corrected after it left, with [[Guardar guía]]. Once the dispatch is delivered and invoiced, it brings the link “review the order closing”."
  },
  "ops-auditoria": {
   "t": "Carrier invoice",
@@ -2308,5 +2308,17 @@
    "Click [[Documentos listos]]. To keep what you have without notifying yet: [[Guardar sin avisar]]."
   ],
   "expect": "The person who asked gets the notice and opens them from the Need. Only Finance, Administration and Management can mark them ready. When the goods are delivered, Billing already carries that invoice's number, date and total. They can be corrected until the invoice is recorded."
+ },
+ "cierre-orden": {
+  "t": "Close the order: delivered, documented and invoiced",
+  "why": "Once the PO is delivered and invoiced, the closing summary comes from the records: invoice, type of dispatch, dates, who received it and tracking numbers. Nobody types it twice.",
+  "steps": [
+   "On the Need, open the Result tab and click [[Abrir resultado y cierre]]. The first block is ORDER CLOSING, with one card per delivery.",
+   "Check each card: “Invoice”, “Type of dispatch”, “Dispatch instruction”, “Dispatch date”, “Delivery date”, “Received by”, “Inbound tracking” and “Outbound tracking”. If a detail is wrong, click the link beside it and fix it in its own record.",
+   "What is missing shows under its delivery, with “!”. In red is what stops the closing: units not delivered or a delivery with no invoice, with the link to where it is solved. The other details are typed right there and saved with [[Guardar]].",
+   "On sales by the Colombian company, “DIAN confirmations” shows. Record each one (“Invoice received”, “Goods received” and “Invoice accepted”) with the date the customer gave it and [[Registrar]].",
+   "Click [[Guardar y cerrar]]. If a detail is still missing, SOLU asks you to write why before closing."
+  ],
+  "expect": "The order shows “Closed”, with the closing date (the day of the last delivery) and who closed it and when. With our own logistics, or when the customer picks up, no outbound tracking number is asked; on a local purchase no inbound one is asked. To fix something later, use [[Reabrir la orden]] and write the reason: the earlier closing stays under “Earlier closings”. Closing the order does not close the Need: that one closes later, with the customer's result."
  }
 }
