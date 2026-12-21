@@ -17,6 +17,9 @@ export const AUDITED: Record<string, readonly string[] | "all"> = {
   Quote: ["currency", "docFxRate", "docFxSource", "ivaExempt", "ivaExemptReason", "ivaPct", "status", "rev", "supplierCost", "freightCost", "otherCosts", "taxCost", "customsCost", "packingCost", "wireCost", "creditAmount", "fxRate", "protSale", "protCost", "protEsagra", "presentedAt", "decidedAt", "validityDays", "paymentTerms", "incoterm"],
   QuoteLine: ["qty", "unitPrice", "code", "description"],
   CustomerPO: "all",
+  // MI DÍA → Reuniones: who asked the assistant into a meeting, for which customer, and what happened to it. Never
+  // the link (it carries the meeting's passcode) and never what was said.
+  Meeting: ["title", "startsAt", "status", "accountId", "dealId", "ownerId", "screens", "sellerKey"],
   PoAcceptance: "all",
   PoResolution: "all",
   SupplierPO: ["sentAt", "sentHow", "ackAt", "confirmedAt", "firstQuoteAmount", "firstQuoteRef", "negotiationNote", "amount", "currency", "releasedAt", "releasedByName", "version", "shipBy", "terms", "costNote"],

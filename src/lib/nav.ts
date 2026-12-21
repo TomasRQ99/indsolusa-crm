@@ -44,6 +44,7 @@ export const MODULES: NavModule[] = [
       { href: "/mi-dia/panorama", es: "Mi panorama", en: "My outlook" },
       { href: "/mi-plan", es: "Mi Plan", en: "My Plan" },
       { href: "/mi-dia/calendario", es: "Calendario de casos", en: "Case calendar" },
+      { href: "/mi-dia/reuniones", es: "Reuniones", en: "Meetings" },
       { href: "/mi-dia/equipo", es: "Comparar equipo", en: "Compare the team" },
       { href: "/tasks", es: "Pendientes", en: "To-dos" },
       { href: "/comunicacion", es: "Comunicación", en: "Communication" },

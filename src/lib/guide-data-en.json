@@ -2045,6 +2045,48 @@
   ],
   "expect": "Receipt at the warehouse is recommended 4 working days before the promised delivery, the supplier's dispatch those days minus the transit days, and a quote follow-up 7 days after the last contact. They are guides: they do not replace the date the supplier confirms. Management and the Commercial Director can switch between “Mine” and “Team”."
  },
+ "reuniones-pedir": {
+  "t": "Meetings: ask the note-taking assistant to join a Teams meeting",
+  "path": "MY DAY → Meetings",
+  "why": "Have the note-taking assistant join a Teams meeting for you and write who said what, so you can focus on the conversation. When it ends you get the summary, the customer’s pains, the commitments, your feedback and a document for the customer.",
+  "steps": [
+   "Open [[MI DÍA]] and click the [[Reuniones]] tab. At the top, a notice says whether “The assistant is on” or “The assistant is off”.",
+   "In “Ask the assistant to join a meeting”, paste the whole invitation or the “Join the meeting” link into “Teams invitation or link”. It is the only required box, together with the tick box at the end.",
+   "If the meeting is later, choose the “Day” and type the “Time (Colombia)”. If it has started or is about to, leave the time empty.",
+   "If you wish, choose the “Customer” or the “Need”, type “What is the meeting for?” and, in “Who is coming”, one name and email per line. The follow-up email text only uses the addresses you type there.",
+   "Tick “I will tell people when it starts.” and click [[Pedir al asistente]]. The meeting appears under “UPCOMING AND IN PROGRESS” as “Scheduled”.",
+   "When the meeting starts, say: “A note-taking assistant is with us; it takes notes and keeps what is shared on screen. Is that all right?”. If it reads “In the waiting room”, somebody in the meeting must admit it.",
+   "If somebody disagrees, click [[Abrir]] on that meeting and then [[Sacar al asistente de la reunión]]: it leaves within the next minute and no report is written."
+  ],
+  "expect": "The assistant joins under a name everybody sees, for example “Notetaker for Tomás Rodríguez”. It only joins while its computer is on: if the notice says “The assistant is off”, you can still schedule, but it will not join until it is back. SOLU keeps the link only until the meeting ends, never shows it and then erases it. A meeting nobody took two hours after its time reads “Not taken”."
+ },
+ "reuniones-resultado": {
+  "t": "Meetings: read what the assistant wrote and send the document to the customer",
+  "path": "MY DAY → Meetings",
+  "why": "Use what the meeting left: check what is doubtful, send the customer a document that shows we understood them, and keep the pains, the commitments and your feedback for ourselves.",
+  "steps": [
+   "Open [[MI DÍA]] → [[Reuniones]]. Under “My earlier meetings”, the meeting reads “Ready” a few minutes after it ends. Click [[Ver lo que escribió]].",
+   "Read “Check this before sharing anything” first: names, figures or dates the assistant may have misheard.",
+   "Under “FOR THE CUSTOMER”, click [[Revisar y corregir]]. Read every box, correct what is not exact, delete what you do not want to say and click [[Guardar como revisado]]. Whatever you leave empty does not appear.",
+   "Click [[Abrir el documento]]. It opens in another tab, page by page. Press [[Imprimir / guardar PDF]], choose “Save as PDF” and attach that file to your email.",
+   "Under “Text for the follow-up email”, click [[Copiar el asunto]] and [[Copiar el texto]], paste them into an email of yours and read it before sending.",
+   "Under “FOR US ONLY” read “Pains detected” and “Commitments”. Further down are “What was shown on screen”, “Full internal report”, “Your personal feedback” and “Transcript”: click each title to open it."
+  ],
+  "expect": "SOLU sends nothing: the document and the email go out when you send them. The customer document carries no prices and nothing internal; if it contains an internal word or the name of one of our suppliers, the page says which and will not open it until it is corrected. Only you see “Your personal feedback”: not even Management reads it. If the meeting had a customer, it is recorded in their history."
+ },
+ "reuniones-conectar": {
+  "t": "Meetings: connect the note-taking assistant to SOLU (Management)",
+  "path": "MY DAY → Meetings → Assistant connection",
+  "why": "The assistant is a program that lives on a company computer. SOLU needs a key to hand it the meetings. This is done once, or when the key is changed.",
+  "steps": [
+   "On the assistant’s computer open the folder “agente-reuniones”, then “herramientas”, and double-click “Conectar con SOLU”. A black window opens and asks for SOLU’s address.",
+   "In SOLU open [[MI DÍA]] → [[Reuniones]] and go down to “Assistant connection (Management only)”. Copy the address shown in step 3 of that list and paste it into the black window. Press Enter.",
+   "In SOLU click [[Crear la clave del asistente]] and then [[Copiar]]. The key is shown only once.",
+   "In the black window, paste the key (it is not shown as you paste) and press Enter. It should say “Conectado a SOLU”.",
+   "Wait about 5 minutes and open [[Reuniones]] again: the notice at the top should say “The assistant is on”."
+  ],
+  "expect": "Only Management sees this block. The key is not kept in view: afterwards only its last 4 characters are shown. Do not paste it in chats or emails. If you create a new key, the old one stops working and the assistant joins no meeting until you paste the new one on its computer."
+ },
  "comparar-equipo": {
   "t": "Compare the team: each person's customers, activity and results",
   "why": "See each person on the team side by side: how many customers they have in their care, how many were active, how many contacts they made and what they moved in the period.",

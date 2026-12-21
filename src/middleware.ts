@@ -17,5 +17,6 @@ export async function middleware(req: NextRequest) {
 export const config = {
   // Static files (logo, icons) skip the auth gate: cheaper, and they can be cached.
   // api/worker has its own key check (the GitHub schedule has no login).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|api/health|api/worker|.*\\.(?:png|jpg|jpeg|svg|ico|webp|woff2)$).*)"],
+  // api/reuniones/agente too: the note-taking assistant is a program with its own key (MI DÍA → Reuniones).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|api/health|api/worker|api/reuniones/agente|.*\\.(?:png|jpg|jpeg|svg|ico|webp|woff2)$).*)"],
 };

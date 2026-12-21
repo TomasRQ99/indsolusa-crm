@@ -138,6 +138,54 @@
    "expect": "El recibo en bodega se recomienda 4 días hábiles antes de la entrega prometida, el despacho del proveedor esos días menos los días de transporte, y el seguimiento de una cotización 7 días después del último contacto. Son guías: no reemplazan la fecha que confirme el proveedor. Gerencia y Dirección Comercial pueden cambiar entre «Mío» y «Equipo»."
   },
   {
+   "id": "reuniones-pedir",
+   "m": "midia",
+   "t": "Reuniones: pedir al asistente de notas que entre a una reunión de Teams",
+   "path": "MI DÍA → Reuniones",
+   "why": "Que el asistente de notas entre por ti a una reunión de Teams y escriba quién dijo qué, para que tú te concentres en conversar. Al terminar te deja el resumen, los dolores del cliente, los compromisos, tu feedback y un documento para el cliente.",
+   "steps": [
+    "Abre [[MI DÍA]] y haz clic en la pestaña [[Reuniones]]. Arriba, un aviso dice si «El asistente está encendido» o «El asistente está apagado».",
+    "En «Pedir al asistente que entre a una reunión», pega en «Invitación o enlace de Teams» la invitación completa o el enlace «Unirse a la reunión». Es lo único obligatorio, junto con la casilla del final.",
+    "Si la reunión es más tarde, elige el «Día» y escribe la «Hora (de Colombia)». Si ya empezó o está por empezar, deja la hora vacía.",
+    "Si quieres, elige el «Cliente» o la «Necesidad», escribe «¿Para qué es la reunión?» y en «Quiénes vienen» un nombre y su correo por línea. El texto del correo de seguimiento solo usa los correos que escribas ahí.",
+    "Marca la casilla «Voy a avisar a las personas al empezar.» y haz clic en [[Pedir al asistente]]. La reunión queda en «PRÓXIMAS Y EN CURSO» como «Agendada».",
+    "Al empezar la reunión di: «Los acompaña un asistente que toma notas de la reunión y guarda lo que se comparte en pantalla. ¿Están de acuerdo?». Si queda «En la sala de espera», alguien de la reunión debe admitirlo.",
+    "Si alguien no está de acuerdo, haz clic en [[Abrir]] en esa reunión y luego en [[Sacar al asistente de la reunión]]: sale en el próximo minuto y no se escribe ningún informe."
+   ],
+   "expect": "El asistente entra con un nombre que todos ven, por ejemplo «Asistente de notas de Tomás Rodríguez». Solo entra mientras su computador esté encendido: si el aviso dice «El asistente está apagado», puedes agendar igual, pero no entrará hasta que vuelva. SOLU guarda el enlace solo hasta que la reunión termina, nunca lo muestra y después lo borra. Una reunión que nadie tomó dos horas después de su hora queda como «No se tomó»."
+  },
+  {
+   "id": "reuniones-resultado",
+   "m": "midia",
+   "t": "Reuniones: leer lo que escribió el asistente y enviar el documento al cliente",
+   "path": "MI DÍA → Reuniones",
+   "why": "Usar lo que quedó de la reunión: revisar lo dudoso, enviar al cliente un documento que muestra que lo entendimos, y guardar para nosotros los dolores, los compromisos y tu feedback.",
+   "steps": [
+    "Abre [[MI DÍA]] → [[Reuniones]]. En «Mis reuniones anteriores», la reunión dice «Lista» unos minutos después de terminar. Haz clic en [[Ver lo que escribió]].",
+    "Lee primero «Revisa esto antes de compartir nada»: nombres, cifras o fechas que el asistente pudo oír mal.",
+    "En «PARA EL CLIENTE», haz clic en [[Revisar y corregir]]. Lee cada casilla, corrige lo que no sea exacto, borra lo que no quieras decir y haz clic en [[Guardar como revisado]]. Lo que dejes vacío no aparece.",
+    "Haz clic en [[Abrir el documento]]. Se abre en otra pestaña, página por página. Pulsa [[Imprimir / guardar PDF]], elige «Guardar como PDF» y adjunta ese archivo a tu correo.",
+    "En «Texto para el correo de seguimiento», haz clic en [[Copiar el asunto]] y [[Copiar el texto]], pégalos en un correo tuyo y léelo antes de enviarlo.",
+    "En «SOLO PARA NOSOTROS» lee «Dolores detectados» y «Compromisos». Más abajo están «Lo que se mostró en pantalla», «Informe interno completo», «Tu feedback personal» y «Transcripción»: haz clic en cada título para abrirlo."
+   ],
+   "expect": "SOLU no envía nada: el documento y el correo salen cuando tú los envías. El documento para el cliente no lleva precios ni nada interno; si contiene una palabra interna o el nombre de un proveedor nuestro, la página dice cuál y no deja abrirlo hasta corregirlo. «Tu feedback personal» solo lo ves tú: ni Gerencia lo lee. Si la reunión tenía cliente, queda anotada en su historial."
+  },
+  {
+   "id": "reuniones-conectar",
+   "m": "midia",
+   "t": "Reuniones: conectar el asistente de notas con SOLU (Gerencia)",
+   "path": "MI DÍA → Reuniones → Conexión del asistente",
+   "why": "El asistente es un programa que vive en un computador de la empresa. Para que SOLU le entregue las reuniones necesita una clave. Se hace una sola vez, o cuando se cambia la clave.",
+   "steps": [
+    "En el computador del asistente abre la carpeta «agente-reuniones», luego «herramientas», y haz doble clic en «Conectar con SOLU». Se abre una ventana negra que pide la dirección de SOLU.",
+    "En SOLU abre [[MI DÍA]] → [[Reuniones]] y baja hasta «Conexión del asistente (solo Gerencia)». Copia la dirección que aparece en el paso 3 de esa lista y pégala en la ventana negra. Presiona Enter.",
+    "En SOLU haz clic en [[Crear la clave del asistente]] y luego en [[Copiar]]. La clave se muestra una sola vez.",
+    "En la ventana negra, pega la clave (no se ve al pegarla) y presiona Enter. Debe decir «Conectado a SOLU».",
+    "Espera unos 5 minutos y vuelve a abrir [[Reuniones]]: el aviso de arriba debe decir «El asistente está encendido»."
+   ],
+   "expect": "Solo Gerencia ve este bloque. La clave no se guarda a la vista: después solo se ven sus últimas 4 letras. No la pegues en chats ni correos. Si creas una clave nueva, la anterior deja de funcionar y el asistente no entra a ninguna reunión hasta que pegues la nueva en su computador."
+  },
+  {
    "id": "comparar-equipo",
    "m": "midia",
    "t": "Comparar equipo: clientes, actividad y resultados de cada persona",

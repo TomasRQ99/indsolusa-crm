@@ -438,5 +438,17 @@
  "otra cotizacion con otra fuente": "Another quote from another source",
  "mi panorama": "My outlook",
  "enviarmelo ahora": "Send it to me now",
- "compartir con mi lider ahora": "Share with my leader now"
+ "compartir con mi lider ahora": "Share with my leader now",
+ "abrir el documento": "Open the document",
+ "copiar": "Copy",
+ "copiar el asunto": "Copy the subject",
+ "copiar el texto": "Copy the text",
+ "crear la clave del asistente": "Create the assistant's key",
+ "guardar como revisado": "Save as reviewed",
+ "imprimir guardar pdf": "Print / save PDF",
+ "pedir al asistente": "Ask the assistant",
+ "reuniones": "Meetings",
+ "revisar y corregir": "Review and correct",
+ "sacar al asistente de la reunion": "Take the assistant out of the meeting",
+ "ver lo que escribio": "See what it wrote"
 }

@@ -3557,3 +3557,39 @@ ol.pan-l > li::before { content: counter(pan) "."; font-weight: 700; margin-righ
 .pan-teamfirst { min-width: 260px; overflow-wrap: anywhere; }
 @media (max-width: 900px) { .pan-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .pan-dl { grid-template-columns: minmax(0, 1fr); gap: 2px 0; } .pan-dl dd { margin-bottom: 8px; } .pan-f { display: block; margin: 6px 0 0; } .pan-lights { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- MI DÍA → Reuniones (the note-taking assistant) ---------- */
+.mt-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.mt-form .mt-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; align-items: start; }
+.mt-form label.mt-chk { flex-direction: row; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink); }
+.mt-form label.mt-chk input { width: auto; flex: none; margin-top: 3px; }
+.mt-form label.mt-consent { background: var(--attn-soft); border-radius: var(--radius); padding: 10px 28px 10px 12px; line-height: 19px; }
+.mt-form .mt-pair { display: grid; grid-template-columns: 26px minmax(160px, 1fr) minmax(220px, 2fr); gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line); }
+.mt-form .mt-pair.three { grid-template-columns: 26px minmax(130px, 1fr) minmax(90px, .6fr) minmax(200px, 2fr); }
+.mt-form .mt-pair.four { grid-template-columns: 26px minmax(150px, 1.2fr) minmax(110px, .7fr) minmax(110px, .8fr) minmax(190px, 2fr); }
+.mt-form .mt-k { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-sunken); color: var(--ink-2); font: 600 11px/22px var(--font-sans), sans-serif; text-align: center; margin-top: 18px; }
+.mt-form > .card { margin-bottom: 0; }
+.mt-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.mt-head > b { font: 600 12px/16px var(--font-sans), sans-serif; letter-spacing: 0.04em; }
+.mt-head .grow { flex: 1; }
+.mt-h { font-size: 14px; margin: 16px 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mt-steps { margin: 12px 0 0; padding-left: 20px; font-size: 13px; line-height: 21px; }
+.mt-verify { border-left: 4px solid var(--attn); }
+.mt-verify ul { margin: 6px 0 8px; padding-left: 20px; font-size: 13px; line-height: 20px; }
+.mt-mail, .mt-tr { white-space: pre-wrap; word-break: break-word; font: 13px/20px var(--font-sans), sans-serif; background: var(--surface-sunken); border-radius: var(--radius); padding: 12px 14px; margin: 6px 0 8px; }
+.mt-tr { max-height: 620px; overflow: auto; font-size: 12.5px; }
+.mt-more > summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mt-more[open] > summary { margin-bottom: 10px; }
+.mt-t td { vertical-align: top; font-size: 13px; }
+.mt-doc { font-size: 13.5px; line-height: 21px; max-width: 900px; }
+.mt-doc h1 { font-size: 18px; margin: 14px 0 6px; } .mt-doc h2 { font-size: 15px; margin: 16px 0 6px; } .mt-doc h3 { font-size: 13.5px; margin: 12px 0 4px; }
+.mt-doc p { margin: 0 0 8px; } .mt-doc ul, .mt-doc ol { margin: 0 0 8px; padding-left: 20px; }
+.mt-doc table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 12.5px; }
+.mt-doc th, .mt-doc td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+.mt-doc th { background: var(--surface-sunken); }
+.mt-doc .meta { color: var(--ink-2); font-size: 12px; } .mt-doc .box { background: var(--surface-sunken); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 10px; }
+.mt-doc .warn { background: var(--attn-soft); color: var(--attn); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 10px; } .mt-doc .num { text-align: right; white-space: nowrap; }
+.mt-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.mt-shots figure { margin: 0; } .mt-shots img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunken); }
+.mt-shots figcaption { font-size: 12.5px; margin-top: 5px; line-height: 17px; }
+@media (max-width: 760px) { .mt-form .mt-pair, .mt-form .mt-pair.three, .mt-form .mt-pair.four { grid-template-columns: 1fr; } .mt-form .mt-k { margin-top: 0; } }

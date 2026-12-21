@@ -11,6 +11,7 @@
     "test:countries": "tsx --tsconfig tsconfig.json scripts/country-search.test.mts",
     "test:quotes": "tsx --tsconfig tsconfig.json scripts/quote-options.test.mts",
     "test:panorama": "tsx --tsconfig tsconfig.json scripts/panorama.test.mts",
+    "test:meetings": "tsx --tsconfig tsconfig.json scripts/meetings.test.mts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",

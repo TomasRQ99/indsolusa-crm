@@ -172,6 +172,7 @@ model User {
   projectNudges    ProjectNudge[]      @relation("ProjectNudgeTo")
   projectTeamSeats ProjectTeamMember[] @relation("ProjectTeamSeat")
   mailSignatures   MailSignature[]
+  meetings         Meeting[]           @relation("MeetingOwner")
 }
 
 /// A person's email signature as a picture (owner, 2026-11-26): several per person, each with a name; one is the
@@ -266,6 +267,7 @@ model Account {
   salesBudgets         SalesBudget[]
   salesHistory         SalesHistoryMonth[]
   salesForecasts       SalesForecast[]
+  meetings             Meeting[]
 
   @@index([ownerId])
   @@index([name])
@@ -485,6 +487,7 @@ model Deal {
   warranties            Warranty[]
   customerClaims        CustomerClaim[]
   productExperiences    ProductExperience[]
+  meetings              Meeting[]
 
   @@index([stage])
   @@index([ownerId])
@@ -6352,4 +6355,88 @@ model SupplierRating {
   updatedAt    DateTime   @updatedAt
 
   @@index([supplierId])
+}
+
+/// A Teams meeting the note-taking assistant joins (MI DÍA → Reuniones; owner, 2026-12-21). A person pastes the
+/// invitation; the assistant (a program on a company computer, see /api/reuniones) joins under a name that says it
+/// takes notes, writes who said what, and sends back the summary, the internal report, the personal feedback and
+/// the document for the customer. SOLU never emails any of it by itself.
+model Meeting {
+  id           String    @id @default(cuid())
+  ownerId      String
+  owner        User      @relation("MeetingOwner", fields: [ownerId], references: [id])
+  title        String
+  /// The Teams link. It carries the meeting's passcode: only the assistant receives it whole, the screens show
+  /// `linkHint`, it is never audited, and it is erased when the meeting is over or cancelled.
+  link         String?
+  linkHint     String?
+  startsAt     DateTime
+  /// es | en: the language Teams must listen in
+  lang         String    @default("es")
+  /// keep pictures of what is shared on screen
+  screens      Boolean   @default(true)
+  /// USA | CO: whose brand the customer document carries
+  sellerKey    String    @default("USA")
+  accountId    String?
+  account      Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  dealId       String?
+  deal         Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  /// who is expected, as typed by the person (names or addresses, one per line)
+  guests       String?
+  /// what the person wants to get out of the meeting
+  purpose      String?
+  /// WAITING | CLAIMED | LOBBY | WRITING | WRITING_UP | DONE | PROBLEM | CANCELLED | MISSED
+  status       String    @default("WAITING")
+  statusNote   String?
+  statusAt     DateTime  @default(now())
+  joinedAt     DateTime?
+  endedAt      DateTime?
+  words        Int?
+  topic        String?
+  summaryHtml  String?
+  reportHtml   String?
+  /// personal: only the owner of the meeting reads it
+  feedbackHtml String?
+  transcript   String?
+  /// what the assistant understood, as data: pains, commitments, what to check, the follow-up text, the customer
+  /// document and the shared screens (see src/lib/meeting-rules.ts)
+  result       Json?
+  /// the customer document as the person left it after editing (same shape as result.cliente)
+  clientDoc    Json?
+  activityId   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  files MeetingFile[]
+
+  @@index([ownerId, startsAt])
+  @@index([status, startsAt])
+  @@index([accountId])
+}
+
+/// Pictures of what was shared on screen in a meeting. Binary content: not audited.
+model MeetingFile {
+  id        String   @id @default(cuid())
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// SCREEN
+  kind      String
+  n         Int      @default(0)
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  /// { hora, quien, titulo, descripcion }
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@unique([meetingId, kind, n])
+}
+
+/// MI DÍA → Reuniones: when the note-taking assistant last asked for work, and from which computer. One row.
+/// Its own table (not MarketSetting) because it changes twice a minute and must not fill the audit trail.
+model MeetingAgent {
+  id       String   @id @default("main")
+  seenAt   DateTime
+  computer String   @default("")
 }
