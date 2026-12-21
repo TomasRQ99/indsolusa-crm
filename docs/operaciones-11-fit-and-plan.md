@@ -180,3 +180,35 @@ Defaults chosen while building, not yet confirmed by the owner:
 - In «CIERRE DE LA ORDEN» each inbound number links to where it is corrected: a shipment's to its page (`#guia`),
   a supplier order's to the Need's Execute tab (carrier ETA form).
 - Video `operaciones-10-llegadas` shows this page: the owner chose to remake it at the end with the others.
+
+## Every supplier order and its status (Cierre de órdenes, part 3), 2026-12-21
+
+The list `OPERACIONES → Comprar → Compras` (`/compras`) was improved rather than adding a new screen: it already was
+the list of supplier orders, the training videos enter there, and `/operaciones` and `/operaciones/sin-despachar`
+look at a Need, not at a purchase. Each row: supplier and order, Need and customer, value, status, what comes next
+(a link to the place where it is done) and «Abrir». Chips with a count per status, filters by person, customer and
+supplier, and a search box (order, Need, customer, supplier, customer's PO, product; any order of words, accents
+ignored). The status is never chosen by hand: `lib/order-status.ts` works it out from the records (pure, tested with
+`npm run test:status`); `lib/order-statuses.ts` reads the records.
+
+The statuses, in the order an order moves: Borrador, Liberada, Enviada, Pagada, En tránsito, En bodega, Documentos
+pedidos, Documentos listos, Despachada, Entregada, Cerrada, Cancelada. The current SOLU's numbered icons were not
+copied (they were read from a small picture; to confirm with Dayanna).
+
+Defaults chosen while building, not yet confirmed by the owner:
+- «Liberada» was added (released to the supplier but not sent yet), so a released order is not called «Enviada».
+- «Pagada» = at least one payment confirmed by the bank before the goods ship. Approved or sent to the bank is not paid.
+- A payment milestone due after the ship-by day is credit: it does not hold the shipment, and the next step goes on to
+  the shipment. Due on the ship-by day counts as before (the hour is ignored).
+- A stopped payment (the bank's answer to verify, or uncertain) or an unpaid milestone past its date shows in red
+  under the next step, with a link to the order's payment plan. Closed and cancelled orders show no alert.
+- Part of the goods in the warehouse and the rest on the way: the order shows its least advanced part, marked
+  "en parte". The same with a partial delivery to the customer.
+- Documents asked to accounting before the goods arrive do not change the status; they count once the goods are in.
+- A purchase for stock (an internal Need) ends at «En bodega»: there is no dispatch, closing or next step.
+- An order counts as delivered when every product of its Need was delivered, or when the Need is "no longer relevant"
+  and something was delivered. Delivered and invoiced → «Cerrar la orden»; closed = the Need's order closing (part 2).
+- The list opens on «Abiertas» (everything but closed and cancelled). Within a status, the order that has been there
+  longest comes first.
+- «Cancelada» waits for part 4 (the cancel field does not exist yet).
+- Everyone who can open `/compras` sees every order (as before); «Mis órdenes» narrows it to the Need's owner.

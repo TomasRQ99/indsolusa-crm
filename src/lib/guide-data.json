@@ -1355,6 +1355,20 @@
    "expect": "Las solicitudes de pago van a Administración → Pagos a proveedores para verificación. Si la lista dice «Falta: pedir la autorización de esta compra» (por ejemplo, primera compra a un proveedor nuevo), haz clic en esa línea y pídela en el requerimiento. Si dice «Falta: que se autorice esta compra», la lista nombra quién puede hacerlo: esa persona entra con su usuario, abre el enlace y hace clic en «Autorizar». Quien la pide no la autoriza, salvo Gerencia: si la pidió Gerencia, ella misma puede autorizarla y queda registrado así. Si una Necesidad quedó con una orden de más en borrador (un duplicado), ábrela y, debajo del botón de liberar, usa «Descartar este borrador»: mientras exista, el paso «Compra» la espera. Preparar otra vez la misma orden ya no crea un duplicado: SOLU abre la que existe. Si subes el costo de la orden después de que la compra fue autorizada, esa autorización ya no la cubre: arriba, junto al requerimiento, SOLU avisa «La autorización anterior ya no cubre esta compra» y hay que pedirla otra vez. Al liberar la orden, la nota «Colocar la compra al proveedor…» que SOLU dejó como siguiente movimiento de la Necesidad al aceptar la OC se quita sola; un siguiente movimiento escrito por una persona no se toca. Si el proveedor de la orden no tiene el estudio SAGRILAFT vigente, arriba de la orden sale un aviso con el enlace «Registrar el estudio». Es un aviso: no bloquea la orden."
   },
   {
+   "id": "ops-estado-ordenes",
+   "m": "operaciones",
+   "t": "Todas las órdenes a proveedores y su estado",
+   "path": "OPERACIONES → Comprar → Compras",
+   "why": "Todas las órdenes en un solo lugar, con lo que le falta a cada una, sin abrirlas una por una. El estado sale de los registros: nadie lo elige a mano.",
+   "steps": [
+    "Abre OPERACIONES → Comprar → Compras. Cada orden muestra el proveedor, la Necesidad, el cliente, el valor, la fecha, su estado con un color y «Lo que sigue».",
+    "Haz clic en un estado para ver solo esas órdenes; cada uno dice cuántas hay. [[Abiertas]] muestra todas menos las cerradas y canceladas; [[Todas]] las muestra todas.",
+    "Para ver menos, elige una persona, un cliente o un proveedor, o escribe en «Buscar» (orden, Necesidad, cliente, proveedor, OC o producto), y haz clic en [[Filtrar]]. [[Limpiar]] quita los filtros.",
+    "Haz clic en el texto de «Lo que sigue» para ir directo al lugar donde se hace. [[Abrir]] abre la orden."
+   ],
+   "expect": "Los estados van en este orden: Borrador, Liberada, Enviada, Pagada, En tránsito, En bodega, Documentos pedidos, Documentos listos, Despachada, Entregada, Cerrada y Cancelada. Cuando una parte ya se entregó y el resto va más atrás, la orden muestra dónde está el resto y dice «en parte». Un pago detenido o vencido aparece en rojo debajo de «Lo que sigue», aunque la mercancía siga su camino. Una compra para stock termina en bodega."
+  },
+  {
    "id": "calificar-proveedor",
    "m": "operaciones",
    "t": "Calificar al proveedor cuando llegan los productos",

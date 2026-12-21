@@ -2321,5 +2321,16 @@
    "Click [[Guardar y cerrar]]. If a detail is still missing, SOLU asks you to write why before closing."
   ],
   "expect": "The order shows “Closed”, with the closing date (the day of the last delivery) and who closed it and when. With our own logistics, or when the customer picks up, no outbound tracking number is asked; on a local purchase no inbound one is asked. To fix something later, use [[Reabrir la orden]] and write the reason: the earlier closing stays under “Earlier closings”. A wrong inbound tracking number is corrected on its shipment, with [[Corregir guía]]. Closing the order does not close the Need: that one closes later, with the customer's result."
+ },
+ "ops-estado-ordenes": {
+  "t": "Every supplier order and its status",
+  "why": "All the orders in one place, with what each one still needs, without opening them one by one. The status comes from the records: nobody picks it by hand.",
+  "steps": [
+   "Open OPERACIONES → Comprar → Compras. Each order shows the supplier, the Need, the customer, the value, the date, its status with a colour and “What comes next”.",
+   "Click a status to see only those orders; each one says how many there are. [[Abiertas]] shows all but the closed and cancelled ones; [[Todas]] shows them all.",
+   "To see fewer, pick a person, a customer or a supplier, or type in “Search” (order, Need, customer, supplier, PO or product), and click [[Filtrar]]. [[Limpiar]] removes the filters.",
+   "Click the text under “What comes next” to go straight to where it is done. [[Abrir]] opens the order."
+  ],
+  "expect": "The statuses go in this order: Draft, Released, Sent, Paid, In transit, In the warehouse, Documents requested, Documents ready, Dispatched, Delivered, Closed and Cancelled. When part was already delivered and the rest is behind, the order shows where the rest is and says “partly”. A stopped or overdue payment shows in red under “What comes next”, even while the goods keep moving. A stock purchase ends in the warehouse."
  }
 }

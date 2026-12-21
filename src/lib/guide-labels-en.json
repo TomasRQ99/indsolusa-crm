@@ -475,5 +475,8 @@
  "guardar y cerrar": "Save and close",
  "reabrir la orden": "Reopen the order",
  "corregir guia": "Correct tracking number",
- "agregar guia": "Add tracking number"
+ "agregar guia": "Add tracking number",
+ "abiertas": "Open",
+ "todas": "All",
+ "limpiar": "Clear"
 }

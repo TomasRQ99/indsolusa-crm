@@ -3682,3 +3682,40 @@ ol.pan-l > li::before { content: counter(pan) "."; font-weight: 700; margin-righ
 .oc .oc-acks { display: flex; gap: 2px 16px; flex-wrap: wrap; }
 .oc .oc-closed { margin-bottom: 10px; }
 .oc .oc-close { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* Compras: every supplier order and its status (order-status.ts). One dot colour per status. */
+.ost-bar { display: grid; gap: 10px; margin: 0 0 12px; }
+.ost-bar .fu-chips a.zero { opacity: .55; }
+.ost-filt { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.ost-filt label { display: grid; gap: 2px; min-width: 160px; }
+.ost-filt label.grow { flex: 1 1 240px; }
+.odot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ink-3)); margin-right: 6px; vertical-align: middle; flex: none; }
+.ost::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, currentColor); flex: none; }
+.ost-next a { overflow-wrap: anywhere; }
+:is(.ost, .odot)[data-s="DRAFT"] { --c: #637089; }
+:is(.ost, .odot)[data-s="RELEASED"] { --c: #46546a; }
+:is(.ost, .odot)[data-s="SENT"] { --c: #0f4c75; }
+:is(.ost, .odot)[data-s="PAID"] { --c: #1463d6; }
+:is(.ost, .odot)[data-s="IN_TRANSIT"] { --c: #0284c7; }
+:is(.ost, .odot)[data-s="IN_WAREHOUSE"] { --c: #6b3fb5; }
+:is(.ost, .odot)[data-s="DOCS_REQUESTED"] { --c: #a34a07; }
+:is(.ost, .odot)[data-s="DOCS_READY"] { --c: #4d7c0f; }
+:is(.ost, .odot)[data-s="DISPATCHED"] { --c: #0f766e; }
+:is(.ost, .odot)[data-s="DELIVERED"] { --c: #1e7a4c; }
+:is(.ost, .odot)[data-s="CLOSED"] { --c: #14532d; }
+:is(.ost, .odot)[data-s="CANCELLED"] { --c: #b42318; }
+@media (max-width: 700px) {
+  .ost-t thead { display: none; }
+  .ost-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .ost-t tr.grpr { display: block; }
+  .ost-t td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; }
+  .ost-t td.n { text-align: left; }
+  .ost-filt label { min-width: 0; flex: 1 1 100%; }
+  /* The status edge goes on the whole row: on the first cell it would cover the first letters. */
+  .main .ost-t tbody tr:not(.grpr):has(.ost) > td:first-child { box-shadow: none; }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.ok) { box-shadow: inset 4px 0 0 var(--ok); }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.wait) { box-shadow: inset 4px 0 0 #8a96a8; }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.info) { box-shadow: inset 4px 0 0 var(--brand); }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.attn) { box-shadow: inset 4px 0 0 #d97a1c; }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.risk) { box-shadow: inset 4px 0 0 var(--risk); }
+}
