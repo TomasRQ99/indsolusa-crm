@@ -1407,7 +1407,8 @@
    "steps": [
     "Abre un envío. Actualiza la fecha en [[Nueva ETA del transportista]].",
     "Si la aduana lo retiene: [[Retenido en aduana]], y luego [[✓ Liberado por la aduana]] cuando se libere.",
-    "Al llegar: [[El transportista entregó]]. Si algo no cuadra: [[Registrar discrepancia]]."
+    "Al llegar: [[El transportista entregó]]. Si algo no cuadra: [[Registrar discrepancia]].",
+    "Si la guía del transportista está mal, haz clic en [[Corregir guía]] (si aún no hay, en [[Agregar guía]]), escríbela y haz clic en [[Guardar guía]]. Se puede corregir en cualquier momento, también después de recibir."
    ],
    "expect": "Si el envío llega a nuestra bodega, se recibe en la orden de compra (bloque RECEPCIÓN) y el envío queda recibido solo; la entrega al cliente se hace después, desde «Entregas al cliente». Si va directo al cliente, confirmar su recibo crea la remisión. Las fechas de la Necesidad se actualizan desde el envío."
   },
@@ -1582,7 +1583,7 @@
     "En las ventas de la empresa en Colombia aparece «Acuses DIAN». Registra cada uno («Factura recibida», «Mercancía recibida» y «Factura aceptada») con la fecha en que el cliente lo dio y [[Registrar]].",
     "Haz clic en [[Guardar y cerrar]]. Si quedó algún dato sin llenar, SOLU pide escribir por qué antes de cerrar."
    ],
-   "expect": "La orden queda «Cerrada», con la fecha de cierre (la de la última entrega) y con quién la cerró y cuándo. Con logística propia, o cuando el cliente recoge, no se pide guía de salida; en una compra local no se pide guía de entrada. Para corregir algo después, usa [[Reabrir la orden]] y escribe el motivo: el cierre anterior queda en «Cierres anteriores». Cerrar la orden no cierra la Necesidad: esa se cierra después, con el resultado del cliente."
+   "expect": "La orden queda «Cerrada», con la fecha de cierre (la de la última entrega) y con quién la cerró y cuándo. Con logística propia, o cuando el cliente recoge, no se pide guía de salida; en una compra local no se pide guía de entrada. Para corregir algo después, usa [[Reabrir la orden]] y escribe el motivo: el cierre anterior queda en «Cierres anteriores». Una guía de entrada mal escrita se corrige en su envío, con [[Corregir guía]]. Cerrar la orden no cierra la Necesidad: esa se cierra después, con el resultado del cliente."
   },
   {
    "id": "ops-auditoria",

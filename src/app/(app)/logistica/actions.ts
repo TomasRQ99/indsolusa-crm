@@ -32,6 +32,19 @@ async function load(id: string) {
 const fact = (userId: string, s: { dealId: string; deal: { accountId: string } }, subject: string, source: string | null) =>
   db.activity.create({ data: { type: "NOTE", subject: subject.slice(0, 200), userId, accountId: s.deal.accountId, dealId: s.dealId, phase: "execute", source } });
 
+/** The carrier's tracking number, added or corrected on the shipment itself at any stage, also once it was received
+ *  (owner, 2026-12-21): the order closing reads it from here, and a wrong number is fixed in its own record. */
+export async function saveShipmentTracking(id: string, fd: FormData) {
+  const { user, s } = await load(id);
+  const tracking = txt(fd, "tracking", 80);
+  if (!tracking) return back(id, "err=guia#guia");
+  const was = s.tracking?.trim() || null;
+  if (tracking === was) return back(id, "ok=guia#guia");
+  await db.shipment.update({ where: { id }, data: { tracking } });
+  await fact(user.id, s, was ? `Guía del envío ${s.code} corregida: ${was} → ${tracking}` : `Guía del envío ${s.code} registrada: ${tracking}`, null);
+  back(id, "ok=guia#guia");
+}
+
 /** Record an external shipment: carrier + tracking + ETA. Contents default to what is still undelivered. */
 export async function recordShipment(dealId: string, fd: FormData) {
   const user = await requireUser();

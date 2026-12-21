@@ -779,7 +779,8 @@
   "steps": [
    "Open a shipment. Update the date under [[Nueva ETA del transportista]].",
    "If customs holds it: [[Retenido en aduana]], and then [[✓ Liberado por la aduana]] when it is released.",
-   "On arrival: [[El transportista entregó]]. If something does not match: [[Registrar discrepancia]]."
+   "On arrival: [[El transportista entregó]]. If something does not match: [[Registrar discrepancia]].",
+   "If the carrier's tracking number is wrong, click [[Corregir guía]] (if there is none yet, [[Agregar guía]]), type it and click [[Guardar guía]]. It can be corrected at any time, also after receipt."
   ],
   "expect": "If the shipment arrives at our warehouse, it is received on the supplier order (RECEIVING block) and the shipment is marked received by itself; delivery to the customer comes later, from “Customer deliveries”. If it goes straight to the customer, confirming their receipt creates the delivery note. The Need's dates are updated from the shipment."
  },
@@ -2319,6 +2320,6 @@
    "On sales by the Colombian company, “DIAN confirmations” shows. Record each one (“Invoice received”, “Goods received” and “Invoice accepted”) with the date the customer gave it and [[Registrar]].",
    "Click [[Guardar y cerrar]]. If a detail is still missing, SOLU asks you to write why before closing."
   ],
-  "expect": "The order shows “Closed”, with the closing date (the day of the last delivery) and who closed it and when. With our own logistics, or when the customer picks up, no outbound tracking number is asked; on a local purchase no inbound one is asked. To fix something later, use [[Reabrir la orden]] and write the reason: the earlier closing stays under “Earlier closings”. Closing the order does not close the Need: that one closes later, with the customer's result."
+  "expect": "The order shows “Closed”, with the closing date (the day of the last delivery) and who closed it and when. With our own logistics, or when the customer picks up, no outbound tracking number is asked; on a local purchase no inbound one is asked. To fix something later, use [[Reabrir la orden]] and write the reason: the earlier closing stays under “Earlier closings”. A wrong inbound tracking number is corrected on its shipment, with [[Corregir guía]]. Closing the order does not close the Need: that one closes later, with the customer's result."
  }
 }

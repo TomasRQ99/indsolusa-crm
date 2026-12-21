@@ -11,7 +11,7 @@ import { makeI18n } from "@/lib/i18n";
 import { dayInput } from "@/lib/domain";
 import { buildShipment, shipInclude } from "@/lib/logistics";
 import { Popovers } from "@/components/Popovers";
-import { addCheckpoint, chooseOption, confirmReceipt, disputeReceipt, markDelivered, setCustoms, toggleDoc, updateEta } from "../actions";
+import { addCheckpoint, chooseOption, confirmReceipt, disputeReceipt, markDelivered, saveShipmentTracking, setCustoms, toggleDoc, updateEta } from "../actions";
 
 type Pt = { lat: number; lng: number; label: string; at: Date; material: boolean };
 
@@ -78,6 +78,7 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
     fac: t("Factura registrada y comparada.", "Invoice recorded and compared."),
     reclamo: t("Reclamo actualizado.", "Claim updated."),
     aduana: t("Caso de aduana guardado.", "Customs case saved."),
+    guia: t("Guía guardada. El cierre de la orden ya la muestra.", "Tracking number saved. The order closing already shows it."),
   };
   const errMsg: Record<string, string> = {
     fecha: t("Elige la fecha que da el transportista.", "Pick the date the carrier gives."),
@@ -92,6 +93,7 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
     "reclamo-respuesta": t("Escribe qué respondió el transportador.", "Write what the carrier answered."),
     permiso: t("Registrar la respuesta de un reclamo corresponde al dueño de la Necesidad, Finanzas, Administración o Gerencia.", "Recording a claim's answer is for the Need owner, Finance, Administration or Management."),
     clasificacion: t("Para marcar la clasificación como validada hoy, escribe quién la validó.", "To mark the classification as validated today, write who validated it."),
+    guia: t("Escribe la guía antes de guardar.", "Write the tracking number before saving."),
   };
   const chosen = new Map(s.decisions.map((x) => [x.option, x]));
   const fitsSig = (fits: boolean | null, partial?: boolean) =>
@@ -286,6 +288,20 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
                   </div></details>
                 )}
               </div>
+            </div>
+          )}
+          {/* The tracking number is corrected here at any stage, also after receipt: the order closing reads it. */}
+          {editable && (
+            <div id="guia">
+              <div className="jbh"><b>{t("GUÍA DEL TRANSPORTISTA", "CARRIER TRACKING NUMBER")}</b></div>
+              <p className="small">{s.tracking ? <b className="mono">{s.tracking}</b> : <span className="muted">{t("Sin guía registrada", "No tracking number on record")}</span>}</p>
+              <details className="qa"><summary className="qa-btn">{s.tracking ? t("Corregir guía", "Correct tracking number") : t("Agregar guía", "Add tracking number")}</summary><div className="qa-pop wide">
+                <form action={saveShipmentTracking.bind(null, s.id)} className="qa-form">
+                  <label>{t("Guía (la que da el transportista)", "Tracking number (the carrier's)")}<input name="tracking" required maxLength={80} defaultValue={s.tracking ?? ""} /></label>
+                  <span className="src">{t("Se corrige aquí, en el envío. El cierre de la orden la lee de aquí.", "It is corrected here, on the shipment. The order closing reads it from here.")}</span>
+                  <button type="submit">{t("Guardar guía", "Save tracking number")}</button>
+                </form>
+              </div></details>
             </div>
           )}
           {/* Goods that arrive at our own warehouse are received on the supplier order (Recepción), not here:

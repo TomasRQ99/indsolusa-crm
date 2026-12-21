@@ -27,7 +27,8 @@ export const asksOutbound = (g: DispatchGroup) => g === "CARRIER" || g === "DIRE
 // ---------- What goes in ----------
 
 export type Step = { kind: string; at: Date; createdAt: Date; reason?: string | null };
-export type Track = { carrier: string | null; number: string };
+/** `href`: the record where the number is typed and corrected. */
+export type Track = { carrier: string | null; number: string; href?: string };
 /** Where a missing number is typed: a dispatch order, a shipment or a supplier order. */
 export type Target = { kind: "DISPATCH" | "SHIPMENT" | "SPO"; id: string; code: string };
 export type Purchase = {

@@ -170,3 +170,13 @@ Defaults chosen while building, not yet confirmed by the owner:
   invoice at that step still counts as "not accepted yet" for the collection alerts (`awaitsAcceptance`).
 - The dispatch page lets the carrier's tracking number be typed or corrected after the goods left («Guardar guía»).
   A shipment's tracking number still cannot be corrected on the shipment page once it has one.
+
+### Follow-up, 2026-12-21: correct a shipment's tracking number
+
+- The owner asked that a wrong inbound tracking number can be corrected in its own record. The shipment page
+  (`/logistica/[id]`) has a block «GUÍA DEL TRANSPORTISTA» with «Corregir guía» («Agregar guía» when there is none)
+  and «Guardar guía». It is there at every stage, also after the goods were received, for whoever runs the
+  delivery (canEditOps). The Need's timeline says who changed it, from what to what; `Shipment.tracking` is audited.
+- In «CIERRE DE LA ORDEN» each inbound number links to where it is corrected: a shipment's to its page (`#guia`),
+  a supplier order's to the Need's Execute tab (carrier ETA form).
+- Video `operaciones-10-llegadas` shows this page: the owner chose to remake it at the end with the others.

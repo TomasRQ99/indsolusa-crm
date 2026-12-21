@@ -52,8 +52,9 @@ export async function loadClosing(dealId: string, tx: Db = db) {
     // A shipment that went straight to the customer is the way out, not the way in.
     const inbound = p.shipments.filter((s) => !s.toCustomer);
     const tracks = [
-      ...inbound.filter((s) => s.tracking?.trim()).map((s) => ({ carrier: s.carrierName, number: s.tracking!.trim() })),
-      ...(p.tracking?.trim() ? [{ carrier: p.carrierName, number: p.tracking.trim() }] : []),
+      ...inbound.filter((s) => s.tracking?.trim()).map((s) => ({ carrier: s.carrierName, number: s.tracking!.trim(), href: `/logistica/${s.id}#guia` })),
+      // Typed with the carrier's ETA, on the Need's Execute tab.
+      ...(p.tracking?.trim() ? [{ carrier: p.carrierName, number: p.tracking.trim(), href: `/deals/${dealId}?tab=execute` }] : []),
     ].filter((t, n, all) => all.findIndex((o) => o.number === t.number) === n);
     const from = cleanCountry(p.supplier.country);
     const local = from && home ? from === home : inbound.length > 0 && inbound.every((s) => !s.international);

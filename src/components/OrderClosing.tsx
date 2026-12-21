@@ -120,7 +120,7 @@ export async function OrderClosing({ dealId, user, flash }: { dealId: string; us
           <dd>{r.inbound.state === "DIRECT" ? na("fue directo del proveedor al cliente", "it went straight from the supplier to the customer")
             : r.inbound.state === "NONE" ? na("no hay compra a un proveedor en esta Necesidad", "there is no supplier purchase on this Need")
             : r.inbound.purchases.map((p) => (
-              <span key={p.id} className="block"><Link href={`/compras/${p.id}`}>{p.code}</Link> · {p.supplier}: {p.tracks.length ? p.tracks.map((k) => <b key={k.number} className="mono">{k.carrier ? `${k.carrier} ` : ""}{k.number} </b>) : p.local ? na("compra local", "local purchase") : lacks(view.gaps.find((g) => g.key === `in:${p.id}`))}</span>
+              <span key={p.id} className="block"><Link href={`/compras/${p.id}`}>{p.code}</Link> · {p.supplier}: {p.tracks.length ? p.tracks.map((k) => { const v = <b className="mono">{k.carrier ? `${k.carrier} ` : ""}{k.number}</b>; return <Fragment key={k.number}>{k.href ? <Link href={k.href}>{v}</Link> : v} </Fragment>; }) : p.local ? na("compra local", "local purchase") : lacks(view.gaps.find((g) => g.key === `in:${p.id}`))}</span>
             ))}</dd>
           <dt>{t("Guía de salida", "Outbound tracking")}</dt>
           <dd>{r.outbound.number ? <b className="mono">{r.carrier ? `${r.carrier} ` : ""}{r.outbound.number}</b>
