@@ -72,8 +72,12 @@ model User {
   guideOn            Boolean               @default(true)
   /// Modo prueba: while on, this person sees the sample data and the customers and suppliers marked as test. Each person turns it off in Mi perfil; nothing is deleted.
   testMode           Boolean               @default(true)
-  // Length of a normal working day, used by Mi Plan to size capacity.
+  // Length of a normal working day, used by Mi semana to size capacity.
   workdayMinutes     Int                   @default(570)
+  /// Mi semana: share of the available time kept free for urgencies, in % (owner 2026-12-21: 20 by default, each person changes it in Mi perfil)
+  bufferPct          Int                   @default(20)
+  workSeries         WorkSeries[]          @relation("WorkSeriesOf")
+  workMarks          WorkSuggestionMark[]  @relation("WorkMarksOf")
   /// the phone under this person's name in the emails they send from SOLU; empty = the company's
   signaturePhone     String?
   /// Authorisation level of the person (company ranges by level): EMPRENDEDOR | JUNIOR | SENIOR, or null when not set
@@ -899,9 +903,71 @@ model Task {
   project         Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectDateId   String?
   projectDate     ProjectDate? @relation(fields: [projectDateId], references: [id], onDelete: SetNull)
+  /// Mi semana · work block: a to-do with time. Family of work: FUTURO | CONVERTIR | CUMPLIR | CAJA | RECURSOS (null = SOLU reads it from what the block is tied to)
+  family          String?
+  /// the activity inside the family: a key of the catalogue in week-rules.ts
+  activity        String?
+  /// what the block is for, in the person's words
+  purpose         String?
+  /// the related object when it is not the Need itself (a quote, an invoice, a purchase order…): its label and where it opens
+  refLabel        String?
+  refHref         String?
+  /// the suggestion of SOLU this block answers: while the block is open, the suggestion is not offered again
+  sourceKey       String?
+  /// a block that repeats every week: its series and the day of this occurrence
+  seriesId        String?
+  series          WorkSeries?  @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  seriesDay       DateTime?
+  /// who handed this block over («Delegar»)
+  delegatedByName String?
   createdAt       DateTime     @default(now())
 
+  @@unique([seriesId, seriesDay])
   @@index([assigneeId, status])
+  @@index([assigneeId, plannedFor])
+}
+
+/// Mi semana · a work block that repeats every week (Lunes 8:00–9:30 Activación de clientes). Each week's block is a
+/// Task made from it; changing one block changes only that week, changing the series changes the weeks to come.
+model WorkSeries {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation("WorkSeriesOf", fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  family    String
+  activity  String?
+  /// 1 = Monday … 7 = Sunday
+  weekdays  Int[]
+  /// minutes from midnight, company time
+  startMin  Int
+  minutes   Int
+  startsOn  DateTime
+  pausedAt  DateTime?
+  endedAt   DateTime?
+  /// days the person took out one by one: that week's block is not made again
+  skipped   DateTime[]
+  tasks     Task[]
+  createdAt DateTime   @default(now())
+
+  @@index([userId])
+}
+
+/// Mi semana · what the person answered to a suggestion of SOLU when it was not scheduled: later (with a date),
+/// no action needed, or handed over to someone.
+model WorkSuggestionMark {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation("WorkMarksOf", fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  /// SNOOZED | DISMISSED | DELEGATED
+  state     String
+  until     DateTime?
+  toName    String?
+  /// how serious the matter was the day the person said «No requiere acción»: it comes back only if it gets worse
+  tone      String?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, key])
 }
 
 model Activity {

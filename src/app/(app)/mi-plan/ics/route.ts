@@ -58,7 +58,7 @@ export async function GET() {
       "END:VEVENT",
     ].map(fold).join("\r\n");
   });
-  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SOLU//Mi Plan//ES", ...events, "END:VCALENDAR"].join("\r\n");
+  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SOLU//Mi semana//ES", ...events, "END:VCALENDAR"].join("\r\n");
   return new Response(body, {
     headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'attachment; filename="mi-plan.ics"' },
   });

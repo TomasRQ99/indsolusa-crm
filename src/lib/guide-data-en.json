@@ -20,15 +20,75 @@
   "expect": "The block shows in Your agenda at the right time and does not overlap another one."
  },
  "miplan": {
-  "t": "My Plan and the file for Outlook",
-  "why": "Your week of planned work, and a file to take it to Outlook.",
+  "t": "My week: your week by hours",
+  "why": "You see the whole week: what already has time reserved, how much capacity is left and what SOLU suggests. You decide what goes in and at what hour.",
   "steps": [
-   "Open the [[Mi Plan]] tab. Under “Worth reserving” are the work blocks SOLU proposes for your week.",
-   "Click the button that starts with [[Reservar los]] (it says how many blocks there are) to put them in your agenda.",
-   "To see them in Outlook: if your calendar is already connected, click [[Enviar a mi Outlook]]. If not, click [[Descargar .ics]] and open the file: Outlook offers to add the events.",
-   "To connect it once and for all, click [[Conectar Outlook]]."
+   "Open the [[Mi semana]] tab. At the top there are four figures: “Available capacity”, “Scheduled”, “Reserve for urgencies” and “Free”.",
+   "Below, “Where does your week go?” shows how much time goes to each family of work: Build the future, Convert the future, Deliver, Turn into cash, and Resources and administration.",
+   "“Your week by hours” shows each day with your work blocks and your meetings. On the right, “SOLU suggests” proposes where it is worth putting time.",
+   "To see another week use [[‹ Semana anterior]] or [[Semana siguiente ›]]. [[Volver a esta semana]] takes you back to the current one.",
+   "To see it in Outlook: if your calendar is already connected, click [[Enviar a mi Outlook]]. If not, click [[Descargar .ics]] and open the file, or connect it with [[Conectar Outlook]]."
   ],
-  "expect": "The events in Outlook match the blocks of My Plan. “Send to my Outlook” only shows once your calendar is connected; until then you see “Connect Outlook”."
+  "expect": "Each block shows on its day and at its hour, with the colour and the name of its family. Holidays and approved absences have no capacity. This is for planning; it is never used to measure anyone. “Send to my Outlook” only shows once your calendar is connected."
+ },
+ "semana-bloques": {
+  "t": "My week: create, move and finish a work block",
+  "why": "A work block is protected time for something that matters. It takes seconds to create and it moves when the week changes.",
+  "steps": [
+   "Click [[+ Bloque]], or an empty space on the day and hour you want.",
+   "Write under “What will you work on?” and choose the “Family”, the day, the hour and the duration. If you want, tie it to a Need or a customer under “Related to (optional)”.",
+   "Click [[Agendar bloque]]. The block shows in the week.",
+   "To move it, drag it to another day or hour. To change how long it lasts, pull its bottom edge.",
+   "Click the block to open it. [[Hecho]] marks it as finished; [[Llevar a la próxima semana]] takes it to the following week; [[Quitar de la semana]] leaves it in your to-dos with no hour; under “Delegate to” you choose who to hand it to."
+  ],
+  "expect": "The figures at the top change with every move. If you do not choose a family, SOLU reads it from what the block is tied to (an open quote is “Convert the future”, an accepted order is “Deliver”) and you can change it. A block with no family counts as “No family” until you give it one. If your Outlook is connected, the event follows the block."
+ },
+ "semana-sugerencias": {
+  "t": "My week: what to do with what SOLU suggests",
+  "why": "SOLU proposes from what it already has on record and says why. Each suggestion has five exits; none enters your week by itself.",
+  "steps": [
+   "Under “SOLU suggests” the suggestions sit under five questions: what future to build, which deals to move, which commitments to keep, what money to turn into cash and what to improve or learn.",
+   "To give one time, click [[Agendar]] (SOLU finds the first free space) or drag it to the hour you prefer.",
+   "If you can deal with it now, click [[Resolver ahora]]: it takes you to the record.",
+   "If it can wait, click [[Posponer]], choose the day under “It comes back on” and confirm with [[Posponer hasta ese día]].",
+   "If it belongs to someone else, click [[Delegar]], choose who under “Hand it to” and confirm with [[Pasar]]. If there is nothing to do, click [[No requiere acción]].",
+   "With [[Agendar lo que tiene fecha esta semana]] you reserve in one go everything due this week, while it fits without touching your reserve."
+  ],
+  "expect": "What you schedule moves to the week as a block. What you postpone, delegate or mark as needing no action stays in sight below, under “Postponed, delegated and no action”, with the “Bring back” button. A suggestion with no action only comes back if it gets more serious."
+ },
+ "semana-capacidad": {
+  "t": "My week: capacity, reserve for urgencies and overload",
+  "why": "A week filled to 100 % does not survive the first urgency. SOLU sets a reserve aside and tells you in time if you committed more than fits.",
+  "steps": [
+   "“Available capacity” is your working day on working days minus your meetings. Holidays and approved absences do not count.",
+   "“Reserve for urgencies” is a share of that capacity left unscheduled: it starts at 20 %. To change it, click [[cambiar]] and adjust “Reserve for urgencies (%)” in My profile.",
+   "“Free” is what is left after your blocks and the reserve.",
+   "If you schedule more than is available, SOLU says so above the week and lists first what can wait. On each block you can use [[Llevar a la próxima semana]], [[Acortar a la mitad]] or [[Reprogramar o delegar]]."
+  ],
+  "expect": "The overload notice goes away when what is scheduled fits again in what is available. If your blocks only use part of the reserve, SOLU notes it without alarm. Nothing moves by itself: you decide what changes."
+ },
+ "semana-top5": {
+  "t": "My week: reserve time for My Top 5",
+  "why": "Your five open deals with the most Eságara deserve time in the week before it fills up with what is urgent.",
+  "steps": [
+   "Above the week, the “My Top 5” band shows your five deals and how much time each has this week; “no time” marks the ones still missing. Click one, or [[Ver y reservar]].",
+   "Each card shows the customer, the “Potential sale”, the “Potential Eságara”, the “Next move” and the risk, if any.",
+   "Click [[Reservar 30 min]] or [[Reservar 60 min]]. SOLU puts the block in the first free space of the week.",
+   "If you prefer another hour, drag the block in the week."
+  ],
+  "expect": "The card now says how much time it has reserved this week, and the block stays tied to that Need. “See the full focus” opens the complete list of your focus."
+ },
+ "semana-repetir": {
+  "t": "My week: blocks that repeat",
+  "why": "Protecting the same time every week (for example, Mondays 8:00 to 9:30 to activate customers) saves planning it again every Monday.",
+  "steps": [
+   "Under “Blocks that repeat”, click [[+ Bloque que se repite]]. You can also create a normal block and tick “Repeat every week”.",
+   "Write what you will work on, choose the family, the days of the week, the hour and the duration, and click [[Agendar bloque]].",
+   "To change a single day, move or open that block in the week: the others stay the same.",
+   "To change them all, click [[Cambiar todas]], adjust what you need and confirm with [[Guardar para todas]].",
+   "[[Pausar]] stops it from showing until you click [[Reanudar]]. [[Terminar]] stops it from repeating."
+  ],
+  "expect": "The block shows every week on its days with the “weekly” mark. It is not created on holidays or on days of approved absence. When you pause or end it, what you already did is kept."
  },
  "tasks": {
   "t": "To-dos",
@@ -1158,7 +1218,7 @@
    "Administration or Management decide it with [[Aprobar]] or [[No aprobar]].",
    "If someone lacks a tool or an access, record it under [[Registrar algo que falta]], with who resolves it and the next step."
   ],
-  "expect": "Pay is seen only by Management, Finance and the person themselves, and only Management records it. Nobody decides their own absence. An approved absence leaves that day without capacity in My Plan and shows in Coverage. There are no evaluations here."
+  "expect": "Pay is seen only by Management, Finance and the person themselves, and only Management records it. Nobody decides their own absence. An approved absence leaves that day without capacity in My week and shows in Coverage. There are no evaluations here."
  },
  "adm-autoridad": {
   "t": "Delegated authority",

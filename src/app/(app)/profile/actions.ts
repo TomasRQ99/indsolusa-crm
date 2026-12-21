@@ -13,6 +13,7 @@ import { forgetTestMode, withTestData } from "@/lib/test-mode";
 import { addDays, today } from "@/lib/domain";
 import { bogotaTime, listEvents } from "@/lib/outlook";
 import { outlookErrorCode } from "@/lib/outlook-sync";
+import { clampBuffer } from "@/lib/week-rules";
 
 export type PasswordState = { ok?: string; error?: string };
 
@@ -117,7 +118,10 @@ export async function saveTestMarks(formData: FormData) {
 export async function setWorkday(formData: FormData) {
   const user = await requireUser();
   const hours = z.coerce.number().min(1).max(14).parse(formData.get("hours"));
-  await db.user.update({ where: { id: user.id }, data: { workdayMinutes: Math.round(hours * 60) } });
+  // Mi semana: the share of the available time kept free for urgencies (owner, 2026-12-21: 20 % unless the person changes it).
+  const raw = formData.get("buffer");
+  const buffer = raw == null || String(raw).trim() === "" ? undefined : clampBuffer(Number(raw));
+  await db.user.update({ where: { id: user.id }, data: { workdayMinutes: Math.round(hours * 60), ...(buffer == null ? {} : { bufferPct: buffer }) } });
   refreshApp();
 }
 

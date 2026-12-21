@@ -34,7 +34,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <div>
           <div className="crumb">{t("Mi día", "My day")}</div>
           <h1>{t("Pendientes", "To-dos")}</h1>
-          <p>{t("La duración estimada ayuda a Mi Plan a saber cuánto cabe en tu semana.", "The estimated duration helps My Plan know how much fits in your week.")}</p>
+          <p>{t("La duración estimada ayuda a Mi semana a saber cuánto cabe en tu semana.", "The estimated duration helps My week know how much fits in your week.")}</p>
         </div>
         <div className="grow" />
         <div className="row small">
@@ -63,7 +63,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               return (
                 <tr key={tk.id}>
                   <td>{editable && <form action={toggleTask.bind(null, tk.id)}><button className="secondary sm" type="submit" aria-label={t("Marcar hecho", "Toggle done")}>{tk.status === "DONE" ? "↺" : "✓"}</button></form>}</td>
-                  <td className={tk.status === "DONE" ? "done" : undefined}>{tk.title}{tk.plannedFor && <span className="src">{t("En Mi Plan", "In My Plan")} · {i.dateShort(tk.plannedFor)}</span>}</td>
+                  <td className={tk.status === "DONE" ? "done" : undefined}>{tk.title}{tk.plannedFor && <span className="src">{t("En Mi semana", "In My week")} · {i.dateShort(tk.plannedFor)}</span>}</td>
                   <td>{tk.deal && <Link href={`/deals/${tk.deal.id}`} className="mono small">{tk.deal.code}</Link>}{tk.project && tk.assigneeId === user.id && <Link href={tk.project.kind === "NOTE" ? "/proyectos/notas" : `/proyectos/${tk.project.id}`} className="mono small">{tk.project.code}</Link>}{tk.account && <span className="src"><Link href={`/accounts/${tk.account.id}`}>{tk.account.name}</Link></span>}</td>
                   <td>{tk.assignee.name}</td>
                   <td>{i.dateShort(tk.dueDate)} {overdue && <span className="sig attn">{t("se pasó", "past due")}</span>}</td>

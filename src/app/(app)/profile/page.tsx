@@ -60,7 +60,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <ul className="small muted" style={{ margin: "0 0 12px", paddingLeft: 18 }}>
                 <li>{t("Mi Día lee tu agenda para decirte cuándo tienes reunión con un cliente.", "My Day reads your calendar to tell you when you meet a customer.")}</li>
                 <li>{t("«Agendar en Outlook» pone el siguiente movimiento en tu primer espacio libre.", "\"Schedule in Outlook\" puts the next move in your first free slot.")}</li>
-                <li>{t("Mi Plan puede enviar tus bloques reservados a tu calendario.", "My Plan can send your reserved blocks to your calendar.")}</li>
+                <li>{t("Mi semana puede enviar tus bloques a tu calendario.", "My week can send your blocks to your calendar.")}</li>
               </ul>
               <form action={disconnectOutlook}><button type="submit" className="secondary sm">{t("Desconectar", "Disconnect")}</button></form>
             </>
@@ -129,12 +129,14 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <p className="src" style={{ marginTop: 8 }}>{t("Siempre te llegan: una invitación, una asignación de Gerencia, una mención con @ y el aviso de que un proyecto que llevas se quedó sin movimiento. Aunque apagues los avisos, todo sigue visible dentro de cada proyecto.", "You always get: an invitation, an assignment by Management, an @ mention and the notice that a project you lead has stopped moving. Even with notices off, everything stays visible inside each project.")}</p>
         </div>
         <div className="card">
-          <h2>{t("Mi jornada", "My working day")}</h2>
-          <p className="small muted" style={{ marginBottom: 10 }}>{t("Mi Plan y Outlook usan este dato para saber cuánto cabe en cada día (desde las 08:00). No se usa para medir a nadie.", "My Plan and Outlook use this to know how much fits in each day (from 08:00). It is never used to measure anyone.")}</p>
+          <h2 id="jornada">{t("Mi jornada", "My working day")}</h2>
+          <p className="small muted" style={{ marginBottom: 10 }}>{t("Mi semana y Outlook usan estos datos para saber cuánto cabe en cada día (desde las 08:00) y cuánto tiempo se deja libre para urgencias. No se usan para medir a nadie.", "My week and Outlook use this to know how much fits in each day (from 08:00) and how much time stays free for urgencies. It is never used to measure anyone.")}</p>
           <form action={setWorkday} className="inline">
             <label>{t("Horas por día", "Hours per day")}<input name="hours" type="number" min="1" max="14" step="0.5" defaultValue={user.workdayMinutes / 60} /></label>
+            <label>{t("Reserva para urgencias (%)", "Reserve for urgencies (%)")}<input name="buffer" type="number" min="0" max="50" step="5" defaultValue={user.bufferPct} /></label>
             <button type="submit">{t("Guardar", "Save")}</button>
           </form>
+          <p className="src" style={{ marginTop: 8 }}>{t("La reserva es la parte de tu tiempo disponible que Mi semana no llena: queda para lo urgente que llegue. De 0 a 50 %.", "The reserve is the share of your available time My week does not fill: it stays for the urgent things that arrive. From 0 to 50 %.")}</p>
         </div>
         <div className="card">
           <h2>{t("Cambiar contraseña", "Change password")}</h2>

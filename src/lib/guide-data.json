@@ -200,16 +200,91 @@
   {
    "id": "miplan",
    "m": "midia",
-   "t": "Mi Plan y archivo para Outlook",
-   "path": "MI DÍA → Mi Plan",
-   "why": "Tu semana de trabajo planeado, y un archivo para pasarla a Outlook.",
+   "t": "Mi semana: tu semana por horas",
+   "path": "MI DÍA → Mi semana",
+   "why": "Ves la semana completa: lo que ya tiene tiempo reservado, cuánta capacidad te queda y lo que SOLU sugiere. Tú decides qué entra y a qué hora.",
    "steps": [
-    "Abre la pestaña [[Mi Plan]]. En «Vale la pena reservar» están los bloques de trabajo que SOLU propone para tu semana.",
-    "Haz clic en el botón que empieza por [[Reservar los]] (dice cuántos bloques son) para ponerlos en tu agenda.",
-    "Para verlos en Outlook: si tu calendario ya está conectado, haz clic en [[Enviar a mi Outlook]]. Si no, haz clic en [[Descargar .ics]] y abre el archivo: Outlook ofrece agregar los eventos.",
-    "Para conectarlo de una vez, haz clic en [[Conectar Outlook]]."
+    "Abre la pestaña [[Mi semana]]. Arriba hay cuatro cifras: «Capacidad disponible», «Programado», «Reserva para urgencias» y «Libre».",
+    "Debajo, «¿A qué va tu semana?» muestra cuánto tiempo va a cada familia de trabajo: Construir futuro, Convertir futuro, Cumplir, Convertir en caja, y Recursos y administración.",
+    "En «Tu semana por horas» está cada día con tus bloques de trabajo y tus reuniones. A la derecha, «SOLU sugiere» propone en qué vale la pena poner tiempo.",
+    "Para ver otra semana usa [[‹ Semana anterior]] o [[Semana siguiente ›]]. Con [[Volver a esta semana]] regresas a la actual.",
+    "Para verla en Outlook: si tu calendario ya está conectado, haz clic en [[Enviar a mi Outlook]]. Si no, haz clic en [[Descargar .ics]] y abre el archivo, o conéctalo con [[Conectar Outlook]]."
    ],
-   "expect": "Los eventos en Outlook coinciden con los bloques de Mi Plan. «Enviar a mi Outlook» solo aparece cuando tu calendario ya está conectado; mientras tanto ves «Conectar Outlook»."
+   "expect": "Cada bloque aparece en su día y a su hora, con el color y el nombre de su familia. Los festivos y las ausencias aprobadas quedan sin capacidad. Esto sirve para planear; no se usa para medir a nadie. «Enviar a mi Outlook» solo aparece cuando tu calendario ya está conectado."
+  },
+  {
+   "id": "semana-bloques",
+   "m": "midia",
+   "t": "Mi semana: crear, mover y terminar un bloque de trabajo",
+   "path": "MI DÍA → Mi semana",
+   "why": "Un bloque de trabajo es tiempo protegido para algo que importa. Se crea en segundos y se mueve cuando la semana cambia.",
+   "steps": [
+    "Haz clic en [[+ Bloque]], o en un espacio vacío del día y la hora que quieres.",
+    "Escribe en «¿En qué vas a trabajar?» y elige la «Familia», el día, la hora y la duración. Si quieres, átalo a una Necesidad o a un cliente en «Relacionado con (opcional)».",
+    "Haz clic en [[Agendar bloque]]. El bloque aparece en la semana.",
+    "Para moverlo, arrástralo a otro día o a otra hora. Para cambiar cuánto dura, tira de su borde inferior.",
+    "Haz clic en el bloque para abrirlo. [[Hecho]] lo marca como terminado; [[Llevar a la próxima semana]] lo pasa a la semana siguiente; [[Quitar de la semana]] lo deja en tus pendientes sin hora; con «Delegar a» eliges a quién pasárselo."
+   ],
+   "expect": "Las cifras de arriba cambian con cada movimiento. Si no eliges familia, SOLU la lee de lo que el bloque tiene atado (una cotización abierta es «Convertir futuro», un pedido aceptado es «Cumplir») y la puedes cambiar. Un bloque sin familia se cuenta como «Sin familia» hasta que le pongas una. Si tu Outlook está conectado, el evento sigue al bloque."
+  },
+  {
+   "id": "semana-sugerencias",
+   "m": "midia",
+   "t": "Mi semana: qué hacer con lo que SOLU sugiere",
+   "path": "MI DÍA → Mi semana",
+   "why": "SOLU propone con lo que ya tiene registrado y dice por qué. Cada sugerencia tiene cinco salidas; ninguna entra sola a tu semana.",
+   "steps": [
+    "En «SOLU sugiere» las sugerencias están bajo cinco preguntas: qué futuro construir, qué negocios mover, qué compromisos cumplir, qué dinero convertir en caja y qué mejorar o aprender.",
+    "Para darle tiempo a una, haz clic en [[Agendar]] (SOLU busca el primer espacio libre) o arrástrala a la hora que prefieras.",
+    "Si la puedes atender ya, haz clic en [[Resolver ahora]]: te lleva al registro.",
+    "Si puede esperar, haz clic en [[Posponer]], elige el día en «Vuelve a aparecer el» y confirma con [[Posponer hasta ese día]].",
+    "Si le corresponde a otra persona, haz clic en [[Delegar]], elige a quién en «Pasársela a» y confirma con [[Pasar]]. Si no hay nada que hacer, haz clic en [[No requiere acción]].",
+    "Con [[Agendar lo que tiene fecha esta semana]] reservas de una vez todo lo que vence esta semana, mientras quepa sin tocar tu reserva."
+   ],
+   "expect": "Lo agendado pasa a la semana como un bloque. Lo pospuesto, lo delegado y lo que no requiere acción queda a la vista abajo, en «Pospuestas, delegadas y sin acción», con el botón «Traer de vuelta». Una sugerencia sin acción solo vuelve a aparecer si se pone más seria."
+  },
+  {
+   "id": "semana-capacidad",
+   "m": "midia",
+   "t": "Mi semana: capacidad, reserva para urgencias y sobrecarga",
+   "path": "MI DÍA → Mi semana",
+   "why": "Una semana llena al 100 % no resiste la primera urgencia. SOLU aparta una reserva y te avisa a tiempo si comprometiste más de lo que cabe.",
+   "steps": [
+    "«Capacidad disponible» es tu jornada de los días hábiles menos tus reuniones. Los festivos y las ausencias aprobadas no cuentan.",
+    "«Reserva para urgencias» es una parte de esa capacidad que se deja sin programar: empieza en 20 %. Para cambiarla, haz clic en [[cambiar]] y ajusta «Reserva para urgencias (%)» en Mi perfil.",
+    "«Libre» es lo que queda después de tus bloques y de la reserva.",
+    "Si programas más de lo disponible, SOLU lo dice arriba de la semana y ordena primero lo que puede esperar. En cada bloque puedes usar [[Llevar a la próxima semana]], [[Acortar a la mitad]] o [[Reprogramar o delegar]]."
+   ],
+   "expect": "El aviso de sobrecarga desaparece cuando lo programado vuelve a caber en lo disponible. Si tus bloques solo usan parte de la reserva, SOLU lo anota sin alarma. Nada se mueve solo: tú decides qué cambia."
+  },
+  {
+   "id": "semana-top5",
+   "m": "midia",
+   "t": "Mi semana: reservar tiempo para Mis Top 5",
+   "path": "MI DÍA → Mi semana",
+   "why": "Tus cinco negocios abiertos con más Eságara merecen tiempo en la semana antes de que se llene con lo urgente.",
+   "steps": [
+    "Arriba de la semana, la franja «Mis Top 5» muestra tus cinco negocios y cuánto tiempo tiene cada uno esta semana; «sin tiempo» marca los que faltan. Haz clic en uno, o en [[Ver y reservar]].",
+    "Cada tarjeta muestra el cliente, la «Venta potencial», la «Eságara potencial», el «Próximo movimiento» y el riesgo, si lo hay.",
+    "Haz clic en [[Reservar 30 min]] o [[Reservar 60 min]]. SOLU pone el bloque en el primer espacio libre de la semana.",
+    "Si prefieres otra hora, arrastra el bloque en la semana."
+   ],
+   "expect": "La tarjeta pasa a decir cuánto tiempo tiene reservado esta semana, y el bloque queda atado a esa Necesidad. Con «Ver el foco completo» abres la lista completa de tu foco."
+  },
+  {
+   "id": "semana-repetir",
+   "m": "midia",
+   "t": "Mi semana: bloques que se repiten",
+   "path": "MI DÍA → Mi semana",
+   "why": "Proteger el mismo tiempo cada semana (por ejemplo, lunes de 8:00 a 9:30 para activar clientes) evita volver a planearlo cada lunes.",
+   "steps": [
+    "En «Bloques que se repiten», haz clic en [[+ Bloque que se repite]]. También puedes crear un bloque normal y marcar «Repetir cada semana».",
+    "Escribe en qué vas a trabajar, elige la familia, los días de la semana, la hora y la duración, y haz clic en [[Agendar bloque]].",
+    "Para cambiar un solo día, mueve o abre ese bloque en la semana: los demás siguen igual.",
+    "Para cambiarlos todos, haz clic en [[Cambiar todas]], ajusta lo que necesites y confirma con [[Guardar para todas]].",
+    "Con [[Pausar]] deja de aparecer hasta que hagas clic en [[Reanudar]]. Con [[Terminar]] deja de repetirse."
+   ],
+   "expect": "El bloque aparece cada semana en sus días con la marca «cada semana». No se crea en festivos ni en días de ausencia aprobada. Al pausar o terminar, lo que ya hiciste se conserva."
   },
   {
    "id": "tasks",
@@ -1754,7 +1829,7 @@
     "Administración o Gerencia la decide con [[Aprobar]] o [[No aprobar]].",
     "Si a alguien le falta una herramienta o un acceso, regístralo en [[Registrar algo que falta]], con quién lo resuelve y el próximo paso."
    ],
-   "expect": "La remuneración la ven solo Gerencia, Finanzas y la propia persona, y solo Gerencia la registra. Nadie decide su propia ausencia. Una ausencia aprobada deja ese día sin capacidad en Mi Plan y aparece en Cobertura. Aquí no hay evaluaciones."
+   "expect": "La remuneración la ven solo Gerencia, Finanzas y la propia persona, y solo Gerencia la registra. Nadie decide su propia ausencia. Una ausencia aprobada deja ese día sin capacidad en Mi semana y aparece en Cobertura. Aquí no hay evaluaciones."
   },
   {
    "id": "adm-autoridad",

@@ -164,7 +164,7 @@ export default async function PersonAdminPage({ params, searchParams }: { params
             <div><button type="submit" className="secondary">{self ? t("Pedir", "Request") : t("Registrar", "Record")}</button></div>
           </form>
         </details>
-        <p className="src">{t("Una ausencia aprobada deja esos días sin capacidad en Mi Plan y aparece en Cobertura para asignar quién cubre. El tipo de ausencia solo lo ven la persona, Administración y Gerencia.", "An approved absence leaves those days without capacity in My Plan and shows in Coverage so someone can be assigned to cover. The kind of absence is seen only by the person, Administration and Management.")}</p>
+        <p className="src">{t("Una ausencia aprobada deja esos días sin capacidad en Mi semana y aparece en Cobertura para asignar quién cubre. El tipo de ausencia solo lo ven la persona, Administración y Gerencia.", "An approved absence leaves those days without capacity in My Plan and shows in Coverage so someone can be assigned to cover. The kind of absence is seen only by the person, Administration and Management.")}</p>
       </section>
 
       <section className="card" id="activos"><b>{t("ACTIVOS A SU CARGO", "ASSETS IN THEIR CARE")} · {p.assetsHeld.length}</b>

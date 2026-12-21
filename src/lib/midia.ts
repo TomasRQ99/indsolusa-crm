@@ -7,6 +7,8 @@ import { addDays, daysBetween, esagra, invoiceBlockers, today } from "./domain";
 import { loadCredit, loadReceivables, loadSupplierPayments } from "./queries";
 import { agendaFor, hhmm, type OutlookEvent } from "./outlook";
 import { stageLabel } from "./labels";
+import { ensureSeries } from "./week";
+import { weekStartOf } from "./week-rules";
 
 // MI DÍA for a negotiator. Not a dashboard, not an inbox: it answers where the person's
 // attention changes a result today, what is worth moving early, and what can be left alone.
@@ -48,6 +50,8 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
   const horizon = addDays(now, HORIZON);
   const mineDeal = manager ? {} : { ownerId: user.id };
 
+  // Mi semana: today's blocks of the series that repeat exist even if the person has not opened the week yet.
+  await ensureSeries(user, weekStartOf(now), now).catch((e) => console.error("weekly series failed", e));
   const dayStart = new Date(now.getTime() + 5 * 3600e3); // 00:00 Bogotá
   const twoDays = new Date(dayStart.getTime() + 2 * 864e5);
   // Everything Mi Día reads goes in ONE parallel batch (each sequential step costs a round-trip to the DB).
