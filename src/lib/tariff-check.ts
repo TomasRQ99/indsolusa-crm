@@ -207,7 +207,8 @@ export async function tariffBlock(dealId: string): Promise<{ pieces: TariffPiece
   const dest = !deal.account.shipSame && isCountry(deal.account.shipCountry) ? deal.account.shipCountry : deal.account.country;
   const last = row ? view(row) : null;
   const was = last?.input;
-  return { pieces, last, defaults: { from: was?.from ?? (isCountry(supCountry) ? supCountry : ""), madeIn: was?.madeIn ?? "", to: was?.to || (isCountry(dest) ? dest : "CO") } };
+  // Destination with no customer country (owner, 2026-12-22): "país de entrega del cliente, y si no, Estados Unidos".
+  return { pieces, last, defaults: { from: was?.from ?? (isCountry(supCountry) ? supCountry : ""), madeIn: was?.madeIn ?? "", to: was?.to || (isCountry(dest) ? dest : "US") } };
 }
 
 /** One line for other screens: the last finished check of the Need, in short. */

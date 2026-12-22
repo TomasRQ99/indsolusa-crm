@@ -2262,7 +2262,7 @@
   "why": "Know, before choosing a supplier and promising a date, under which tariff heading the piece enters the destination country and whether anything restricts its transport, its entry into the country or its leaving the country of origin. A restriction found late is goods held at customs.",
   "steps": [
    "On the Need, open the [[Localizar]] tab and go down to the block “TARIFF HEADING & RESTRICTIONS”. It is checked with the pieces saved under “1 · THE PIECE”.",
-   "Choose the “Destination country”: it comes as the customer's country and, if they have none, Colombia. If you already know where the piece ships from, choose “Ships from (supplier's country)” and “Made in”; if not, leave them on “I don't know yet” and “I don't know: let the AI look”.",
+   "Choose the “Destination country”: it comes as the customer's delivery country and, if they have none, the United States. If you already know where the piece ships from, choose “Ships from (supplier's country)” and “Made in”; if not, leave them on “I don't know yet” and “I don't know: let the AI look”.",
    "Click [[Revisar con IA]]. It takes 1 to 3 minutes and you can keep working on the Need.",
    "Read the pieces table: the “Tariff heading” comes complete (the destination country's line) only when the AI saw it on the tariff schedule; otherwise 6 digits are shown and the customs broker confirms the rest. Beside it is what that heading covers and, when two are possible, what decides it.",
    "Read the four groups: “TRANSPORT”, “ENTRY INTO THE DESTINATION COUNTRY”, “LEAVING THE COUNTRY OF ORIGIN” and “OTHER”. Each fact carries its level (“No restriction found”, “To confirm”, “Needs a permit or procedure” or “Prohibited”), “What to do” and the source with its link.",

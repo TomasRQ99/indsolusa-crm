@@ -653,7 +653,7 @@
    "why": "Saber, antes de elegir proveedor y prometer fecha, bajo qué posición arancelaria entra la pieza al país de destino y si algo restringe su transporte, su entrada al país o su salida del país de origen. Una restricción descubierta tarde es mercancía detenida en aduana.",
    "steps": [
     "En la Necesidad, abre la pestaña [[Localizar]] y baja al bloque «POSICIÓN ARANCELARIA Y RESTRICCIONES». Se revisa con las piezas guardadas en «1 · LA PIEZA».",
-    "Elige el «País de destino»: viene el país del cliente y, si no lo tiene, Colombia. Si ya sabes de dónde sale la pieza, elige «Sale de (país del proveedor)» y «Fabricado en»; si no, déjalos en «Todavía no sé» y «No sé: que la IA lo busque».",
+    "Elige el «País de destino»: viene el país de entrega del cliente y, si no lo tiene, Estados Unidos. Si ya sabes de dónde sale la pieza, elige «Sale de (país del proveedor)» y «Fabricado en»; si no, déjalos en «Todavía no sé» y «No sé: que la IA lo busque».",
     "Haz clic en [[Revisar con IA]]. Tarda de 1 a 3 minutos y puedes seguir trabajando en la Necesidad.",
     "Lee la tabla de piezas: la «Posición arancelaria» sale completa (la línea del país de destino) solo cuando la IA la vio en el arancel; si no, salen 6 dígitos y los demás los confirma la agencia de aduana. Al lado está qué cubre esa posición y, si hay duda entre dos, qué lo decide.",
     "Lee los cuatro grupos: «TRANSPORTE», «ENTRADA AL PAÍS DE DESTINO», «SALIDA DEL PAÍS DE ORIGEN» y «OTROS». Cada dato trae su nivel («Sin restricción encontrada», «Por confirmar», «Requiere permiso o trámite» o «Prohibido»), «Qué hacer» y la fuente con su enlace.",
