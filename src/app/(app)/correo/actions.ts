@@ -79,7 +79,10 @@ export async function sendComposed(fd: FormData) {
 
   if (sig) attachments = [...attachments, { name: `firma.${sig.mime === "image/png" ? "png" : sig.mime === "image/gif" ? "gif" : "jpg"}`, mime: sig.mime, data: sig.data, cid: SIGNATURE_CID }];
   // "Enviar desde": the owner of the connected mailbox may send from it instead of the company address.
-  const viaOwnBox = fd.get("fromBox") === "externo" && imapAllowed(user) && imapBox().ready;
+  // "externo" = links and forms from before 2026-12-22 (MAILBOX2_); "x2"…"x9" = which one. Only the owner's, and only when ready.
+  const fb = String(fd.get("fromBox") ?? "");
+  const fbN = fb === "externo" ? 2 : /^x[2-9]$/.test(fb) ? Number(fb.slice(1)) : null;
+  const viaOwnBox = fbN !== null && imapAllowed(user, fbN) && imapBox(fbN).ready ? fbN : undefined;
   // One key per compose screen: a double click or a browser resubmit never sends twice.
   const key = String(fd.get("idem") ?? "").trim();
   const idemKey = /^[A-Za-z0-9-]{16,64}$/.test(key) ? `compose:${key}` : null;

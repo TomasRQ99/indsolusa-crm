@@ -140,6 +140,9 @@ export const AUDITED: Record<string, readonly string[] | "all"> = {
   // Carriers' tracking numbers: the order closing reads them, so who corrected one is kept (2026-12-21).
   Shipment: ["tracking"],
   OrderClosing: ["closedByName", "closingDate", "missingReason", "reopenedAt", "reopenedByName", "reopenReason"],
+  TeamMailbox: ["address", "label", "addedByName", "removedAt", "removedByName"],
+  TeamMailboxAccess: ["mailboxId", "userId", "grantedByName"],
+  MailboxReply: ["boxKey", "fromAddr", "toAddr", "subject", "status", "sentByName"],
   GoodsReceipt: "all",
   GoodsReceiptLine: "all",
   StockLot: "all",

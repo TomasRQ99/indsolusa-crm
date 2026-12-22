@@ -69,7 +69,7 @@ function bccList() {
 }
 
 /** `html` is optional: when given, Outlook shows it (the plain `text` stays as the fallback). */
-export async function sendMail(opts: { to: Recipient; alsoTo?: string[]; cc?: string[]; bcc?: string[]; subject: string; text: string; html?: string; senderName?: string; attachments?: MailAttachment[]; /** send from the person's own connected mailbox (mailbox-imap.ts) instead of the company address */ viaOwnBox?: boolean }) {
+export async function sendMail(opts: { to: Recipient; alsoTo?: string[]; cc?: string[]; bcc?: string[]; subject: string; text: string; html?: string; senderName?: string; attachments?: MailAttachment[]; /** send from the person's own connected mailbox (mailbox-imap.ts) instead of the company address; a number says which (MAILBOX2_ … MAILBOX9_) */ viaOwnBox?: boolean | number }) {
   // Test mode: MAIL_DRY_RUN=1 writes the email to the server log instead of sending it.
   // Test mode for the uncertain path: logs, then behaves as if the connection was cut mid-send.
   if (process.env.MAIL_DRY_RUN === "uncertain") {
@@ -81,10 +81,11 @@ export async function sendMail(opts: { to: Recipient; alsoTo?: string[]; cc?: st
     return;
   }
   if (opts.viaOwnBox) {
-    try { return await ownBoxSend(opts); } catch (e) {
+    const n = typeof opts.viaOwnBox === "number" ? opts.viaOwnBox : 2;
+    try { return await ownBoxSend(opts, n); } catch (e) {
       const err = e as { code?: string; command?: string; responseCode?: number };
       if (err.command === "DATA" || (!err.responseCode && err.command !== "CONN" && /ETIMEDOUT|ECONNRESET|ESOCKET/.test(err.code ?? ""))) throw new MailUncertainError("The mail server stopped answering while sending: it may have gone out.");
-      if (err.responseCode === 535 || err.code === "EAUTH") throw new MailError("El servidor del buzón no aceptó el usuario o la contraseña (MAILBOX2_PASSWORD en Render).");
+      if (err.responseCode === 535 || err.code === "EAUTH") throw new MailError(`El servidor del buzón no aceptó el usuario o la contraseña (MAILBOX${n}_PASSWORD en Render).`);
       throw e;
     }
   }

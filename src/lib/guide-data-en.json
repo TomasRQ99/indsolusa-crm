@@ -53,16 +53,16 @@
   "expect": "Urgent or unanswered conversations also show in My Day. Emails go out from sales@indsolusa.com. “Fetch customer emails” brings the emails that reached the company mailbox in the last 14 days, only from people or companies already registered as customers. “Create Need with AI” appears when the AI key is connected and the conversation has no Need yet."
  },
  "buzon-necesidad": {
-  "t": "Mailbox emails: create a Need from an email you sent or received",
-  "why": "Take an email that is already in your mailbox or the company's, sent or received, and let AI build the Need from its text, with no copying and pasting.",
+  "t": "Mailbox emails: see several mailboxes together, reply to an email or create a Need from it",
+  "why": "See the emails of your mailboxes in one list (yours, the company's and the shared ones Management opened to you), answer an email from the same mailbox that received it, or let AI build the Need from its text, with no copying and pasting.",
   "steps": [
    "Open [[MI DÍA]], the [[Comunicación]] tab and click [[Correos del buzón]].",
-   "Under “1 · WHICH MAILBOX” choose [[Mi buzón]] or [[Buzón de la empresa]], and [[Enviados]] or [[Recibidos]].",
-   "Under “2 · PICK THE EMAIL”, find the email and click [[Crear Necesidad con IA]] on its row.",
-   "“New Need” opens with the text of the email. Add what you know about the case and click [[Armar la Necesidad]].",
+   "Under “1 · WHICH MAILBOXES” tick one or more mailboxes (for example [[Mi buzón]] and [[Buzón de la empresa]]), choose [[Enviados]] or [[Recibidos]] and click [[Ver correos]].",
+   "Under “2 · PICK THE EMAIL” each email carries the name of its mailbox. To answer a received one, click [[Responder]]: “Sent from” shows the mailbox that received it; write the reply and click [[Enviar respuesta desde]].",
+   "To build a Need, click [[Crear Necesidad con IA]] on the email's row. “New Need” opens with the text of the email; add what you know about the case and click [[Armar la Necesidad]].",
    "Review what SOLU understood and click [[Pasar al formulario]]. If the customer was not on the list, check the new customer and contact data SOLU took from the email; check every box and create the Need."
   ],
-  "expect": "You see the 30 most recent emails of the folder. This only reads: no email is moved, marked or stored. “My mailbox” is the email you log in to SOLU with; nobody opens another person's mailbox. If Microsoft does not find the mailbox, the page says so: SOLU only reads mailboxes of the same Microsoft 365 account as the company email. If Management also connected a mailbox that is not Microsoft's, its owner sees a third button with that address; only that person sees and opens it."
+  "expect": "You see the 30 most recent emails of each mailbox ticked, together and newest first. No email is moved, marked or deleted here; the reply goes out in the same conversation and its copy stays in that mailbox's Sent folder. “My mailbox” is the email you log in to SOLU with and nobody else opens it; a shared mailbox (like sales@) shows only for the people Management names, and a mailbox connected in Render shows only for its owner. If a mailbox fails, a notice says which one and why, and the others still show."
  },
  "email": {
   "t": "Email from the company address",
@@ -2343,5 +2343,17 @@
    "At the top of the order the block “CANCELLED ORDER” shows what is left to settle. When each thing is settled, choose how and click [[Guardar cómo se resolvió]]."
   ],
   "expect": "The order has the status “Cancelled”; “What comes next” says what is left to settle, and the order stays in “Open” until nothing is. Payment requests that never reached the bank stop: Treasury no longer verifies, approves or sends them (they leave its lists and show apart as “Stopped: the order was cancelled”). A payment already sent to the bank is reconciled as usual. What was paid is settled by Finance, Administration or Management: “The supplier refunded the money” or “It stays as a credit with the supplier”. Goods in the warehouse: “Goes back to the supplier” or “Stays in stock”; when it is saved, this order's units still in the warehouse become “Return pending” or “Available” in the inventory. What arrives after the cancel comes in as available, not kept for the Need. SOLU moves no money and no stock by itself: only when someone saves how it was settled. If the Need's order is already closed, first reopen the closing on Result. To buy again, prepare a new order from the Need: the cancelled one is not reused."
+ },
+ "buzones-compartidos": {
+  "t": "Shared mailboxes: add a team mailbox and decide who opens it",
+  "why": "Let several people see and answer, from SOLU, the emails of a Microsoft 365 team mailbox (like sales@), with no passwords given out: Management types only the address and names who opens it.",
+  "steps": [
+   "Open [[EQUIPO]] and click [[Buzones compartidos]] (only Management sees it).",
+   "Under “2 · ADD A TEAM MAILBOX” type the mailbox address and, if you like, the name the team will see.",
+   "Tick the people who open it and click [[Agregar buzón]].",
+   "On the mailbox's card, check that it says “SOLU reads it: it works.”. To change who opens it, tick or untick people and click [[Guardar quién lo abre]]; to take it out of SOLU, click [[Quitar de SOLU]].",
+   "Under “3 · MAILBOXES OUTSIDE MICROSOFT 365 (IN RENDER)” are the mailboxes connected in Render; click [[Probar conexión]] to know whether they work."
+  ],
+  "expect": "The people ticked see the mailbox in MY DAY → Communication → Mailbox emails and can reply from it; nobody else sees it. The address someone logs in to SOLU with is not accepted here (it is their own mailbox) and a password is never asked for: a mailbox from another provider is connected in Render, with the steps under “How to connect another mailbox in Render”. If Microsoft does not let SOLU read the mailbox, the card says so: it may still need adding to the allowed group in Microsoft 365 (takes up to 2 hours)."
  }
 }

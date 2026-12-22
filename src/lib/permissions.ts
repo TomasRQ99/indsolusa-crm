@@ -29,6 +29,9 @@ export const ROLES = Object.keys(ROLE_LABEL) as Role[];
 
 /** Gerencia only: people & data, commission policy and payouts, unlimited authority. */
 export const isGerencia = (u: U) => u.role === "GERENCIA";
+/** EQUIPO → Buzones compartidos (owner, 2026-12-22): only Gerencia adds team mailboxes of Microsoft 365 and names who
+ *  opens each one. Who opens which mailbox is decided in mailbox.ts. */
+export const canManageMailboxes = (u: U) => isGerencia(u);
 /** Módulo 13 §15 · taking a report out of SOLU as a file: Gerencia and Finanzas (decision 2026-11-11). */
 export const canExportReports = (u: U) => u.role === "GERENCIA" || u.role === "FINANZAS";
 

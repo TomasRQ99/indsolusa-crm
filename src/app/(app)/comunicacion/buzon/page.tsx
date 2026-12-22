@@ -2,39 +2,32 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { aiConfigured } from "@/lib/ai";
-import { boxAddress, boxKey, MailboxError, readList, type BoxKey, type Folder, type MailRow } from "@/lib/mailbox";
-import { imapAllowed, imapBox } from "@/lib/mailbox-imap";
+import { parseBox, readMany, type Box, type BoxKey, type Folder } from "@/lib/mailbox";
+import { mailboxProblem } from "./problems";
 
-// Correos del buzón: pick one email, received or sent, from your own mailbox or the company's, and build a Need from
-// it with AI. Only reads; nothing is stored until the person creates the Need.
+// Correos del buzón: tick one or more of YOUR mailboxes and see their emails together, newest first, each labelled with
+// its mailbox (cierre de órdenes, part 5). From an email: build a Need with AI, or answer a received one from the
+// mailbox that received it. A mailbox that fails shows a notice; the others still show. Who opens what: mailbox.ts.
 
-export default async function MailboxPage({ searchParams }: { searchParams: Promise<{ box?: string; f?: string }> }) {
+type SP = { b?: string | string[]; box?: string; f?: string; ok?: string; de?: string };
+
+export default async function MailboxPage({ searchParams }: { searchParams: Promise<SP> }) {
   const [sp, user] = await Promise.all([searchParams, requireUser()]);
   const i = makeI18n(user.lang);
   const { t } = i;
-  const mine2 = imapAllowed(user);
-  const x = imapBox();
-  const box: BoxKey = boxKey(sp.box) === "externo" && !mine2 ? "mio" : boxKey(sp.box);
+  // ?b=mio&b=t:… (several); ?box=… is the older single choice and still works.
+  const asked = [...(Array.isArray(sp.b) ? sp.b : sp.b ? [sp.b] : []), ...(sp.box ? [sp.box] : [])].map(parseBox).filter((k): k is BoxKey => !!k).slice(0, 12);
+  const keys: BoxKey[] = asked.length ? asked : ["mio"];
   const folder: Folder = sp.f === "in" ? "in" : "out";
-  const address = boxAddress(box, user);
+  const { boxes, chosen, rows, failed } = await readMany(keys, folder, user);
   const aiOn = aiConfigured();
-  let rows: MailRow[] = [];
-  let err: MailboxError["code"] | null = null;
-  let detail = "";
-  if (!address && box !== "externo") err = "NOT_CONFIGURED";
-  else try { rows = await readList(box, folder, user); } catch (e) { err = e instanceof MailboxError ? e.code : "OTHER"; detail = e instanceof Error && e.message !== err ? e.message.slice(0, 160) : ""; }
-  const errs: Record<string, string> = {
-    NOT_CONFIGURED: t("El correo de la empresa (Microsoft) no está configurado en este servidor.", "Company email (Microsoft) isn't configured on this server."),
-    DENIED: t("Microsoft no dio permiso para leer este buzón. En Microsoft Entra, la app de SOLU necesita el permiso de aplicación Mail.Read con «Grant admin consent», y el buzón no debe estar excluido.", "Microsoft denied reading this mailbox. In Microsoft Entra, SOLU's app needs the Mail.Read application permission with “Grant admin consent”, and the mailbox must not be excluded."),
-    NO_MAILBOX: t(`Microsoft no encontró el buzón ${address ?? ""}. SOLU solo puede leer buzones de la misma cuenta de Microsoft 365 que el correo de la empresa. Si tu correo es otro, cámbialo en EQUIPO → Configuración → Mi perfil.`, `Microsoft did not find the mailbox ${address ?? ""}. SOLU can only read mailboxes of the same Microsoft 365 account as the company email. If your email is a different one, change it in TEAM → Settings → My profile.`),
-    OTHER: t("No se pudo leer el buzón: ", "Couldn't read the mailbox: ") + detail,
-    X_SETUP: t(`Al buzón ${x.address || "conectado"} le faltan datos en Render: ${x.missing.join(", ")}. Gerencia los pega en Render → Environment y guarda con «Save, rebuild, and deploy».`, `The mailbox ${x.address || "connected"} is missing data in Render: ${x.missing.join(", ")}. Management pastes them in Render → Environment and saves with “Save, rebuild, and deploy”.`),
-    X_AUTH: t("El servidor del correo no aceptó el usuario o la contraseña. Revisa en Render MAILBOX2_PASSWORD (y MAILBOX2_USER si el usuario no es el correo completo). Si cambiaste la contraseña del buzón, hay que cambiarla también en Render.", "The mail server did not accept the user or the password. Check MAILBOX2_PASSWORD in Render (and MAILBOX2_USER if the user is not the full address). If you changed the mailbox password, change it in Render too."),
-    X_FOLDER: t("SOLU no encontró la carpeta de enviados de este buzón. Escribe su nombre exacto en Render, en MAILBOX2_SENT_FOLDER. Carpetas que tiene el buzón: ", "SOLU did not find this mailbox's sent folder. Type its exact name in Render, in MAILBOX2_SENT_FOLDER. Folders the mailbox has: ") + detail,
-    X_OWNER: t("Ese buzón solo lo abre su dueño.", "Only its owner opens that mailbox."),
-  };
-  const href = (b: BoxKey, f: Folder) => `/comunicacion/buzon?box=${b}&f=${f}`;
+  const sel = new Set<string>(keys);
+  const byKey = new Map(boxes.map((b) => [b.key, b] as const));
+  const name = (b: Box | null | undefined) => (b ? (i.es ? b.es : b.en) : t("Otro buzón", "Another mailbox"));
+  const readable = chosen.length - failed.filter((f) => f.box).length;
+  const selQ = chosen.map((b) => b.key).join(",");
   const when = (d: Date) => `${i.dateShort(d)} ${new Intl.DateTimeFormat(i.es ? "es-CO" : "en-US", { hour: "2-digit", minute: "2-digit", timeZone: "America/Bogota" }).format(d)}`;
+  const okBox = sp.de ? byKey.get(parseBox(sp.de) ?? "mio") : undefined;
 
   return (
     <>
@@ -42,33 +35,46 @@ export default async function MailboxPage({ searchParams }: { searchParams: Prom
         <div>
           <div className="crumb"><Link href="/comunicacion">{t("Mi día · Comunicación", "My day · Communication")}</Link></div>
           <h1>{t("Correos del buzón", "Mailbox emails")}</h1>
-          <p>{t("Elige un correo, enviado o recibido, y SOLU arma la Necesidad con IA a partir de su texto. Aquí solo se lee: no se mueve, no se marca y no se guarda ningún correo.", "Pick an email, sent or received, and SOLU builds the Need with AI from its text. This only reads: no email is moved, marked or stored.")}</p>
+          <p>{t("Marca uno o varios de tus buzones y mira sus correos juntos, del más nuevo al más antiguo. Con un correo puedes armar la Necesidad con IA o, si lo recibiste, responderlo desde el mismo buzón. Aquí no se mueve, no se marca ni se borra ningún correo.", "Tick one or more of your mailboxes and see their emails together, newest first. From an email you can build the Need with AI or, if you received it, reply from the same mailbox. No email is moved, marked or deleted here.")}</p>
         </div>
       </div>
+      {sp.ok === "respondido" && <p className="note okn" role="status" id="ok">{t(`Respuesta enviada desde ${okBox ? `${name(okBox)} (${okBox.address})` : "el buzón que recibió el correo"}. La copia queda en los Enviados de ese buzón.`, `Reply sent from ${okBox ? `${name(okBox)} (${okBox.address})` : "the mailbox that received the email"}. The copy stays in that mailbox's Sent folder.`)}</p>}
+      {sp.ok === "incierto" && <p className="note attn" role="status" id="ok">{t(`No sabemos si la respuesta salió: la conexión se cortó mientras salía. Revisa los Enviados de ${okBox?.address ?? "ese buzón"} antes de responder otra vez.`, `We don't know whether the reply went out: the connection was cut while it was going. Check the Sent folder of ${okBox?.address ?? "that mailbox"} before replying again.`)}</p>}
       <section className="jblock loc-sec">
-        <div className="jbh"><b>{t("1 · QUÉ BUZÓN", "1 · WHICH MAILBOX")}</b><span className="grow" /><span className="src">{address ?? (box === "externo" ? x.address : "") ?? "—"}</span></div>
-        <div className="mb-pick">
-          <Link className={`chip${box === "mio" ? " on" : ""}`} href={href("mio", folder)}>{t("Mi buzón", "My mailbox")}</Link>
-          <Link className={`chip${box === "empresa" ? " on" : ""}`} href={href("empresa", folder)}>{t("Buzón de la empresa", "Company mailbox")}</Link>
-          {mine2 && <Link className={`chip${box === "externo" ? " on" : ""}`} href={href("externo", folder)}>{x.address || t("Mi otro buzón", "My other mailbox")}</Link>}
+        <div className="jbh"><b>{t("1 · QUÉ BUZONES", "1 · WHICH MAILBOXES")}</b><span className="grow" /><span className="src">{t(`${chosen.length} de ${boxes.length} marcados`, `${chosen.length} of ${boxes.length} ticked`)}</span></div>
+        <form method="get" action="/comunicacion/buzon" className="mb-pick">
+          {boxes.map((b) => (
+            <label key={b.key} className="chip mb-box" title={b.address}>
+              <input type="checkbox" name="b" value={b.key} defaultChecked={sel.has(b.key)} /> {name(b)}
+            </label>
+          ))}
           <span className="mb-sep" />
-          <Link className={`chip${folder === "out" ? " on" : ""}`} href={href(box, "out")}>{t("Enviados", "Sent")}</Link>
-          <Link className={`chip${folder === "in" ? " on" : ""}`} href={href(box, "in")}>{t("Recibidos", "Received")}</Link>
-        </div>
-        <span className="src">{t("«Mi buzón» es el correo con el que entras a SOLU. Nadie puede abrir aquí el buzón de otra persona.", "“My mailbox” is the email you log in to SOLU with. Nobody can open another person's mailbox here.")}{mine2 ? t(` El buzón ${x.address} está conectado solo para ti; los demás no lo ven.`, ` The mailbox ${x.address} is connected for you only; nobody else sees it.`) : ""}</span>
+          <label className="chip"><input type="radio" name="f" value="out" defaultChecked={folder === "out"} /> {t("Enviados", "Sent")}</label>
+          <label className="chip"><input type="radio" name="f" value="in" defaultChecked={folder === "in"} /> {t("Recibidos", "Received")}</label>
+          <button className="btn mb-show">{t("Ver correos", "Show emails")}</button>
+        </form>
+        <span className="src">{t("«Mi buzón» es el correo con el que entras a SOLU. Nadie puede abrir aquí el buzón de otra persona: un buzón compartido (como ventas@) lo abre solo quien Gerencia nombra, y un buzón conectado en Render solo lo abre su dueño.", "“My mailbox” is the email you log in to SOLU with. Nobody can open another person's mailbox here: a shared mailbox (like sales@) opens only for the people Management names, and a mailbox connected in Render opens only for its owner.")}</span>
       </section>
-      {err && <p className="note risk" role="alert">{errs[err]}</p>}
-      {!aiOn && <p className="note attn">{t("La IA no está conectada: puedes ver los correos, pero no armar la Necesidad desde aquí.", "AI is not connected: you can see the emails, but not build the Need from here.")}</p>}
-      {!err && (
+      {failed.map((f) => (
+        <p key={f.key} className="note risk mb-fail" role="alert"><span><b>{name(f.box)}</b>{f.box ? ` (${f.box.address})` : ""} · {mailboxProblem(f, t)}{readable > 0 ? t(" Los demás buzones sí se muestran abajo.", " The other mailboxes still show below.") : ""}</span></p>
+      ))}
+      {!aiOn && <p className="note attn">{t("La IA no está conectada: puedes ver y responder los correos, pero no armar la Necesidad desde aquí.", "AI is not connected: you can see and answer the emails, but not build the Need from here.")}</p>}
+      {readable > 0 && (
         <section className="jblock loc-sec">
-          <div className="jbh"><b>{t("2 · ELIGE EL CORREO", "2 · PICK THE EMAIL")}</b><span className="grow" /><span className="src">{t(`los ${rows.length} más recientes`, `the ${rows.length} most recent`)}</span></div>
+          <div className="jbh"><b>{t("2 · ELIGE EL CORREO", "2 · PICK THE EMAIL")}</b><span className="grow" /><span className="src">{readable > 1 ? t(`los ${rows.length} más recientes de ${readable} buzones`, `the ${rows.length} most recent from ${readable} mailboxes`) : t(`los ${rows.length} más recientes`, `the ${rows.length} most recent`)}</span></div>
           {rows.length === 0 ? <p className="quiet-p">{t("No hay correos en esta carpeta.", "There are no emails in this folder.")}</p> : (
-            <ul className="rp-list">{rows.map((m) => (
-              <li key={m.id}>
-                <span><b>{m.subject}</b><span className="src block">{folder === "out" ? t("Para", "To") : t("De", "From")} {(folder === "out" ? m.to : m.from) || "—"} · {when(m.at)}</span>{m.preview ? <span className="src block">{m.preview}</span> : null}</span>
-                {aiOn && <Link className="btn secondary ai-need-btn mb-go" href={`/deals?${new URLSearchParams({ mail: m.id, box, f: folder })}`}><span aria-hidden>✦</span> {t("Crear Necesidad con IA", "Create Need with AI")}</Link>}
-              </li>
-            ))}</ul>
+            <ul className="rp-list mb-list">{rows.map((m) => {
+              const b = byKey.get(m.box);
+              return (
+                <li key={`${m.box}·${m.id}`}>
+                  <span><span className="mb-tag" title={b?.address}>{name(b)}</span> <b>{m.subject}</b><span className="src block">{folder === "out" ? t("Para", "To") : t("De", "From")} {(folder === "out" ? m.to : m.from) || "—"} · {when(m.at)}</span>{m.preview ? <span className="src block">{m.preview}</span> : null}</span>
+                  <span className="mb-acts">
+                    {folder === "in" && <Link className="btn secondary mb-reply" href={`/comunicacion/buzon/responder?${new URLSearchParams({ b: m.box, id: m.id, sel: selQ })}`}>{t("Responder", "Reply")}</Link>}
+                    {aiOn && <Link className="btn secondary ai-need-btn mb-go" href={`/deals?${new URLSearchParams({ mail: m.id, box: m.box, f: folder })}`}><span aria-hidden>✦</span> {t("Crear Necesidad con IA", "Create Need with AI")}</Link>}
+                  </span>
+                </li>
+              );
+            })}</ul>
           )}
         </section>
       )}

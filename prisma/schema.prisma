@@ -175,6 +175,7 @@ model User {
   meetings         Meeting[]           @relation("MeetingOwner")
   docRequestsMade  DocRequest[]        @relation("DocRequester")
   docRequestsTaken DocRequest[]        @relation("DocPreparer")
+  teamMailboxes    TeamMailboxAccess[]
 }
 
 /// A person's email signature as a picture (owner, 2026-11-26): several per person, each with a name; one is the
@@ -6632,6 +6633,58 @@ model DocRequestFile {
   supersededAt   DateTime?
 
   @@index([requestId])
+}
+
+/// A team mailbox of the company's Microsoft 365 (e.g. ventas@) that Gerencia added to SOLU (cierre de órdenes, part 5).
+/// Only the address: SOLU reads it with the company's Microsoft permission, never with a password. A person's own
+/// mailbox is never stored here: it opens as «Mi buzón», for that person only.
+model TeamMailbox {
+  id            String              @id @default(cuid())
+  /// Lower case.
+  address       String              @unique
+  /// How people see it, e.g. "Ventas".
+  label         String
+  addedById     String
+  addedByName   String
+  createdAt     DateTime            @default(now())
+  /// Taken out of SOLU (kept for the history; nobody opens it any more).
+  removedAt     DateTime?
+  removedByName String?
+  access        TeamMailboxAccess[]
+}
+
+/// Who may open a team mailbox (and reply from it). Gerencia names them.
+model TeamMailboxAccess {
+  id            String      @id @default(cuid())
+  mailboxId     String
+  mailbox       TeamMailbox @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedByName String
+  createdAt     DateTime    @default(now())
+
+  @@unique([mailboxId, userId])
+  @@index([userId])
+}
+
+/// A reply sent from MI DÍA → Correos del buzón (cierre de órdenes, part 5): who answered, from which mailbox, to whom.
+/// The text of the emails is never kept here. One key per reply screen: a double click never sends twice.
+model MailboxReply {
+  id          String   @id @default(cuid())
+  idemKey     String   @unique
+  /// mio | empresa | t:<team mailbox id> | x2…x9 (outside Microsoft 365)
+  boxKey      String
+  fromAddr    String
+  toAddr      String
+  subject     String
+  /// SENDING → SENT | FAILED | UNCERTAIN (the connection was cut while sending: check the mailbox's sent folder)
+  status      String   @default("SENDING")
+  error       String?
+  sentById    String
+  sentByName  String
+  createdAt   DateTime @default(now())
+
+  @@index([sentById])
 }
 
 /// Closing an order (owner, 2026-12-17): delivered, documented and invoiced. Not the same as closing the Need, which

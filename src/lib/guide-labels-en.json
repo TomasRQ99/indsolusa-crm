@@ -179,7 +179,7 @@
  "enviar propuesta a gerencia": "Send proposal to Management",
  "enviar solicitud": "Send request",
  "enviar un correo con la solicitud": "Send an email with the request",
- "equipo": "Equipment",
+ "equipo": "Team",
  "esagara real": "Real Eságara",
  "escalar a gerencia": "Escalate to Management",
  "escenario": "Scenario",
@@ -481,5 +481,13 @@
  "limpiar": "Clear",
  "cancelar orden": "Cancel order",
  "cancelar la orden": "Cancel the order",
- "guardar como se resolvio": "Save how it was settled"
+ "guardar como se resolvio": "Save how it was settled",
+ "ver correos": "Show emails",
+ "responder": "Reply",
+ "enviar respuesta desde": "Send reply from",
+ "buzones compartidos": "Shared mailboxes",
+ "agregar buzon": "Add mailbox",
+ "guardar quien lo abre": "Save who opens it",
+ "quitar de solu": "Take out of SOLU",
+ "probar conexion": "Test connection"
 }

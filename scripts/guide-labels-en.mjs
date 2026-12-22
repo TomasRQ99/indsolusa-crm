@@ -20,7 +20,7 @@ for (const f of files) {
   for (const m of src.matchAll(/\bes: "((?:\\.|[^"\\])*)", en: "((?:\\.|[^"\\])*)"/g)) add(m[1], m[2]);
 }
 // Buttons whose text carries a number or a date: the guide names how they start.
-for (const [es, en] of [["Reservar los", "Reserve the"], ["Emitir el informe de", "Issue the"], ["Aprobar liquidación", "Approve settlement"], ["Ctrl K", "Ctrl K"], ["ES", "ES"], ["EN", "EN"]]) if (!pairs.has(plain(es))) pairs.set(plain(es), en);
+for (const [es, en] of [["Reservar los", "Reserve the"], ["Emitir el informe de", "Issue the"], ["Aprobar liquidación", "Approve settlement"], ["Enviar respuesta desde", "Send reply from"], ["Ctrl K", "Ctrl K"], ["ES", "ES"], ["EN", "EN"]]) if (!pairs.has(plain(es))) pairs.set(plain(es), en);
 const data = JSON.parse(readFileSync(path.join(root, "lib", "guide-data.json"), "utf8"));
 const out = {}; const missing = new Set();
 for (const f of data.features) for (const s of [...f.steps, f.expect ?? ""]) for (const m of s.matchAll(/\[\[(.+?)\]\]/g)) {

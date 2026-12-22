@@ -12,7 +12,7 @@ import { aiConfigured } from "@/lib/ai";
 import { draftWithAi, rewriteWithAi } from "../ai-actions";
 import { REWRITE_PRESETS } from "@/lib/mail-ai";
 import { mySignatures } from "@/lib/signatures";
-import { imapAllowed, imapBox } from "@/lib/mailbox-imap";
+import { imapAllowed, imapBox, OUTSIDE_NUMBERS } from "@/lib/mailbox-imap";
 import { COMPANIES, COMPANY_PICK, companyKey, type CompanyKey } from "@/lib/company";
 
 export default async function ComposeMail({ searchParams }: { searchParams: Promise<{ tpl?: string; id?: string; lang?: string; err?: string; msg?: string; borrador?: string; ok?: string; co?: string; to?: string; cc?: string; bcc?: string; con?: string }> }) {
@@ -41,7 +41,8 @@ export default async function ComposeMail({ searchParams }: { searchParams: Prom
   const aiOn = aiConfigured();
   const sigs = await mySignatures(user.id);
   const sigDefault = sigs.find((s) => s.isDefault) ?? null;
-  const ownBox = imapAllowed(user) && imapBox().ready ? imapBox().address : null;
+  // Every mailbox outside Microsoft 365 that is this person's and ready (Render: MAILBOX2_ … MAILBOX9_).
+  const ownBoxes = OUTSIDE_NUMBERS.filter((n) => imapAllowed(user, n) && imapBox(n).ready).map((n) => ({ n, address: imapBox(n).address }));
   const other = c.lang === "EN" ? "ES" : "EN";
   const langHref = `/correo/nuevo?${new URLSearchParams({ tpl, id: sp.id!, lang: other, co, ...con })}`;
   const errs: Record<string, string> = {
@@ -123,11 +124,11 @@ export default async function ComposeMail({ searchParams }: { searchParams: Prom
           <div className="jbh"><b>{t("PARA", "TO")}</b><span className="grow" />
             <span className="src">{c.lang === "ES" ? "Español" : "English"} · <Link href={langHref}>{other === "ES" ? t("Cambiar a español", "Switch to Spanish") : t("Cambiar a inglés", "Switch to English")}</Link></span>
           </div>
-          {ownBox && (
+          {ownBoxes.length > 0 && (
             <label className="mail-from">{t("Enviar desde", "Send from")}
               <select name="fromBox" defaultValue="empresa">
                 <option value="empresa">{from} · {t("correo de la empresa", "company email")}</option>
-                <option value="externo">{ownBox} · {t("mi buzón", "my mailbox")}</option>
+                {ownBoxes.map((b) => <option key={b.n} value={`x${b.n}`}>{b.address} · {t("mi buzón", "my mailbox")}</option>)}
               </select>
               <span className="src">{toSupplier ? t("Desde tu buzón, el vendedor te responde a ti y la respuesta llega a tu correo: SOLU no la empareja sola en «Respuestas». La copia queda en tus Enviados.", "From your mailbox, the seller replies to you and the reply arrives in your own email: SOLU does not match it by itself under “Replies”. The copy stays in your Sent folder.") : t("Desde tu buzón, el cliente te responde a ti y la respuesta llega a tu correo: SOLU no la empareja sola en «Respuestas». La copia queda en tus Enviados.", "From your mailbox, the customer replies to you and the reply arrives in your own email: SOLU does not match it by itself under “Replies”. The copy stays in your Sent folder.")}</span>
             </label>

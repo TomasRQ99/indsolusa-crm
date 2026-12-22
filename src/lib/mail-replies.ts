@@ -25,7 +25,7 @@ export async function recordOutbound(o: OutboundInput) {
 export type SendStatus = "SENT" | "UNCERTAIN" | "FAILED" | "DUPLICATE";
 /** Records the email, sends it once, and keeps the outcome (constitution: idempotency + reconcile
  *  uncertain external processes before retrying). The same idemKey never sends twice. */
-export async function sendTracked(o: OutboundInput & { idemKey?: string | null; text: string; html?: string; senderName?: string; toName?: string | null; attachments?: MailAttachment[]; viaOwnBox?: boolean; alsoTo?: string[]; cc?: string[]; bcc?: string[] }):
+export async function sendTracked(o: OutboundInput & { idemKey?: string | null; text: string; html?: string; senderName?: string; toName?: string | null; attachments?: MailAttachment[]; viaOwnBox?: boolean | number; alsoTo?: string[]; cc?: string[]; bcc?: string[] }):
   Promise<{ status: SendStatus; id: string | null; error?: string; prior?: string }> {
   let row: { id: string };
   try {

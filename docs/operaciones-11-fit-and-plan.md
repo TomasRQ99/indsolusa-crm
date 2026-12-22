@@ -255,3 +255,39 @@ Defaults chosen while building, not yet confirmed by the owner:
   answer first, then the money, the shipment, the goods).
 - Not built: refunds or credits as money records (only the decision is written), and returning goods physically (the
   inventory's «Sacar» does it, as before).
+
+## Several mailboxes (Cierre de órdenes, part 5), 2026-12-22
+
+MI DÍA → Comunicación → Correos del buzón now ticks several of the person's mailboxes at once and shows their emails
+together, newest first, each labelled with its mailbox. A received email can be answered from the mailbox that received
+it («Responder»): the reply page shows «Sale desde <address>» and the button says «Enviar respuesta desde <address>».
+If a mailbox fails, a notice names it and why; the others still show. Who opens what lives in `src/lib/mailbox.ts`.
+
+Owner's decisions (2026-12-22):
+- A team mailbox of the company's Microsoft 365 (e.g. ventas@) opens for the people Gerencia names. A person's own
+  mailbox (their login email) opens for that person only, always.
+- Only Gerencia adds Microsoft 365 mailboxes, in EQUIPO → Configuración → Buzones compartidos (`/admin/buzones`,
+  `canManageMailboxes`). Only the address is typed, never a password; Gerencia ticks who opens each one.
+- Mailboxes outside Microsoft 365 stay in Render → Environment: MAILBOX2_ … MAILBOX9_, each with its OWNER. SOLU only
+  shows them, what is missing and «Probar conexión»; there is no password box in SOLU.
+- A Microsoft 365 limit on which mailboxes SOLU can reach (RBAC for Applications): steps written for whoever manages the
+  company's Microsoft 365, in the document «SOLU: limitar qué buzones de Microsoft 365 puede leer».
+
+What I decided (not confirmed):
+- A mailbox is always named by a key (mio, empresa, t:<id>, x2…x9), never by an address from the URL or a form; the old
+  «externo» means x2. A key the person may not open is refused and named, never read.
+- The company mailbox (MAIL_FROM) still opens for everyone, as before.
+- A team mailbox whose address is (or later becomes) a SOLU person's login email is refused when added, and from then on
+  opens for nobody but that person. The company address and Render mailboxes are refused as team mailboxes too.
+- Removing a team mailbox takes it out of SOLU for everyone (kept for the history); adding the same address brings it
+  back with the people ticked then. Nothing changes in Microsoft 365.
+- Buzones compartidos tests each team mailbox with Microsoft when the page opens and says: works, blocked (the limit or
+  the permission), not found, or try later.
+- Only received emails get «Responder». Microsoft mailboxes answer through Microsoft's own reply (same conversation,
+  original quoted, copy in that mailbox's Sent Items); outside mailboxes through their own outgoing server with the
+  thread headers, original quoted, copy in their sent folder. The text is never stored: `MailboxReply` keeps who, from
+  which mailbox, to whom, the subject and the outcome; one key per reply screen, so a double click never sends twice.
+  A connection cut mid-send is shown as «No sabemos si la respuesta salió».
+- The list shows the 30 most recent emails of each ticked mailbox; «Mi buzón» alone is ticked at first.
+- `/correo/nuevo` «Enviar desde» offers every ready outside mailbox of its owner.
+- Not built: replying to sent emails, reply-all, attachments in a reply, and changing a team mailbox's name.

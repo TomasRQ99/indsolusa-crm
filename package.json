@@ -16,6 +16,7 @@
     "test:closing": "tsx --tsconfig tsconfig.json scripts/order-closing.test.mts",
     "test:status": "tsx --tsconfig tsconfig.json scripts/order-status.test.mts",
     "test:cancel": "tsx --tsconfig tsconfig.json scripts/order-cancel.test.mts",
+    "test:mailbox": "tsx --tsconfig tsconfig.json scripts/mailbox.test.mts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",

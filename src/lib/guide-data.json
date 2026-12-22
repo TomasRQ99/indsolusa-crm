@@ -306,17 +306,17 @@
   {
    "id": "buzon-necesidad",
    "m": "midia",
-   "t": "Correos del buzón: crear una Necesidad desde un correo enviado o recibido",
+   "t": "Correos del buzón: ver varios buzones juntos, responder un correo o crear una Necesidad desde él",
    "path": "MI DÍA → Comunicación · Correos del buzón",
-   "why": "Tomar un correo que ya está en tu buzón o en el de la empresa, enviado o recibido, y que la IA arme la Necesidad con su texto, sin copiar ni pegar.",
+   "why": "Ver en una sola lista los correos de tus buzones (el tuyo, el de la empresa y los compartidos que Gerencia te abrió), contestar un correo desde el mismo buzón que lo recibió, o que la IA arme la Necesidad con su texto, sin copiar ni pegar.",
    "steps": [
     "Abre [[MI DÍA]], la pestaña [[Comunicación]] y haz clic en [[Correos del buzón]].",
-    "En «1 · QUÉ BUZÓN» elige [[Mi buzón]] o [[Buzón de la empresa]], y [[Enviados]] o [[Recibidos]].",
-    "En «2 · ELIGE EL CORREO», busca el correo y haz clic en [[Crear Necesidad con IA]] en su fila.",
-    "Se abre «Nueva Necesidad» con el texto del correo. Agrega lo que sepas del caso y haz clic en [[Armar la Necesidad]].",
+    "En «1 · QUÉ BUZONES» marca uno o varios buzones (por ejemplo [[Mi buzón]] y [[Buzón de la empresa]]), elige [[Enviados]] o [[Recibidos]] y haz clic en [[Ver correos]].",
+    "En «2 · ELIGE EL CORREO» cada correo lleva el nombre de su buzón. Para contestar uno recibido, haz clic en [[Responder]]: «Sale desde» muestra el buzón que lo recibió; escribe la respuesta y haz clic en [[Enviar respuesta desde]].",
+    "Para armar una Necesidad, haz clic en [[Crear Necesidad con IA]] en la fila del correo. Se abre «Nueva Necesidad» con el texto del correo; agrega lo que sepas del caso y haz clic en [[Armar la Necesidad]].",
     "Revisa lo que entendió SOLU y haz clic en [[Pasar al formulario]]. Si el cliente no estaba en la lista, revisa los datos del cliente y del contacto nuevos que SOLU tomó del correo; revisa cada casilla y crea la Necesidad."
    ],
-   "expect": "Se ven los 30 correos más recientes de la carpeta. Aquí solo se lee: no se mueve, no se marca y no se guarda ningún correo. «Mi buzón» es el correo con el que entras a SOLU; nadie abre el buzón de otra persona. Si Microsoft no encuentra el buzón, la página lo dice: SOLU solo lee buzones de la misma cuenta de Microsoft 365 que el correo de la empresa. Si Gerencia conectó además un buzón que no es de Microsoft, su dueño ve un tercer botón con esa dirección; solo esa persona lo ve y lo abre."
+   "expect": "Se ven los 30 correos más recientes de cada buzón marcado, juntos y del más nuevo al más antiguo. Aquí no se mueve, no se marca ni se borra ningún correo; la respuesta sale en la misma conversación y su copia queda en los Enviados de ese buzón. «Mi buzón» es el correo con el que entras a SOLU y nadie más lo abre; un buzón compartido (como ventas@) solo lo ven las personas que Gerencia nombra, y un buzón conectado en Render solo lo ve su dueño. Si un buzón falla, un aviso dice cuál y por qué, y los demás se siguen viendo."
   },
   {
    "id": "email",
@@ -2036,6 +2036,21 @@
     "Mira la última ronda y si algo falló."
    ],
    "expect": "Aparece una ronda nueva cada 15 minutos."
+  },
+  {
+   "id": "buzones-compartidos",
+   "m": "equipo",
+   "t": "Buzones compartidos: agregar un buzón de equipo y decidir quién lo abre",
+   "path": "EQUIPO → Configuración → Buzones compartidos",
+   "why": "Que varias personas vean y respondan desde SOLU los correos de un buzón de equipo de Microsoft 365 (como ventas@), sin dar contraseñas: Gerencia escribe solo la dirección y nombra quién lo abre.",
+   "steps": [
+    "Abre [[EQUIPO]] y haz clic en [[Buzones compartidos]] (solo Gerencia la ve).",
+    "En «2 · AGREGAR UN BUZÓN DE EQUIPO» escribe la dirección del buzón y, si quieres, el nombre que verá el equipo.",
+    "Marca a las personas que lo abren y haz clic en [[Agregar buzón]].",
+    "En la tarjeta del buzón, mira que diga «SOLU lo lee: funciona.». Para cambiar quién lo abre, marca o desmarca personas y haz clic en [[Guardar quién lo abre]]; para sacarlo de SOLU, haz clic en [[Quitar de SOLU]].",
+    "En «3 · BUZONES FUERA DE MICROSOFT 365 (EN RENDER)» están los buzones conectados en Render; haz clic en [[Probar conexión]] para saber si funcionan."
+   ],
+   "expect": "Las personas marcadas ven el buzón en MI DÍA → Comunicación → Correos del buzón y pueden responder desde él; nadie más lo ve. Aquí no se acepta la dirección con la que alguien entra a SOLU (es su buzón propio) y nunca se pide una contraseña: un buzón de otro proveedor se conecta en Render, con los pasos de «Cómo conectar otro buzón en Render». Si Microsoft no deja leer el buzón, la tarjeta lo dice: puede faltar agregarlo al grupo permitido de Microsoft 365 (tarda hasta 2 horas)."
   },
   {
    "id": "profile",
