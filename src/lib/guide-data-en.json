@@ -2071,9 +2071,23 @@
    "Under “FOR THE CUSTOMER”, click [[Revisar y corregir]]. Read every box, correct what is not exact, delete what you do not want to say and click [[Guardar como revisado]]. Whatever you leave empty does not appear.",
    "Click [[Abrir el documento]]. It opens in another tab, page by page. Press [[Imprimir / guardar PDF]], choose “Save as PDF” and attach that file to your email.",
    "Under “Text for the follow-up email”, click [[Copiar el asunto]] and [[Copiar el texto]], paste them into an email of yours and read it before sending.",
-   "Under “FOR US ONLY” read “Pains detected” and “Commitments”. Further down are “What was shown on screen”, “Full internal report”, “Your personal feedback” and “Transcript”: click each title to open it."
+   "Under “FOR US ONLY” read “Pains detected” and “Commitments”. Further down are “What was shown on screen”, “Full internal report”, “Your personal feedback” and “Transcript”: click each title to open it.",
+   "If the meeting was with a customer and it is not in their history, under “FOR US ONLY” choose the customer in “Was it with a customer? Record it in their history” and click [[Anotar en el cliente]]."
   ],
-  "expect": "SOLU sends nothing: the document and the email go out when you send them. The customer document carries no prices and nothing internal; if it contains an internal word or the name of one of our suppliers, the page says which and will not open it until it is corrected. Only you see “Your personal feedback”: not even Management reads it. If the meeting had a customer, it is recorded in their history."
+  "expect": "SOLU sends nothing: the document and the email go out when you send them. The customer document carries no prices and nothing internal; if it contains an internal word or the name of one of our suppliers, the page says which and will not open it until it is corrected. Only you see “Your personal feedback”: not even Management reads it. If the meeting had a customer, it is recorded in their history with the summary, the pains and the commitments; never with the score or the feedback. It also shows on the customer's page, under “MEETINGS”. How to read the score: guide “Meetings: the meeting's score”."
+ },
+ "reuniones-calificacion": {
+  "t": "Meetings: the meeting's score (Sandler, Carnegie and efficiency)",
+  "path": "MY DAY → Meetings",
+  "why": "See how well a meeting went according to Sandler, Carnegie and its efficiency, and what to do differently next time. It scores the conversation, not the person.",
+  "steps": [
+   "Open [[MI DÍA]] → [[Reuniones]]. Under “My earlier meetings”, the “Score” column shows each meeting's total, from 0 to 100.",
+   "Click [[Ver lo que escribió]] and scroll down to “Meeting score”. At the top is the total and, beside it, one bar per block: Sandler (only with a customer or prospect), Carnegie and Efficiency.",
+   "Read “What worked” and “Recommendations for next time”: each recommendation says what to do and gives a sentence to say.",
+   "Open “Point by point” to see each of the 19 points with its level (0 Missing, 1 Weak, 2 Partly, 3 Achieved), what was said with its minute, and what to say next time.",
+   "Back in [[Reuniones]], the “How my meetings are going” card averages your last 10 scored meetings and shows under “What keeps coming up and is worth working on” the points that come out low again and again, with an exercise for each."
+  ],
+  "expect": "The assistant proposes a level per point with the words that prove it; SOLU adds up with fixed rules: each block is what was earned over what was possible, and the total weighs Sandler 40 %, Carnegie 30 % and Efficiency 30 % with a customer (Carnegie 40 % and Efficiency 60 % in other meetings). Bands: Excellent from 85, Good from 70, Partly there from 50 and To improve below. A point without evidence does not count, and with fewer than 5 points there is no total. You, Management and the Commercial Director see the score; only you see the personal feedback. “How my meetings are going” shows only yours: SOLU does not compare people."
  },
  "reuniones-conectar": {
   "t": "Meetings: connect the note-taking assistant to SOLU (Management)",
@@ -2086,7 +2100,7 @@
    "In the black window, paste the key (it is not shown as you paste) and press Enter. It should say “Conectado a SOLU”.",
    "Wait about 5 minutes and open [[Reuniones]] again: the notice at the top should say “The assistant is on”."
   ],
-  "expect": "Only Management sees this block. The key is not kept in view: afterwards only its last 4 characters are shown. Do not paste it in chats or emails. If you create a new key, the old one stops working and the assistant joins no meeting until you paste the new one on its computer."
+  "expect": "Only Management sees this block. The key is not kept in view: afterwards only its last 4 characters are shown. Do not paste it in chats or emails. If you create a new key, the old one stops working and the assistant joins no meeting until you paste the new one on its computer. From then on, the meetings the assistant joins from its computer's calendar also arrive in “Meetings”, under the name of that calendar's person, when somebody from outside the company was there (marked “From the calendar”); if a guest's address belongs to a customer's contact or website, they are recorded on that customer. Internal meetings stay on that computer."
  },
  "comparar-equipo": {
   "t": "Compare the team: each person's customers, activity and results",

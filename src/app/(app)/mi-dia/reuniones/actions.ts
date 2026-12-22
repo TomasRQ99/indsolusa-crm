@@ -7,7 +7,7 @@ import { requireRole, requireUser } from "@/lib/auth";
 import { refreshApp } from "@/lib/revalidate";
 import { fText } from "@/lib/fd";
 import { bogotaInputs, bogotaToUtc, clientDocFromForm, isOpenStatus, mayChangeMeeting, readInvitation } from "@/lib/meeting-rules";
-import { newAgentKey } from "@/lib/meetings";
+import { linkMeetingAccount, newAgentKey } from "@/lib/meetings";
 
 // MI DÍA → Reuniones: ask the note-taking assistant to join a Teams meeting, cancel it, and look over the document
 // for the customer. SOLU itself never joins a meeting and never sends anything: the assistant (a program on a
@@ -99,4 +99,16 @@ export async function createAgentKey(_prev: unknown, _fd: FormData): Promise<{ k
   const key = await newAgentKey(user.name);
   refreshApp();
   return { key };
+}
+
+/** After the meeting: which customer it was with. The meeting is then recorded once in that customer's history. */
+export async function linkAccount(id: string, fd: FormData) {
+  const user = await requireUser();
+  const m = await db.meeting.findUnique({ where: { id }, select: { ownerId: true } });
+  if (!m || !mayChangeMeeting(user, m)) home("err=permiso");
+  const accountId = String(fd.get("accountId") ?? "");
+  if (!accountId) { refreshApp(); redirect(`/mi-dia/reuniones/${id}?err=cliente#cliente-anotar`); }
+  const r = await linkMeetingAccount(id, accountId);
+  refreshApp();
+  redirect(r === "ok" ? `/mi-dia/reuniones/${id}?ok=cliente#dolores` : `/mi-dia/reuniones/${id}?err=${r === "closed" ? "cerrada" : "cliente"}`);
 }

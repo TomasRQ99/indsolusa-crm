@@ -6408,6 +6408,10 @@ model Meeting {
   /// the customer document as the person left it after editing (same shape as result.cliente)
   clientDoc    Json?
   activityId   String?
+  /// the meeting's score from 0 to 100, computed by the rules in src/lib/meeting-score.ts (null: too little to judge)
+  score        Int?
+  /// set when the assistant registered the meeting itself (a meeting from the calendar, not asked for in SOLU)
+  agentRef     String?   @unique
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

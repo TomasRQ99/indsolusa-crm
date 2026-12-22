@@ -166,9 +166,25 @@
     "En «PARA EL CLIENTE», haz clic en [[Revisar y corregir]]. Lee cada casilla, corrige lo que no sea exacto, borra lo que no quieras decir y haz clic en [[Guardar como revisado]]. Lo que dejes vacío no aparece.",
     "Haz clic en [[Abrir el documento]]. Se abre en otra pestaña, página por página. Pulsa [[Imprimir / guardar PDF]], elige «Guardar como PDF» y adjunta ese archivo a tu correo.",
     "En «Texto para el correo de seguimiento», haz clic en [[Copiar el asunto]] y [[Copiar el texto]], pégalos en un correo tuyo y léelo antes de enviarlo.",
-    "En «SOLO PARA NOSOTROS» lee «Dolores detectados» y «Compromisos». Más abajo están «Lo que se mostró en pantalla», «Informe interno completo», «Tu feedback personal» y «Transcripción»: haz clic en cada título para abrirlo."
+    "En «SOLO PARA NOSOTROS» lee «Dolores detectados» y «Compromisos». Más abajo están «Lo que se mostró en pantalla», «Informe interno completo», «Tu feedback personal» y «Transcripción»: haz clic en cada título para abrirlo.",
+    "Si la reunión fue con un cliente y no quedó anotada en su historial, en «SOLO PARA NOSOTROS» elige el cliente en «¿Fue con un cliente? Anótala en su historial» y haz clic en [[Anotar en el cliente]]."
    ],
-   "expect": "SOLU no envía nada: el documento y el correo salen cuando tú los envías. El documento para el cliente no lleva precios ni nada interno; si contiene una palabra interna o el nombre de un proveedor nuestro, la página dice cuál y no deja abrirlo hasta corregirlo. «Tu feedback personal» solo lo ves tú: ni Gerencia lo lee. Si la reunión tenía cliente, queda anotada en su historial."
+   "expect": "SOLU no envía nada: el documento y el correo salen cuando tú los envías. El documento para el cliente no lleva precios ni nada interno; si contiene una palabra interna o el nombre de un proveedor nuestro, la página dice cuál y no deja abrirlo hasta corregirlo. «Tu feedback personal» solo lo ves tú: ni Gerencia lo lee. Si la reunión tenía cliente, queda anotada en su historial con el resumen, los dolores y los compromisos; nunca con la calificación ni el feedback. También aparece en la página del cliente, en «REUNIONES». Cómo leer la calificación: guía «Reuniones: la calificación de la reunión»."
+  },
+  {
+   "id": "reuniones-calificacion",
+   "m": "midia",
+   "t": "Reuniones: la calificación de la reunión (Sandler, Carnegie y eficiencia)",
+   "path": "MI DÍA → Reuniones",
+   "why": "Ver qué tan bien salió una reunión según Sandler, Carnegie y su eficiencia, y qué hacer distinto en la próxima. Califica la conversación, no a la persona.",
+   "steps": [
+    "Abre [[MI DÍA]] → [[Reuniones]]. En «Mis reuniones anteriores», la columna «Calificación» muestra el total de cada reunión, de 0 a 100.",
+    "Haz clic en [[Ver lo que escribió]] y baja hasta «Calificación de la reunión». Arriba está el total y, al lado, una barra por bloque: Sandler (solo con un cliente o prospecto), Carnegie y Eficiencia.",
+    "Lee «Lo que funcionó» y «Recomendaciones para la próxima»: cada recomendación dice qué hacer y una frase para decir.",
+    "Abre «Punto por punto» para ver cada uno de los 19 puntos con su nivel (0 Faltó, 1 Débil, 2 A medias, 3 Logrado), lo que se dijo con su minuto, y qué decir la próxima vez.",
+    "De vuelta en [[Reuniones]], la tarjeta «Cómo van mis reuniones» promedia tus últimas 10 reuniones calificadas y muestra en «Lo que se repite y conviene trabajar» los puntos que salen bajos una y otra vez, con un ejercicio para cada uno."
+   ],
+   "expect": "El asistente propone un nivel por punto con las palabras que lo prueban; SOLU suma con reglas fijas: cada bloque es lo obtenido sobre lo posible, y el total pesa Sandler 40 %, Carnegie 30 % y Eficiencia 30 % con un cliente (Carnegie 40 % y Eficiencia 60 % en las demás). Bandas: Excelente desde 85, Buena desde 70, A medias desde 50 y Por mejorar por debajo. Un punto sin evidencia no cuenta, y con menos de 5 puntos no hay total. Ves la calificación tú, Gerencia y Dirección Comercial; el feedback personal solo tú. «Cómo van mis reuniones» muestra solo las tuyas: SOLU no compara personas."
   },
   {
    "id": "reuniones-conectar",
@@ -183,7 +199,7 @@
     "En la ventana negra, pega la clave (no se ve al pegarla) y presiona Enter. Debe decir «Conectado a SOLU».",
     "Espera unos 5 minutos y vuelve a abrir [[Reuniones]]: el aviso de arriba debe decir «El asistente está encendido»."
    ],
-   "expect": "Solo Gerencia ve este bloque. La clave no se guarda a la vista: después solo se ven sus últimas 4 letras. No la pegues en chats ni correos. Si creas una clave nueva, la anterior deja de funcionar y el asistente no entra a ninguna reunión hasta que pegues la nueva en su computador."
+   "expect": "Solo Gerencia ve este bloque. La clave no se guarda a la vista: después solo se ven sus últimas 4 letras. No la pegues en chats ni correos. Si creas una clave nueva, la anterior deja de funcionar y el asistente no entra a ninguna reunión hasta que pegues la nueva en su computador. Desde entonces, las reuniones a las que el asistente entra desde el calendario de su computador también llegan a «Reuniones», a nombre de la persona de ese calendario, cuando había alguien de fuera de la empresa (se marcan «Del calendario»); si el correo de un invitado es de un contacto o de la página web de un cliente, quedan anotadas en ese cliente. Las reuniones internas se quedan en ese computador."
   },
   {
    "id": "comparar-equipo",

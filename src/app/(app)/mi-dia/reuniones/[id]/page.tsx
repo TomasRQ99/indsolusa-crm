@@ -5,7 +5,8 @@ import { makeI18n } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { MEETING_STATUS, PAIN_STRENGTH, SIDE, assistantName, cleanClientDoc, cleanHtml, cleanResult, clientDocLeak, isOpenStatus, mayChangeMeeting, mayOpenMeeting, mayReadFeedback, minutesLabel, shownStatus, whenLabel } from "@/lib/meeting-rules";
 import { agentState, supplierNames } from "@/lib/meetings";
-import { cancelMeeting } from "../actions";
+import { cancelMeeting, linkAccount } from "../actions";
+import { MeetingScoreCard } from "../Score";
 import { CopyText, Live } from "../Live";
 
 // One meeting: where the assistant stands while it is open, and afterwards everything it wrote. Two halves, kept
@@ -46,8 +47,10 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
     cancelada: t("Cancelada. Si el asistente estaba dentro, sale en el próximo minuto.", "Cancelled. If the assistant was inside, it leaves within the next minute."),
     ya: t("Ya habías pedido al asistente para esta reunión: es esta.", "You had already asked the assistant for this meeting: this is it."),
     documento: t("Documento para el cliente guardado como revisado.", "Customer document saved as reviewed."),
+    cliente: t("Listo: la reunión quedó anotada en el historial del cliente, con el resumen, los dolores y los compromisos.", "Done: the meeting was recorded in the customer's history, with the summary, the pains and the commitments."),
   };
-  const errMsg: Record<string, string> = { cerrada: t("Esta reunión ya no se puede cambiar.", "This meeting can no longer be changed.") };
+  const errMsg: Record<string, string> = { cerrada: t("Esta reunión ya no se puede cambiar.", "This meeting can no longer be changed."), cliente: t("Elige un cliente de la lista. No se guardó nada.", "Choose a customer from the list. Nothing was saved.") };
+  const accounts = shown === "DONE" && !m.account && mayChange ? await db.account.findMany({ where: { internal: false }, orderBy: { name: "asc" }, select: { id: true, name: true }, take: 800 }) : [];
 
   return (
     <>
@@ -123,6 +126,8 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
             {summary ? <div className="mt-doc" dangerouslySetInnerHTML={{ __html: summary }} /> : <p className="small muted">{t("Sin resumen.", "No summary.")}</p>}
           </section>
 
+          <MeetingScoreCard s={r.calificacion} t={t} es={i.es} />
+
           <section className="card" id="dolores">
             <div className="mt-head"><b>{t("SOLO PARA NOSOTROS", "FOR US ONLY")}</b><span className="grow" /><span className="src">{t("Nunca se adjunta ni se envía a un cliente.", "Never attached or sent to a customer.")}</span></div>
             <h3 className="mt-h">{t("Dolores detectados", "Pains detected")}</h3>
@@ -142,7 +147,13 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
                 <tbody>{r.compromisos.map((c, k) => <tr key={k}><td>{c.accion}</td><td>{c.responsable || "—"} <span className={`sig ${c.lado === "NOSOTROS" ? "info" : "wait"}`}>{t(SIDE[c.lado].es, SIDE[c.lado].en)}</span></td><td>{c.fecha || t("Sin fecha", "No date")}</td></tr>)}</tbody>
               </table></div>
             )}
-            {m.account && <p className="src">{t("La reunión quedó anotada en el historial del cliente.", "The meeting was recorded in the customer's history.")} <Link href={`/accounts/${m.account.id}`}>{t("Abrir el cliente", "Open the customer")} →</Link></p>}
+            {m.account && <p className="src">{t("La reunión quedó anotada en el historial del cliente, con el resumen, los dolores y los compromisos (sin la calificación ni el feedback).", "The meeting was recorded in the customer's history, with the summary, the pains and the commitments (without the score or the feedback).")} <Link href={`/accounts/${m.account.id}#reuniones`}>{t("Abrir el cliente", "Open the customer")} →</Link></p>}
+            {!m.account && mayChange && (
+              <form action={linkAccount.bind(null, m.id)} className="row mt-link" id="cliente-anotar">
+                <label>{t("¿Fue con un cliente? Anótala en su historial", "Was it with a customer? Record it in their history")}<select name="accountId" defaultValue="" required><option value="">{t("Elige el cliente", "Choose the customer")}</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+                <button type="submit" className="secondary">{t("Anotar en el cliente", "Record on the customer")}</button>
+              </form>
+            )}
           </section>
 
           {m.files.length > 0 && (

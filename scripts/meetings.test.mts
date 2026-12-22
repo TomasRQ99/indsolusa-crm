@@ -6,6 +6,8 @@ import {
   mayChangeMeeting, mayOpenMeeting, mayReadFeedback, readInvitation, seesAllMeetings, shownStatus, whenLabel, type ClientDoc,
 } from "../src/lib/meeting-rules";
 import { renderDeck } from "../src/lib/meeting-deck";
+import { activityNotes, companyDomain, outsideMails, siteDomain } from "../src/lib/meeting-rules";
+import { CRITERIA, CRITERIA_KEYS, MIN_SCORED, bandOf, cleanScore, scoreOf, scoreTrend, weakest } from "../src/lib/meeting-score";
 
 let passed = 0;
 const test = (name: string, f: () => void) => { try { f(); passed++; } catch (e) { console.error(`FAIL ${name}\n  ${(e as Error).message}`); process.exitCode = 1; } };
@@ -160,7 +162,7 @@ test("everything else the assistant sends is cut to the known shape", () => {
   assert.equal(r.cliente!.cliente, "Planta Demo");
   assert.ok(!("extra" in r));
   const empty = cleanResult(undefined);
-  assert.deepEqual(empty, { verificar: [], correo: null, dolores: [], compromisos: [], pantallas: [], cliente: null });
+  assert.deepEqual(empty, { verificar: [], correo: null, dolores: [], compromisos: [], pantallas: [], cliente: null, calificacion: null });
   assert.deepEqual(cleanResult("x"), empty);
 });
 
@@ -198,6 +200,118 @@ test("the customer document in English and for the Colombian company", () => {
   const co = renderDeck(d, { ...frame, seller: "CO" });
   assert.ok(co.includes("IMPORTSOLUCIONES") && co.includes("Comprar e importar") && !co.includes("INDSOLUSA"));
   assert.ok(!co.includes("industry-solutions.png")); // the US logo is not put on the Colombian company's document
+});
+
+
+// ---- the meeting's score (Sandler, Carnegie, efficiency)
+const all = (nivel: string, tipo = "CLIENTE") => ({ tipo, criterios: CRITERIA_KEYS.map((clave) => ({ clave, nivel, evidencia: "min 3: dijo algo", minuto: "00:03:00", mejor: "" })), fortalezas: [], recomendaciones: [] });
+
+test("the score has 19 points with unique keys, 7 Sandler, 7 Carnegie, 5 efficiency", () => {
+  assert.equal(CRITERIA.length, 19);
+  assert.equal(new Set(CRITERIA_KEYS).size, 19);
+  assert.deepEqual(["SANDLER", "CARNEGIE", "EFICIENCIA"].map((b) => CRITERIA.filter((c) => c.block === b).length), [7, 7, 5]);
+  for (const c of CRITERIA) for (const x of [c.label, c.good, c.tip, c.drill]) assert.ok(x.es && x.en, c.key);
+});
+
+test("all achieved gives 100, all missing gives 0, and the levels in between are proportional", () => {
+  assert.equal(scoreOf(cleanScore(all("3"))).total, 100);
+  assert.equal(scoreOf(cleanScore(all("0"))).total, 0);
+  const two = scoreOf(cleanScore(all("2")));
+  assert.equal(two.total, 67);
+  assert.deepEqual(two.blocks, { SANDLER: 67, CARNEGIE: 67, EFICIENCIA: 67 });
+});
+
+test("the blocks are weighted 40/30/30 with a customer", () => {
+  const v = all("3");
+  for (const x of v.criterios) if (CRITERIA.find((c) => c.key === x.clave)!.block === "SANDLER") x.nivel = "0";
+  const n = scoreOf(cleanScore(v));
+  assert.deepEqual(n.blocks, { SANDLER: 0, CARNEGIE: 100, EFICIENCIA: 100 });
+  assert.equal(n.total, 60);
+});
+
+test("Sandler does not count in a meeting with a supplier or an internal one: Carnegie 40, efficiency 60", () => {
+  const v = all("3", "PROVEEDOR");
+  for (const x of v.criterios) if (CRITERIA.find((c) => c.key === x.clave)!.block === "EFICIENCIA") x.nivel = "0";
+  const s = cleanScore(v)!;
+  assert.ok(s.criterios.filter((x) => CRITERIA.find((c) => c.key === x.clave)!.block === "SANDLER").every((x) => x.nivel === null));
+  const n = scoreOf(s);
+  assert.equal(n.blocks.SANDLER, null);
+  assert.equal(n.total, 40);
+});
+
+test("a level without its evidence is not counted, and with too few points there is no total", () => {
+  const v = all("3");
+  for (const x of v.criterios) x.evidencia = "";
+  assert.equal(cleanScore(v), null); // nothing judged at all
+  const few = all("NA");
+  for (const x of few.criterios.slice(7, 7 + MIN_SCORED - 1)) x.nivel = "2";
+  const n = scoreOf(cleanScore(few));
+  assert.equal(n.judged, MIN_SCORED - 1);
+  assert.equal(n.total, null);
+});
+
+test("unknown keys, repeated keys, odd levels and an odd kind are cleaned away", () => {
+  const s = cleanScore({ tipo: "VENTA", criterios: [{ clave: "inventado", nivel: "3", evidencia: "x" }, { clave: "escuchar", nivel: "7", evidencia: "x" }, { clave: "nombre", nivel: "2", evidencia: "x" }, { clave: "nombre", nivel: "0", evidencia: "y" }, { clave: "<script>", nivel: "1", evidencia: "x" }], recomendaciones: [{ titulo: "", accion: "" }, { titulo: "A", accion: "b", frase: "c" }, 3] })!;
+  assert.equal(s.tipo, "INTERNA");
+  assert.deepEqual(s.criterios.map((x) => [x.clave, x.nivel]), [["escuchar", null], ["nombre", 2]]);
+  assert.equal(s.recomendaciones.length, 1);
+});
+
+test("the bands: 85 excellent, 70 good, 50 partly, below that to improve", () => {
+  assert.deepEqual([100, 85, 84, 70, 69, 50, 49, 0].map((n) => bandOf(n).es), ["Excelente", "Excelente", "Buena", "Buena", "A medias", "A medias", "Por mejorar", "Por mejorar"]);
+});
+
+test("the weakest points come lowest first, only levels 0 and 1", () => {
+  const v = all("3");
+  v.criterios.find((x) => x.clave === "cierre")!.nivel = "1";
+  v.criterios.find((x) => x.clave === "dolor")!.nivel = "0";
+  v.criterios.find((x) => x.clave === "tiempo")!.nivel = "2";
+  assert.deepEqual(weakest(cleanScore(v)).map((x) => x.clave), ["dolor", "cierre"]);
+});
+
+test("the trend: average of the last meetings, the change of the last one, and the habits that keep coming out low", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+  const low = (keys: string[]) => { const v = all("3"); for (const x of v.criterios) if (keys.includes(x.clave)) x.nivel = "0"; return cleanScore(v); };
+  const tr = scoreTrend([
+    { at: day(1), score: low(["dolor", "presupuesto"]) },
+    { at: day(5), score: low(["dolor"]) },
+    { at: day(9), score: cleanScore(all("3")) },
+    { at: day(10), score: null }, // no score: left out
+  ]);
+  assert.equal(tr.count, 3);
+  assert.equal(tr.gaps[0].key, "dolor"); // low twice out of three: average 1.0
+  assert.ok(!tr.gaps.some((g) => g.key === "presupuesto")); // low once: 0, 3, 3 = 2.0, not a habit
+  assert.ok(tr.change! > 0); // the last one was the best
+  assert.ok(tr.strengths.length > 0);
+  assert.equal(scoreTrend([]).count, 0);
+});
+
+test("the result keeps the score, and cleans it", () => {
+  const r = cleanResult({ calificacion: all("2") });
+  assert.equal(scoreOf(r.calificacion).total, 67);
+  assert.equal(cleanResult({}).calificacion, null);
+});
+
+test("the customer's history gets the summary, the pains and the commitments, never the score", () => {
+  const r = cleanResult({ calificacion: all("1"), dolores: [{ nombre: "Paradas por repuestos", fuerza: "FUERTE", costo: "USD 4,000 por hora" }, { nombre: "Muchos proveedores", costo: "No se preguntó" }], compromisos: [{ accion: "Enviar la lista de repuestos", responsable: "Ana", lado: "USTEDES", fecha: "viernes 26" }] });
+  const notes = activityNotes("<h2>Resumen</h2><p>Hablamos de la línea 2.</p><ul><li>Uno</li><li>Dos</li></ul>", r);
+  assert.ok(notes.startsWith("Resumen\nHablamos de la línea 2.\nUno\nDos"));
+  assert.ok(notes.includes("- Paradas por repuestos (USD 4,000 por hora)"));
+  assert.ok(notes.includes("- Muchos proveedores\n")); // "not asked" is left out
+  assert.ok(notes.includes("- Enviar la lista de repuestos · Ana · viernes 26"));
+  assert.ok(!/calificaci|score|\/100/i.test(notes));
+  assert.ok(activityNotes("<p>" + "x".repeat(5000) + "</p>", r).length <= 4000);
+});
+
+test("addresses: ours and free mailboxes never point to a company", () => {
+  assert.deepEqual(outsideMails(["Ana@Planta.com", "ana@planta.com", "tomas.rodriguez@importsoluciones.com", "sales@indsolusa.com", "x@sub.industrysolutionsusa.com", "no-es-correo", "p@gmail.com"]), ["ana@planta.com", "p@gmail.com"]);
+  assert.equal(companyDomain("ana@planta.com"), "planta.com");
+  assert.equal(companyDomain("p@gmail.com"), "");
+  assert.equal(companyDomain("x@hotmail.es"), "");
+  assert.equal(companyDomain("t@importsoluciones.com"), "");
+  assert.equal(siteDomain("https://www.Planta.com/es?x=1"), "planta.com");
+  assert.equal(siteDomain("planta.com.co"), "planta.com.co");
+  assert.equal(siteDomain(null), "");
 });
 
 if (!process.exitCode) console.log(`meetings: ${passed} tests passed`);

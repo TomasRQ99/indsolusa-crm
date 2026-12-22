@@ -2,6 +2,8 @@
 // meeting's state reads, who may open what, and how everything the assistant sends back is cleaned before it is
 // stored or shown. The assistant is a program outside SOLU; nothing it sends is trusted as it arrives.
 
+import { cleanScore, type MeetingScore } from "./meeting-score";
+
 export const MEETING_STATUS = {
   WAITING: { es: "Agendada", en: "Scheduled", tone: "wait" },
   CLAIMED: { es: "El asistente la tiene", en: "The assistant has it", tone: "wait" },
@@ -131,7 +133,7 @@ export type ClientDoc = {
   notas: string[];
   cierre: string;
 };
-export type MeetingResult = { verificar: string[]; correo: FollowUp | null; dolores: Pain[]; compromisos: Commitment[]; pantallas: ScreenNote[]; cliente: ClientDoc | null };
+export type MeetingResult = { verificar: string[]; correo: FollowUp | null; dolores: Pain[]; compromisos: Commitment[]; pantallas: ScreenNote[]; cliente: ClientDoc | null; calificacion: MeetingScore | null };
 
 const pair = (max: number, a = 90, b = 320) => (v: unknown) => list(v, max, (x) => { const titulo = str(x.titulo, a), texto = str(x.texto, b); return titulo || texto ? { titulo, texto } : null; });
 
@@ -167,6 +169,7 @@ export function cleanResult(v: unknown): MeetingResult {
     compromisos: list(d.compromisos, 20, (x) => { const accion = str(x.accion, 260); return accion ? { accion, responsable: str(x.responsable, 120), lado: pick(x.lado, ["NOSOTROS", "USTEDES", "JUNTOS"] as const, "NOSOTROS"), fecha: str(x.fecha, 60) } : null; }),
     pantallas: list(d.pantallas, 60, (x) => { const n = Math.round(Number(x.n)); return Number.isFinite(n) && n > 0 && n < 1000 ? { n, hora: str(x.hora, 10), quien: str(x.quien, 90), titulo: str(x.titulo, 140), descripcion: str(x.descripcion, 600) } : null; }),
     cliente: cleanClientDoc(d.cliente),
+    calificacion: cleanScore(d.calificacion),
   };
 }
 
@@ -228,3 +231,29 @@ export function clientDocFromForm(get: (k: string) => string): ClientDoc | null 
     notas: Array.from({ length: 5 }, (_, i) => get(`notas.${i}`)),
   });
 }
+
+/** What goes into the customer's history after a meeting: the summary, the pains and the commitments, in plain
+ *  text. Never the score, the feedback or the transcript: the history is read by more people than the meeting. */
+export function activityNotes(summaryHtml: string, r: Pick<MeetingResult, "dolores" | "compromisos">, max = 4000): string {
+  const plain = summaryHtml.replace(/<\/(p|li|h1|h2|h3|tr|div)>/g, "\n").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n").trim();
+  const parts = [plain];
+  if (r.dolores.length) parts.push("Dolores del cliente:\n" + r.dolores.map((p) => "- " + p.nombre + (p.costo && !/^no se pregunt/i.test(p.costo) ? " (" + p.costo + ")" : "")).join("\n"));
+  if (r.compromisos.length) parts.push("Compromisos:\n" + r.compromisos.map((c) => "- " + c.accion + (c.responsable ? " · " + c.responsable : "") + (c.fecha ? " · " + c.fecha : "")).join("\n"));
+  const all = parts.filter(Boolean).join("\n\n");
+  return all.length > max ? all.slice(0, max - 1) + "…" : all;
+}
+
+/** Free mailboxes: nobody's company can be told from them. */
+export const GENERIC_MAIL = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|gmx|zoho|mail)\./i;
+/** Our own companies' addresses: never a customer. */
+export const OUR_MAIL = /(^|\.)(indsolusa\.com|industrysolutionsusa\.com|importsoluciones\.com)$/i;
+export const mailDomain = (a: string) => (/@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(a.trim())?.[1] ?? "").toLowerCase();
+const isMail = (a: string) => /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(a);
+/** The addresses of a meeting that are not ours. */
+export function outsideMails(list: string[]): string[] {
+  return [...new Set(list.map((a) => a.trim().toLowerCase()).filter(isMail))].filter((a) => !OUR_MAIL.test(mailDomain(a)));
+}
+/** The company part of an address, or "" for ours and for free mailboxes. */
+export const companyDomain = (a: string) => { const d = mailDomain(a); return d && !GENERIC_MAIL.test(d) && !OUR_MAIL.test(d) ? d : ""; };
+/** The bare domain of a website: "https://www.planta.com/es" → "planta.com". */
+export const siteDomain = (w: string | null | undefined) => String(w ?? "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[\/?#:]/)[0];

@@ -3653,3 +3653,17 @@ ol.pan-l > li::before { content: counter(pan) "."; font-weight: 700; margin-righ
 .mt-shots figure { margin: 0; } .mt-shots img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunken); }
 .mt-shots figcaption { font-size: 12.5px; margin-top: 5px; line-height: 17px; }
 @media (max-width: 760px) { .mt-form .mt-pair, .mt-form .mt-pair.three, .mt-form .mt-pair.four { grid-template-columns: 1fr; } .mt-form .mt-k { margin-top: 0; } }
+
+/* MI DÍA → Reuniones: the meeting's score */
+.mt-score { display: grid; grid-template-columns: 140px 1fr; gap: 20px; align-items: start; margin: 12px 0 8px; }
+.mt-total { text-align: center; padding: 12px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-sunken); }
+.mt-total > b { display: block; font-size: 40px; line-height: 1.1; }
+.mt-total > span { color: var(--ink-2); }
+.mt-blocks { display: grid; gap: 10px; }
+.mt-block .row { align-items: baseline; margin-bottom: 4px; }
+.mt-bar { height: 10px; }
+.mt-advice { padding-left: 20px; }
+.mt-advice > li { margin-bottom: 8px; }
+.mt-link { align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.mt-link label { min-width: 280px; }
+@media (max-width: 600px) { .mt-score { grid-template-columns: 1fr; } }

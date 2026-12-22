@@ -43,10 +43,52 @@ Nothing the assistant sends is trusted: HTML is cut to a short list of tags with
 - **RN-08 A meeting with a customer is recorded once in that customer's history** (Activity `MEETING`, source `ASISTENTE`, the summary as its text) when the result arrives.
 - **RN-09 The same meeting asked twice takes one assistant**: the second request leads to the first.
 
+## Wave 2 (2026-12-22): the meeting's score, calendar meetings and the customer's history
+
+Owner's request: "making it so the asistente de notas adds the notes of the meeting to the CRM and can also score
+the meeting based on Sandler and Carnegie sales methodologies, to see how efficient the meeting was, and with that
+info it can provide feedback and recommendations".
+
+- **Score** (`src/lib/meeting-score.ts`): 19 points, Sandler 7 (vínculo, acuerdo previo, dolor, presupuesto,
+  decisión, presentar solo lo que resuelve, siguiente paso), Carnegie 7 (interés sincero, escuchar, hablar de lo que
+  le importa, usar su nombre, reconocimiento sincero, sin discutir, preguntar en vez de decir), Eficiencia 5
+  (propósito, uso del tiempo, quién habló, preguntas abiertas, compromisos claros). The assistant gives each a level
+  0–3 or NA with its evidence, plus up to 3 strengths and 3 recommendations; it never writes a number. SOLU computes:
+  block = earned / possible × 100; total = blocks weighted 40/30/30 with a customer, 0/40/60 otherwise. Bands 85/70/50.
+  `Meeting.score` keeps the total for lists. The assistant's copy of the formula (`scoreNumbers` in vigilar.js) was
+  checked equal to SOLU's on 3,000 random cases; change both together.
+- **Meeting page**: «Calificación de la reunión» after the summary (total, three bars, what worked, recommendations,
+  point by point with «Pudiste decir»). When the assistant gives no recommendation, the house tip of the weakest
+  points is shown. **List**: a «Calificación» column and «Cómo van mis reuniones» (last 10 scored meetings of the
+  person: averages, change of the last one, points that stay low — average ≤ 1.5 in two meetings or more — with the
+  house tip and an exercise).
+- **Personal feedback** (Word and SOLU) opens with the same score, written by the program, not by the AI.
+- **Calendar meetings**: `POST /api/reuniones/agente/registrar` (assistant key). The assistant sends meetings it
+  joined from its own calendar when at least one guest is outside our companies; SOLU finds the person by email
+  (the computer's own addresses), the customer by a contact's exact address, else by a contact's or website's
+  company domain (only when exactly one customer matches; free mailboxes and ours never count), and keeps
+  `agentRef` so the same meeting is registered once. Status starts at «Escribiendo el informe»; then pictures and
+  result as usual. Internal meetings stay on that computer.
+- **Customer's history**: the Activity now carries the summary, the pains (with their cost) and the commitments
+  (`activityNotes`), never the score, the feedback or the transcript. A meeting without a customer can be linked
+  afterwards («Anotar en el cliente»), which records it once.
+
+Decisions (mine, not yet confirmed by the owner):
+- **RN-10 The score is about the conversation, not the person**, and the AI only proposes levels with evidence; a
+  level without evidence is dropped; fewer than 5 judged points = no total.
+- **RN-11 Who sees the score**: whoever can open the meeting (the person, Gerencia, Dirección Comercial). The
+  personal feedback stays only for the person. «Cómo van mis reuniones» shows only the person's own meetings; no
+  screen compares or ranks people.
+- **RN-12 Weights**: Sandler 40, Carnegie 30, efficiency 30 with a customer; Carnegie 40, efficiency 60 otherwise.
+  Word share with a customer: 60 % or more of the customer's words = 3, 45–59 = 2, 30–44 = 1, less = 0.
+- **RN-13 Calendar meetings go to SOLU only with somebody from outside**, under the person of that computer's calendar.
+- **RN-14 The score never goes to the customer's history**, which more departments read.
+
 ## Not built / next
 
 - Sending the follow-up email and the customer document from SOLU (compose screen with the PDF attached).
 - Turning a pain or a commitment into a to-do, or a pain into the customer's diary, with one click.
+- A leader's view of the team's scores over time (left out on purpose: RN-11), and scoring meetings written before wave 2.
 - Erasing a transcript or a meeting on request; a retention period.
 - An assistant that does not depend on one computer (cloud runner), and more than one assistant.
 - A link from the Need page and from the customer page ("Pedir al asistente para una reunión").

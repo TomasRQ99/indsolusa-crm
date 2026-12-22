@@ -4,6 +4,8 @@ import { makeI18n } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { MEETING_STATUS, assistantName, bogotaInputs, isOpenStatus, minutesLabel, seesAllMeetings, shownStatus, whenLabel } from "@/lib/meeting-rules";
 import { agentState } from "@/lib/meetings";
+import { cleanScore, scoreTrend } from "@/lib/meeting-score";
+import { ScoreChip, TrendCard } from "./Score";
 import { appUrl } from "@/lib/panorama";
 import { headers } from "next/headers";
 import { addMeeting } from "./actions";
@@ -15,7 +17,7 @@ import { Live } from "./Live";
 // feedback, transcript) and the document for the customer. The assistant is a program on a company computer:
 // it joins only while that computer is on, and this page says whether it is.
 
-const LIST = { id: true, title: true, startsAt: true, status: true, statusNote: true, linkHint: true, lang: true, ownerId: true, joinedAt: true, endedAt: true, owner: { select: { name: true } }, account: { select: { id: true, name: true } } } as const;
+const LIST = { id: true, title: true, startsAt: true, status: true, statusNote: true, linkHint: true, lang: true, ownerId: true, joinedAt: true, endedAt: true, score: true, agentRef: true, owner: { select: { name: true } }, account: { select: { id: true, name: true } } } as const;
 
 export default async function MeetingsPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; id?: string; de?: string }> }) {
   const user = await requireUser();
@@ -26,12 +28,15 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   const mayAll = seesAllMeetings(user);
   const everyone = mayAll && sp.de === "todos";
   const where = everyone ? {} : { ownerId: user.id };
-  const [rows, agent, accounts, deals] = await Promise.all([
+  const [rows, agent, accounts, deals, scored] = await Promise.all([
     db.meeting.findMany({ where, orderBy: { startsAt: "desc" }, take: 80, select: LIST }),
     agentState(now),
     db.account.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true }, take: 800 }),
     db.deal.findMany({ where: { ownerId: user.id, closedAt: null, internal: false }, orderBy: { updatedAt: "desc" }, take: 40, select: { id: true, code: true, title: true, account: { select: { name: true } } } }),
+    // Only the person's own meetings: how the team's people compare is not shown anywhere.
+    db.meeting.findMany({ where: { ownerId: user.id, status: "DONE", score: { not: null } }, orderBy: { startsAt: "desc" }, take: 10, select: { startsAt: true, joinedAt: true, result: true } }),
   ]);
+  const trend = scoreTrend(scored.map((m) => ({ at: m.joinedAt ?? m.startsAt, score: cleanScore((m.result as { calificacion?: unknown } | null)?.calificacion) })));
   const withState = rows.map((m) => ({ ...m, shown: shownStatus(m, now) }));
   const open = withState.filter((m) => isOpenStatus(m.shown)).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const past = withState.filter((m) => !isOpenStatus(m.shown));
@@ -62,6 +67,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
       <div className="ph"><div>
         <h1>{t("Reuniones", "Meetings")}</h1>
         <p>{t("Pega aquí la invitación de una reunión de Teams y el asistente de notas entra por ti: escribe quién dijo qué y, al terminar, te deja el resumen, los dolores del cliente, tus compromisos, una revisión de cómo conversaste y un documento para el cliente. No envía nada: tú lo revisas y tú lo compartes.", "Paste a Teams meeting invitation here and the note-taking assistant joins for you: it writes who said what and, when it ends, leaves you the summary, the customer's pains, your commitments, a review of how you talked and a document for the customer. It sends nothing: you review it and you share it.")}</p>
+        <p className="src">{t("Cada reunión sale con una calificación según Sandler, Carnegie y su eficiencia, y con recomendaciones. Las reuniones a las que el asistente entra desde el calendario de su computador también llegan aquí, a nombre de la persona de ese calendario, cuando había alguien de fuera de la empresa.", "Each meeting comes with a score based on Sandler, Carnegie and its efficiency, and with recommendations. Meetings the assistant joins from its computer's calendar also arrive here, under the name of that calendar's person, when somebody from outside the company was there.")}</p>
       </div></div>
       {sp.ok && okMsg[sp.ok] && <div className={`note ${agent.connected ? "okn" : "attn"}`}>{okMsg[sp.ok]} {sp.id && <Link href={`/mi-dia/reuniones/${sp.id}`}>{t("Abrir la reunión", "Open the meeting")} →</Link>}</div>}
       {sp.err && errMsg[sp.err] && <div className="note risk">{errMsg[sp.err]}</div>}
@@ -123,17 +129,20 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
+      {!everyone && <TrendCard tr={trend} t={t} es={i.es} mine />}
+
       <section className="card" id="anteriores">
         <h2>{everyone ? t("Reuniones anteriores del equipo", "The team's earlier meetings") : t("Mis reuniones anteriores", "My earlier meetings")}</h2>
         {past.length === 0 ? <p className="small muted">{t("Aquí quedará cada reunión con lo que el asistente escribió.", "Each meeting will stay here with what the assistant wrote.")}</p> : (
           <div className="tscroll"><table>
-            <thead><tr><th>{t("Reunión", "Meeting")}</th><th>{t("Cuándo", "When")}</th><th>{t("Duró", "Lasted")}</th><th>{t("Resultado", "Result")}</th><th /></tr></thead>
+            <thead><tr><th>{t("Reunión", "Meeting")}</th><th>{t("Cuándo", "When")}</th><th>{t("Duró", "Lasted")}</th><th>{t("Resultado", "Result")}</th><th>{t("Calificación", "Score")}</th><th /></tr></thead>
             <tbody>{past.map((m) => (
               <tr key={m.id}>
                 <td><b>{m.title}</b><span className="src block">{[m.account?.name, everyone ? m.owner.name : null].filter(Boolean).join(" · ")}</span></td>
                 <td>{whenLabel(m.joinedAt ?? m.startsAt, i.es)}</td>
                 <td>{minutesLabel(m.joinedAt, m.endedAt, i.es) || "—"}</td>
-                <td>{sig(m.shown)}{m.shown !== "DONE" && m.statusNote && <span className="src block">{m.statusNote}</span>}</td>
+                <td>{sig(m.shown)}{m.shown !== "DONE" && m.statusNote && <span className="src block">{m.statusNote}</span>}{m.agentRef && <span className="src block">{t("Del calendario", "From the calendar")}</span>}</td>
+                <td>{m.shown === "DONE" && m.score !== null ? <ScoreChip score={m.score} es={i.es} /> : "—"}</td>
                 <td><Link className="btn secondary sm" href={`/mi-dia/reuniones/${m.id}`}>{m.shown === "DONE" ? t("Ver lo que escribió", "See what it wrote") : t("Abrir", "Open")} →</Link></td>
               </tr>
             ))}</tbody>
