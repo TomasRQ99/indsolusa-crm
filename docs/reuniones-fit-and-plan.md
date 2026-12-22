@@ -31,14 +31,19 @@ SOLU never joins a meeting. The assistant is a program on a company computer (`a
 
 Nothing the assistant sends is trusted: HTML is cut to a short list of tags with no attributes (`cleanHtml`, again when shown), the structured part is cut to known shapes and sizes (`cleanResult`), a link inside a state note is masked.
 
-## Decisions (mine, not yet confirmed by the owner)
+## Decisions
+
+Confirmed by the owner on 2026-12-22 ("those are fine too, confirmed", answering the list the Guía de campo showed
+as «Supuestos por confirmar»): RN-02, RN-03, RN-04, RN-05 and RN-07. RN-01, RN-08 and RN-09 describe how it works.
+RN-06 decided by the owner the same day ("keep it as now, people send from their own email"): SOLU does not send
+the follow-up email; each person sends it from their own email with the PDF attached. All decisions are confirmed.
 
 - **RN-01 The assistant runs on a computer, not in SOLU.** It joins only while that computer is on and signed in; the page always says whether it is. A meeting nobody picked up two hours after its time reads "No se tomó". A cloud runner could use the same four calls later.
 - **RN-02 Everyone but Junta can ask for it.** Each person sees their own meetings; Gerencia and Dirección Comercial see the team's.
 - **RN-03 The personal feedback is only for the person who asked** (not even Gerencia). Owner or Gerencia may cancel and correct the customer document.
 - **RN-04 The promise to tell people is required.** The assistant joins under a name that says what it is ("Asistente de notas de <person>", 50 letters at most). Cancelling takes it out and erases what it had written down.
 - **RN-05 The link is a secret.** It carries the meeting's passcode: stored only until the meeting ends, never shown (only `teams.microsoft.com · …1234`), never audited, erased on end, cancel or problem. Only Teams meeting links are accepted (`teams.microsoft.com`, `teams.live.com`, `teams.cloud.microsoft`), also when wrapped by Outlook.
-- **RN-06 SOLU sends nothing.** The customer document is opened, saved as PDF and attached by the person; the follow-up text is copied into their own email. (Sending from SOLU's compose screen is a later wave.)
+- **RN-06 SOLU sends nothing.** The customer document is opened, saved as PDF and attached by the person; the follow-up text is copied into their own email. (Owner, 2026-12-22: it stays this way; do not build sending from SOLU.)
 - **RN-07 The customer document has no prices, costs, margins, dates of ours or supplier names.** The assistant is told so, a person reviews it, and the page refuses a document that contains an internal word (`CLIENT_DOC_MARKERS`) or the name of a supplier in SOLU.
 - **RN-08 A meeting with a customer is recorded once in that customer's history** (Activity `MEETING`, source `ASISTENTE`, the summary as its text) when the result arrives.
 - **RN-09 The same meeting asked twice takes one assistant**: the second request leads to the first.
@@ -73,16 +78,20 @@ info it can provide feedback and recommendations".
   (`activityNotes`), never the score, the feedback or the transcript. A meeting without a customer can be linked
   afterwards («Anotar en el cliente»), which records it once.
 
-Decisions (mine, not yet confirmed by the owner):
-- **RN-10 The score is about the conversation, not the person**, and the AI only proposes levels with evidence; a
-  level without evidence is dropped; fewer than 5 judged points = no total.
-- **RN-11 Who sees the score**: whoever can open the meeting (the person, Gerencia, Dirección Comercial). The
-  personal feedback stays only for the person. «Cómo van mis reuniones» shows only the person's own meetings; no
-  screen compares or ranks people.
-- **RN-12 Weights**: Sandler 40, Carnegie 30, efficiency 30 with a customer; Carnegie 40, efficiency 60 otherwise.
-  Word share with a customer: 60 % or more of the customer's words = 3, 45–59 = 2, 30–44 = 1, less = 0.
-- **RN-13 Calendar meetings go to SOLU only with somebody from outside**, under the person of that computer's calendar.
-- **RN-14 The score never goes to the customer's history**, which more departments read.
+Decisions (confirmed by the owner on 2026-12-22: RN-11 and RN-12, "the weights and who sees the score are fine,
+confirmed", then no ranking of people, RN-13 and RN-14, "those three are fine too, confirmed", then RN-10 and the
+word-share thresholds, "those two are fine too, confirmed"; all of RN-10..RN-14 are confirmed):
+- **RN-10 The score is about the conversation, not the person (confirmed)**, and the AI only proposes levels with
+  evidence; a level without evidence is dropped; fewer than 5 judged points = no total.
+- **RN-11 Who sees the score (confirmed)**: whoever can open the meeting (the person, Gerencia, Dirección
+  Comercial). The personal feedback stays only for the person. «Cómo van mis reuniones» shows only the person's own
+  meetings; no screen compares or ranks people (confirmed).
+- **RN-12 Weights (confirmed)**: Sandler 40, Carnegie 30, efficiency 30 with a customer; Carnegie 40, efficiency 60
+  otherwise. Word share with a customer (confirmed): 60 % or more of the customer's words = 3, 45–59 = 2,
+  30–44 = 1, less = 0.
+- **RN-13 Calendar meetings go to SOLU only with somebody from outside (confirmed)**, under the person of that
+  computer's calendar; meetings among ourselves stay on the assistant's computer.
+- **RN-14 The score never goes to the customer's history (confirmed)**, which more departments read.
 
 ## Not built / next
 
