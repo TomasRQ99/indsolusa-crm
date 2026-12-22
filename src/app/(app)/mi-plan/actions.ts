@@ -10,9 +10,10 @@ import { refreshApp } from "@/lib/revalidate";
 import { bogotaTime, createEvent, deleteEvent, moveEvent } from "@/lib/outlook";
 import { outlookErrorCode, placeTasksInOutlook, taskEventContent } from "@/lib/outlook-sync";
 import { buildWeek, dayOfInstant, ensureSeries, placeInWeek } from "@/lib/week";
-import { activityOf, clampMinutes, dayOf, DEFAULT_MINUTES, hm, isFamily, iso, minutesOf, parseWeek, snap, weekdayOf, weekStartOf, type Family } from "@/lib/week-rules";
+import { activityOf, clampMinutes, dayOf, DEFAULT_MINUTES, FAMILY, hm, isFamily, iso, minutesOf, parseWeek, snap, weekdayOf, weekStartOf, type Family } from "@/lib/week-rules";
 import { isResult, parseWorked, RESULT, resultName, timerReading, type Result } from "@/lib/day-rules";
 import { readSaid, type VoiceBlock, type VoiceRead } from "@/lib/day-voice";
+import { protectKey } from "@/lib/close-rules";
 import { saidNote } from "@/lib/voice-rules";
 
 // MI SEMANA: what each button does. A work block is a to-do with time, so everything here writes Task; the
@@ -253,15 +254,16 @@ async function makeBlock(user: SessionUser, s: NonNullable<Awaited<ReturnType<ty
 }
 
 /** «Agendar»: the suggestion becomes a real block. Dropped on the week, it takes that day and hour; from the button,
- *  the first free gap of the week, on or before the day it is for. */
-export async function scheduleSuggestion(key: string, w: string, at?: { day: string; start: number }): Promise<Done> {
+ *  the first free gap of the week, on or before the day it is for. `prefer`: the day to try first («Agendar mañana»
+ *  in the closing of the day). */
+export async function scheduleSuggestion(key: string, w: string, at?: { day: string; start: number }, prefer?: string): Promise<Done> {
   const user = await requireUser();
   const { week, s } = await mySuggestion(user, key, w);
   if (!s) return { ok: false, code: "gone", msg: say(user, "Esa sugerencia ya no está: algo cambió desde que abriste la pantalla.", "That suggestion is gone: something changed since you opened the screen.") };
   const minutes = clampMinutes(s.minutes);
   const drop = at && placeSchema.safeParse({ day: at.day, start: snap(at.start), minutes }).success ? { day: at.day, start: snap(at.start) } : null;
   const by = s.in != null && s.in >= 0 ? iso(addDays(today(), s.in)) : undefined;
-  const spot = drop ?? placeInWeek(week, minutes, { day: s.day, by }, user.workdayMinutes);
+  const spot = drop ?? placeInWeek(week, minutes, isDay(prefer) ? { day: prefer } : { day: s.day, by }, user.workdayMinutes);
   if (!spot) return { ok: false, code: "full", msg: say(user, "No queda un espacio libre en esta semana. Arrástrala a la hora que prefieras, o agéndala en la próxima semana.", "There is no free gap left this week. Drag it to the hour you prefer, or schedule it next week.") };
   const made = await makeBlock(user, s, spot, minutes);
   if (!made) return { ok: false, code: "gone", msg: say(user, "Ese pendiente ya no es tuyo.", "That to-do is no longer yours.") };
@@ -610,6 +612,101 @@ export async function confirmVoice(input: VoiceInput): Promise<Done> {
     ? await closeBlock(taskId, { result, worked, text: note, next: v.next ?? "", nextOn: v.nextOn, day: v.moveTo, time: v.moveTime, via })
     : await logProgress(taskId, { worked, text: note, via });
   return { ...done, msg: made + done.msg };
+}
+
+// ---------- Mi cierre: the closing of the day and of the week (document §23–§27) ----------
+
+const tallyNums = z.record(z.string().max(30), z.number().int().min(0).max(100000)).refine((o) => Object.keys(o).length <= 20);
+const closeDaySchema = z.object({
+  /** «¿Hay algo importante que SOLU todavía no sepa?»: optional, in the person's words */
+  note: z.string().trim().max(2000).optional(),
+  via: z.enum(["VOICE", "TEXT"]).optional(),
+  /** keep the note as a to-do for the next working day too */
+  todo: z.boolean().optional(),
+  figures: tallyNums.optional(),
+});
+export type CloseDayInput = z.input<typeof closeDaySchema>;
+
+/** The note becomes a to-do of the next working day when the person asks for it (never by itself). */
+async function noteTask(user: SessionUser, note: string, kind: "DAY" | "WEEK", from: Date) {
+  const day = nextWorkingDay(from);
+  const task = await db.task.create({ data: { title: note.split("\n")[0].slice(0, 200), purpose: say(user, kind === "DAY" ? "Lo anotaste al cerrar el día." : "Lo anotaste al cerrar la semana.", kind === "DAY" ? "You noted it when closing the day." : "You noted it when closing the week.") + (note.length > 200 ? ` ${note.slice(0, 280)}` : ""), assigneeId: user.id, dueDate: day, plannedFor: day } });
+  return { id: task.id, day };
+}
+
+/** «Cerrar el día»: the person closes today, with or without a note. Closing again changes the note; it never asks
+ *  for a written account (document §24: «No, cerrar día» closes it as it is). */
+export async function closeDay(input: CloseDayInput): Promise<Done> {
+  const user = await requireUser();
+  const f = closeDaySchema.safeParse(input);
+  if (!f.success) return { ok: false, msg: say(user, "No pude guardar el cierre. Revisa lo que escribiste e inténtalo de nuevo.", "I could not save the closing. Check what you wrote and try again.") };
+  const v = f.data, day = today(), note = v.note?.trim() || null;
+  const prev = await db.workClose.findUnique({ where: { userId_kind_day: { userId: user.id, kind: "DAY", day } } });
+  const made = note && v.todo && !prev?.noteTaskId ? await noteTask(user, note, "DAY", day) : null;
+  const data = { closedAt: new Date(), note, noteVia: note ? (v.via ?? "TEXT") : null, figures: v.figures ?? undefined, ...(made ? { noteTaskId: made.id } : {}) };
+  await db.workClose.upsert({ where: { userId_kind_day: { userId: user.id, kind: "DAY", day } }, create: { userId: user.id, kind: "DAY", day, ...data }, update: data });
+  refreshApp();
+  return { ok: true, msg: say(user, `Día cerrado.${note ? " SOLU guardó lo que anotaste" : ""}${made ? ` y lo dejó como pendiente para el ${dayText(user, iso(made.day))}` : ""}${note ? "." : ""} Buen trabajo hoy.`, `Day closed.${note ? " SOLU kept what you noted" : ""}${made ? ` and left it as a to-do for ${dayText(user, iso(made.day))}` : ""}${note ? "." : ""} Good work today.`) };
+}
+
+/** «Reabrir el día»: the closing goes away (the note stays in the to-do if one was made). */
+export async function reopenDay(): Promise<Done> {
+  const user = await requireUser();
+  await db.workClose.deleteMany({ where: { userId: user.id, kind: "DAY", day: today() } });
+  refreshApp();
+  return { ok: true, msg: say(user, "El día quedó abierto otra vez.", "The day is open again.") };
+}
+
+/** «Cerrar la semana»: like the day, for the week shown. */
+export async function closeWeek(w: string, input: CloseDayInput): Promise<Done> {
+  const user = await requireUser();
+  const f = closeDaySchema.safeParse(input);
+  if (!f.success) return { ok: false, msg: say(user, "No pude guardar el cierre. Revisa lo que escribiste e inténtalo de nuevo.", "I could not save the closing. Check what you wrote and try again.") };
+  const day = weekOf(w), now = today();
+  if (day > now) return { ok: false, msg: say(user, "Esa semana aún no empieza.", "That week has not started yet.") };
+  const v = f.data, note = v.note?.trim() || null;
+  const prev = await db.workClose.findUnique({ where: { userId_kind_day: { userId: user.id, kind: "WEEK", day } } });
+  const made = note && v.todo && !prev?.noteTaskId ? await noteTask(user, note, "WEEK", now) : null;
+  const data = { closedAt: new Date(), note, noteVia: note ? (v.via ?? "TEXT") : null, figures: v.figures ?? undefined, ...(made ? { noteTaskId: made.id } : {}) };
+  await db.workClose.upsert({ where: { userId_kind_day: { userId: user.id, kind: "WEEK", day } }, create: { userId: user.id, kind: "WEEK", day, ...data }, update: data });
+  refreshApp();
+  return { ok: true, msg: say(user, `Semana cerrada.${note ? " SOLU guardó lo que anotaste" : ""}${made ? ` y lo dejó como pendiente para el ${dayText(user, iso(made.day))}` : ""}${note ? "." : ""}`, `Week closed.${note ? " SOLU kept what you noted" : ""}${made ? ` and left it as a to-do for ${dayText(user, iso(made.day))}` : ""}${note ? "." : ""}`) };
+}
+
+/** «Proteger 2 bloques» (an improvement opportunity, document §26–§27): two blocks of an hour for a family, on two
+ *  different days of the week given, each in its first free gap. Nothing is placed over the reserve for urgencies. */
+export async function protectBlocks(family: string, activity: string | null, w: string): Promise<Done> {
+  const user = await requireUser();
+  if (!isFamily(family)) return { ok: false, msg: say(user, "No pude leer la familia del bloque.", "I could not read the block's family.") };
+  const act = activityOf(activity)?.key ?? null;
+  const key = protectKey(family, act, iso(weekOf(w)));
+  if (await db.task.count({ where: { assigneeId: user.id, sourceKey: key, status: "OPEN" } })) return { ok: true, msg: say(user, "Ya protegiste esos bloques en esa semana. Míralos en Mi semana.", "You already protected those blocks in that week. See them in My week.") };
+  let week = await buildWeek(user, weekOf(w));
+  const minutes = 60, made: { day: string; start: number }[] = [];
+  const title = act ? say(user, `${activityOf(act)!.es} · tiempo protegido`, `${activityOf(act)!.en} · protected time`) : say(user, "Construir futuro · tiempo protegido", "Build the future · protected time");
+  const name = family === "FUTURO" || act ? title : `${es(user) ? FAMILY[family].name.es : FAMILY[family].name.en} · ${say(user, "tiempo protegido", "protected time")}`;
+  for (let k = 0; k < 2; k++) {
+    if (week.load.free < minutes) break;
+    // The second block goes on another day when one has room: first the days after the first block, then before.
+    let spot: { day: string; start: number } | null = null;
+    if (made[0]) {
+      const open = week.days.filter((d) => !d.past && d.workday > 0 && d.day !== made[0].day).map((d) => d.day);
+      for (const d of [...open.filter((x) => x > made[0].day), ...open.filter((x) => x < made[0].day)]) {
+        const s = placeInWeek(week, minutes, { day: d }, user.workdayMinutes);
+        if (s && s.day === d) { spot = s; break; }
+      }
+    }
+    spot ??= placeInWeek(week, minutes, {}, user.workdayMinutes);
+    if (!spot) break;
+    const day = dayOf(spot.day), when = bogotaTime(day, spot.start);
+    const task = await db.task.create({ data: { title: name.slice(0, 200), family, activity: act, sourceKey: key, purpose: say(user, "Lo protegiste desde el cierre de la semana.", "You protected it from the closing of the week."), assigneeId: user.id, dueDate: day, plannedFor: day, scheduledAt: when, estimateMinutes: minutes } });
+    await follow(user, { id: task.id, outlookEventId: null }, when, minutes);
+    made.push(spot);
+    week = { ...week, load: { ...week.load, free: week.load.free - minutes }, blocks: [...week.blocks, { id: task.id, title: name, day: spot.day, start: spot.start, minutes, family, guessed: false, activity: act, purpose: null, done: false, account: null, dealId: null, dealCode: null, refLabel: null, href: null, seriesId: null, inOutlook: false, due: null, from: null, real: 0, timerAt: null, result: null, unplanned: false, accountHref: null, log: [] }] };
+  }
+  refreshApp();
+  if (!made.length) return { ok: false, code: "full", msg: say(user, "Esa semana ya no tiene espacio sin tocar tu reserva para urgencias. Ábrela en Mi semana y decide qué mover.", "That week has no room left without touching your reserve for urgencies. Open it in My week and decide what to move.") };
+  return { ok: true, at: { day: made[0].day, start: made[0].start }, msg: say(user, `Protegido: ${made.map((m) => `${dayText(user, m.day)} a las ${hour(m.start)}`).join(" y ")}.`, `Protected: ${made.map((m) => `${dayText(user, m.day)} at ${hour(m.start)}`).join(" and ")}.`) };
 }
 
 // ---------- Blocks that repeat every week ----------

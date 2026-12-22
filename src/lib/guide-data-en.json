@@ -61,6 +61,19 @@
   ],
   "expect": "Nothing is saved until you confirm. Your browser does the dictation (Chrome, Edge or Safari): SOLU never receives or keeps the audio, only the text you confirm. Time said aloud shows as “by voice” in the block's history. Work that was not planned goes into your day as “Not planned”: its real time counts, but it does not add to what was planned. If the AI is off, SOLU reads it with its own rules and tells you so."
  },
+ "dia-cierre": {
+  "t": "My closing today: how the day went and what comes tomorrow",
+  "why": "At the end of the day SOLU puts your closing together by itself: what was planned and done, the time used, what moved in each family, what is still pending and what is worth doing tomorrow. It is for learning and starting tomorrow with clarity; it is not used to measure anyone.",
+  "steps": [
+   "Open [[MI DÍA]]. From the company's daily closing hour (17:00), “My closing today” opens under the greeting and the bell says “Your closing for today is ready”. Before that hour it waits folded under “Your day”: click “My closing today” to see it whenever you like.",
+   "At the top there are four figures: “Planned”, “Done”, “Rescheduled” and “Time used”. Below, “Future built”, “Deals moved”, “Commitments kept” and “Money moved” count the blocks you closed and what happened today in your Needs, quotes, orders, deliveries, invoices and payments.",
+   "“Important pending items” shows what is still open from today: [[Pasar a mañana]] takes it to the next working day, and [[Finalizar]] opens the same window as “Your day” to say what changed.",
+   "Under “Tomorrow” SOLU suggests 3 to 5 moves. What already has time says “Already in your plan”; the rest you schedule in one click with [[Agendar mañana]].",
+   "At the end, SOLU asks “Is there anything important SOLU does not know yet?”. You can [[🎙 Hablar]], [[Escribir]] or answer [[No, cerrar día]]. If you note something, tick “Also keep it as a to-do for the next working day” if you want to see it tomorrow, and click [[Guardar y cerrar el día]].",
+   "Once closed, you can [[Cambiar lo que anotaste]] or [[Reabrir el día]]. On the last working day of the week, the closing offers the closing of the week."
+  ],
+  "expect": "A block you moved to another day counts as planned today and as rescheduled; “Not needed” does not count as done. Work that was not planned adds to the time used, not to what was planned. Nothing that went over the plan is painted red. Closing the day sends no email and tells nobody: it is your own record."
+ },
  "miplan": {
   "t": "My week: your week by hours",
   "why": "You see the whole week: what already has time reserved, how much capacity is left and what SOLU suggests. You decide what goes in and at what hour.",
@@ -68,7 +81,7 @@
    "Open the [[Mi semana]] tab. At the top there are four figures: “Available capacity”, “Scheduled”, “Reserve for urgencies” and “Free”.",
    "Below, “Where does your week go?” shows how much time goes to each family of work: Build the future, Convert the future, Deliver, Turn into cash, and Resources and administration.",
    "“Your week by hours” shows each day with your work blocks and your meetings. On the right, “SOLU suggests” proposes where it is worth putting time.",
-   "To see another week use [[‹ Semana anterior]] or [[Semana siguiente ›]]. [[Volver a esta semana]] takes you back to the current one.",
+   "To see another week use [[‹ Semana anterior]] or [[Semana siguiente ›]]. [[Volver a esta semana]] takes you back to the current one. [[Cierre de la semana]] opens what you planned and what happened that week.",
    "To see it in Outlook: if your calendar is already connected, click [[Enviar a mi Outlook]]. If not, click [[Descargar .ics]] and open the file, or connect it with [[Conectar Outlook]]."
   ],
   "expect": "Each block shows on its day and at its hour, with the colour and the name of its family. Holidays and approved absences have no capacity. This is for planning; it is never used to measure anyone. “Send to my Outlook” only shows once your calendar is connected."
@@ -131,6 +144,18 @@
    "[[Pausar]] stops it from showing until you click [[Reanudar]]. [[Terminar]] stops it from repeating."
   ],
   "expect": "The block shows every week on its days with the “weekly” mark. It is not created on holidays or on days of approved absence. When you pause or end it, what you already did is kept."
+ },
+ "semana-cierre": {
+  "t": "Closing of the week: planned and real, results and improvement opportunities",
+  "why": "Once a week you see how you used your time in each family and what it produced, against your own average. SOLU shows you improvement opportunities as questions: you decide what to do with them.",
+  "steps": [
+   "In [[Mi semana]], click [[Cierre de la semana]], next to the buttons that change the week. On the last working day of the week you also get there from “My closing today”.",
+   "“Your time: planned and real, by family” compares, family by family, what was planned (light bar) with the real time (solid bar). [[Ver como tabla]] shows the same figures in a table.",
+   "“What the week produced” counts Needs created, proposals sent, presentations, customer decisions, deals won, Eságara won, deliveries, invoicing and collected, and says whether you are above, below or like your average of the weeks before.",
+   "“Improvement opportunities” shows up to three facts from your own record, each with a question. If it helps, [[Proteger 2 bloques de 1 hora]] reserves an hour on two different days of next week (if you already protected them, it says “Already protected for next week” and [[Ver en Mi semana]] takes you to them); [[Revisar mi reserva en Mi perfil]] and [[Planear la próxima semana]] take you where it is decided. [[Ver tu camino de los últimos 90 días]] opens Improvement.",
+   "At the end, “Close the week” asks the same question as the day: [[🎙 Hablar]], [[Escribir]] or [[No, cerrar semana]]. What you noted when closing each day also shows on this page."
+  ],
+  "expect": "The averages are your own (up to 8 weeks back, or the ones you have in SOLU) and nobody is ever compared with anyone else. With little history SOLU asks little, so as not to say something unfair. “Protect 2 blocks” does not use your reserve for urgencies. The week in progress fills in as the days go by."
  },
  "tasks": {
   "t": "To-dos",

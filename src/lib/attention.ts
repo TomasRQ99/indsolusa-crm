@@ -14,6 +14,7 @@ import { adminAttention } from "./admin-attention";
 import { teamAttention } from "./team-attention";
 import { projectAttention } from "./projects";
 import { earlyArrivalsOpen } from "./early-arrival";
+import { closeReadyFor } from "./my-close";
 
 // Attention for the shell: a module shows a counter only when it holds objects that
 // need THIS person (amber = needs movement or clarity, red = result at risk).
@@ -87,7 +88,11 @@ export async function shellAttention(user: SessionUser, i: I18n) {
   set("comercial", excToDecide.length + excBack.length + rejected.length + lateBlockers.length, rejected.length ? "risk" : "attn");
 
   // Good news that asks for one action: a purchase arrived earlier than expected and the customer has not been told.
-  const early = await earlyArrivalsOpen({ ownerIds: manager || user.role === "NEGOCIADOR_OPERATIVO" ? null : [user.id] });
+  const [early, closeReady] = await Promise.all([
+    earlyArrivalsOpen({ ownerIds: manager || user.role === "NEGOCIADOR_OPERATIVO" ? null : [user.id] }),
+    // Mi día · «Mi cierre de hoy» is ready and the day is not closed yet (document §23).
+    closeReadyFor(user.id).catch(() => false),
+  ]);
   const alerts: Alert[] = [
     ...early.map((e) => ({ key: `ea${e.id}`, tone: "ok" as const, href: `/compras/${e.id}#anticipada`, text: t(`Llegó ${e.earlyDays} día(s) antes de lo esperado: ${e.code} · avísale a ${e.deal.account.name}`, `Arrived ${e.earlyDays} day(s) early: ${e.code} · tell ${e.deal.account.name}`) })),
     ...broken.map((r) => ({ key: `b${r.id}`, tone: "risk" as const, href: `/administracion/cobrar?f=${r.id}`, text: t(`Compromiso incumplido: ${r.account.name} · ${i.money(r.cash.balance)}`, `Commitment missed: ${r.account.name} · ${i.money(r.cash.balance)}`) })),
@@ -106,6 +111,7 @@ export async function shellAttention(user: SessionUser, i: I18n) {
     ...mgmtAsked.map((d) => ({ key: `md${d.id}`, tone: (d.deadline && d.deadline < today() ? "risk" : "attn") as "attn" | "risk", href: `/gerencia/decisiones/${d.id}`, text: t(`Te piden una decisión (${d.code}): ${d.question}`, `A decision is asked of you (${d.code}): ${d.question}`) })),
     ...mgmtReview.map((d) => ({ key: `mr${d.id}`, tone: "attn" as const, href: `/gerencia/decisiones/${d.id}#revision`, text: t(`Toca revisar qué pasó con la decisión ${d.code}: ${d.question}`, `Time to review what happened with decision ${d.code}: ${d.question}`) })),
     ...creditDecisions.map(({ a, d }) => ({ key: `c${d.id}`, tone: "attn" as const, href: `/administracion/cupos#${a.id}`, text: t(`Decidir el cupo de ${a.name}`, `Decide ${a.name}'s credit limit`) })),
+    ...(closeReady ? [{ key: `cierre${today().toISOString().slice(0, 10)}`, tone: "ok" as const, href: "/mi-dia#cierre", text: t("Tu cierre de hoy está listo: míralo y cierra el día", "Your closing for today is ready: look at it and close the day") }] : []),
   ];
 
   return { counters, alerts };

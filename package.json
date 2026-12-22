@@ -14,6 +14,7 @@
     "test:week": "tsx --tsconfig tsconfig.json scripts/week.test.mts",
     "test:day": "tsx --tsconfig tsconfig.json scripts/day.test.mts",
     "test:voice": "tsx --tsconfig tsconfig.json scripts/voice.test.mts",
+    "test:close": "tsx --tsconfig tsconfig.json scripts/close.test.mts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",

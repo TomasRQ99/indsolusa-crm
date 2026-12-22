@@ -130,6 +130,22 @@
    "expect": "Nada se guarda hasta que confirmas. El dictado lo hace tu navegador (Chrome, Edge o Safari): SOLU no recibe ni guarda el audio, solo el texto que confirmas. El tiempo dicho queda «por voz» en la historia del bloque. Un trabajo no planeado queda en tu día como «No planeado»: su tiempo real cuenta, pero no suma a lo planeado. Si la IA está apagada, SOLU lo lee con sus propias reglas y te lo dice."
   },
   {
+   "id": "dia-cierre",
+   "m": "midia",
+   "t": "Mi cierre de hoy: cómo te fue y qué sigue mañana",
+   "path": "MI DÍA → Hoy → Mi cierre de hoy",
+   "why": "Al final del día SOLU arma solo tu cierre: lo planeado y lo ejecutado, el tiempo utilizado, lo que se movió en cada familia, lo que quedó pendiente y lo que conviene hacer mañana. Sirve para aprender y empezar mañana con claridad; no se usa para medir a nadie.",
+   "steps": [
+    "Abre [[MI DÍA]]. Desde la hora del cierre diario de la empresa (17:00), «Mi cierre de hoy» aparece abierto debajo del saludo y la campana dice «Tu cierre de hoy está listo». Antes de esa hora espera plegado debajo de «Tu día»: haz clic en «Mi cierre de hoy» para verlo cuando quieras.",
+    "Arriba ves cuatro cifras: «Planeado», «Ejecutado», «Reprogramado» y «Tiempo utilizado». Debajo, «Futuro construido», «Negocios movidos», «Compromisos cumplidos» y «Dinero movido» cuentan los bloques que cerraste y lo que pasó hoy en tus Necesidades, cotizaciones, órdenes, entregas, facturas y pagos.",
+    "En «Pendientes importantes» está lo que quedó abierto de hoy: [[Pasar a mañana]] lo lleva al próximo día hábil, y [[Finalizar]] abre la misma ventana de «Tu día» para decir qué cambió.",
+    "En «Mañana» SOLU sugiere de 3 a 5 movimientos. Lo que ya tiene tiempo dice «Ya está en tu agenda»; lo demás lo pones en un clic con [[Agendar mañana]].",
+    "Al final, SOLU pregunta «¿Hay algo importante que SOLU todavía no sepa?». Puedes [[🎙 Hablar]], [[Escribir]] o responder [[No, cerrar día]]. Si anotas algo, marca «Dejarlo también como pendiente para el próximo día hábil» si quieres verlo mañana, y haz clic en [[Guardar y cerrar el día]].",
+    "Ya cerrado, puedes [[Cambiar lo que anotaste]] o [[Reabrir el día]]. El último día hábil de la semana, el cierre te ofrece ver el cierre de la semana."
+   ],
+   "expect": "Un bloque que pasaste a otro día cuenta como planeado hoy y como reprogramado; «No fue necesario» no cuenta como ejecutado. El trabajo no planeado suma al tiempo utilizado, no a lo planeado. Nada de lo que se pasó del plan se pinta de rojo. Cerrar el día no envía correos ni avisa a nadie: es tu registro."
+  },
+  {
    "id": "resumen-dia",
    "m": "midia",
    "t": "Resumen del día: lo que aparece al entrar",
@@ -258,7 +274,7 @@
     "Abre la pestaña [[Mi semana]]. Arriba hay cuatro cifras: «Capacidad disponible», «Programado», «Reserva para urgencias» y «Libre».",
     "Debajo, «¿A qué va tu semana?» muestra cuánto tiempo va a cada familia de trabajo: Construir futuro, Convertir futuro, Cumplir, Convertir en caja, y Recursos y administración.",
     "En «Tu semana por horas» está cada día con tus bloques de trabajo y tus reuniones. A la derecha, «SOLU sugiere» propone en qué vale la pena poner tiempo.",
-    "Para ver otra semana usa [[‹ Semana anterior]] o [[Semana siguiente ›]]. Con [[Volver a esta semana]] regresas a la actual.",
+    "Para ver otra semana usa [[‹ Semana anterior]] o [[Semana siguiente ›]]. Con [[Volver a esta semana]] regresas a la actual. [[Cierre de la semana]] abre lo que planeaste y lo que pasó en esa semana.",
     "Para verla en Outlook: si tu calendario ya está conectado, haz clic en [[Enviar a mi Outlook]]. Si no, haz clic en [[Descargar .ics]] y abre el archivo, o conéctalo con [[Conectar Outlook]]."
    ],
    "expect": "Cada bloque aparece en su día y a su hora, con el color y el nombre de su familia. Los festivos y las ausencias aprobadas quedan sin capacidad. Esto sirve para planear; no se usa para medir a nadie. «Enviar a mi Outlook» solo aparece cuando tu calendario ya está conectado."
@@ -336,6 +352,21 @@
     "Con [[Pausar]] deja de aparecer hasta que hagas clic en [[Reanudar]]. Con [[Terminar]] deja de repetirse."
    ],
    "expect": "El bloque aparece cada semana en sus días con la marca «cada semana». No se crea en festivos ni en días de ausencia aprobada. Al pausar o terminar, lo que ya hiciste se conserva."
+  },
+  {
+   "id": "semana-cierre",
+   "m": "midia",
+   "t": "Cierre de la semana: planeado y real, resultados y oportunidades de mejora",
+   "path": "MI DÍA → Mi semana → Cierre de la semana",
+   "why": "Una vez por semana ves cómo usaste tu tiempo en cada familia y qué produjo, frente a tu propio promedio. SOLU te muestra oportunidades de mejora en forma de pregunta: tú decides qué hacer con ellas.",
+   "steps": [
+    "En [[Mi semana]], haz clic en [[Cierre de la semana]], junto a los botones para cambiar de semana. El último día hábil de la semana también llegas desde «Mi cierre de hoy».",
+    "«Tu tiempo: planeado y real, por familia» compara, familia por familia, lo planeado (barra clara) con el tiempo real (barra llena). [[Ver como tabla]] muestra las mismas cifras en una tabla.",
+    "«Lo que produjo la semana» cuenta Necesidades generadas, propuestas enviadas, presentaciones, decisiones del cliente, negocios ganados, Eságara ganada, entregas, facturación y recaudo, y dice si vas por encima, por debajo o como tu promedio de las semanas anteriores.",
+    "«Oportunidades de mejora» muestra hasta tres hechos de tu propio registro, cada uno con una pregunta. Si te sirve, [[Proteger 2 bloques de 1 hora]] reserva una hora en dos días distintos de la próxima semana (si ya los protegiste, dice «Ya protegido para la próxima semana» y [[Ver en Mi semana]] te lleva a ellos); [[Revisar mi reserva en Mi perfil]] y [[Planear la próxima semana]] te llevan a donde se decide. [[Ver tu camino de los últimos 90 días]] abre Mejora.",
+    "Al final, «Cerrar la semana» hace la misma pregunta del día: [[🎙 Hablar]], [[Escribir]] o [[No, cerrar semana]]. Lo que anotaste al cerrar cada día también aparece en esta página."
+   ],
+   "expect": "Los promedios son tuyos (hasta 8 semanas atrás, o las que lleves en SOLU) y nunca se compara a una persona con otra. Con poca historia SOLU pregunta poco, para no decir algo injusto. «Proteger 2 bloques» no usa tu reserva para urgencias. La semana en curso se completa a medida que pasan los días."
   },
   {
    "id": "tasks",

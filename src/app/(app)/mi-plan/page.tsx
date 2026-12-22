@@ -66,6 +66,7 @@ export default async function MiSemanaPage({ searchParams }: { searchParams: Pro
         <b>{label}</b>
         <Link className="btn sm secondary" href={`/mi-plan?w=${iso(addDays(start, 7))}`}>{t("Semana siguiente ›", "Next week ›")}</Link>
         {!week.isCurrent && <Link className="small" href="/mi-plan">{t("Volver a esta semana", "Back to this week")}</Link>}
+        {start <= now && <Link className="small" href={`/mi-plan/cierre?w=${week.start}`}>{t("Cierre de la semana", "Closing of the week")}</Link>}
       </nav>
 
       <OutlookNote code={sp.cal ?? week.outlook.error ?? undefined} t={t} />

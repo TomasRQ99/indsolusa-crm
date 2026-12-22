@@ -12,7 +12,7 @@ import { daysBetween, today } from "@/lib/domain";
 import { buildMiDia, type Need } from "@/lib/midia";
 import { agendaFor } from "@/lib/outlook";
 import { buildWeek } from "@/lib/week";
-import { FAMILIES, FAMILY, hm, weekStartOf, type Family } from "@/lib/week-rules";
+import { FAMILIES, FAMILY, hm, iso, weekStartOf, type Family } from "@/lib/week-rules";
 import { dayView, mattersOf, type Matter } from "@/lib/day";
 import { loadCashJourney } from "@/lib/cash-journey";
 import { CashBags } from "@/components/CashBags";
@@ -21,6 +21,8 @@ import { Popovers } from "@/components/Popovers";
 import { defineNext, doneAndNext, logHappened, matterDelegate, matterDismiss, matterSchedule, matterSnooze, newPromise, postpone, reserveTime, scheduleMove, scheduleMoveAt } from "./actions";
 import { FamIcon } from "../mi-plan/BlockDialog";
 import { DayBoard } from "./DayBoard";
+import { DayClose } from "./DayClose";
+import { dayClose, startDayClose } from "@/lib/my-close";
 
 const Spark = ({ s = 12 }: { s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" /></svg>
@@ -42,8 +44,15 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
   const now = today();
   // Outlook is read once for the page: «Tu día» takes today's meetings from the same answer the situations use.
   const agenda = agendaFor(user).then((a) => ({ events: a.events, error: a.error }));
+  // The closing's own reads start now, beside the page's, rather than after the week is read.
+  const early = startDayClose(user.id, iso(now));
   const [m, week, links, cash, board, boardX] = await Promise.all([buildMiDia(user, i), buildWeek(user, weekStartOf(now), now, { agenda }).catch((e) => { console.error("week failed", e); return null; }), db.account.findMany({ where: { ownerId: user.id, internal: false }, select: { name: true }, orderBy: { name: "asc" }, take: 300 }).then((a) => a.map((r) => r.name)), loadCashJourney(i, { ownerId: user.id, light: true }).catch((e) => { console.error("cash journey failed", e); return null; }), buildBoard(user, i, { section: sp.s, period: sp.p, team: sp.eq === "1" }).catch((e) => { console.error("board failed", e); return null; }), buildBoardExtras(user, i, { team: sp.eq === "1" }).catch((e) => { console.error("board extras failed", e); return null; })]);
   const day = week ? dayView(week) : null;
+  // «Mi cierre de hoy» (document §23–§24): on a working day, at the closing hour it opens right under the greeting;
+  // before that hour, and once the day is closed, it waits folded under «Tu día».
+  const close = week && day ? await dayClose(user, week, day, (v) => i.money(v), early).catch((e) => { console.error("day close failed", e); return null; }) : null;
+  const closeOnTop = !!close && close.ready && !close.closed;
+  const closeBlock = close && (close.working || close.closed || day!.blocks.length > 0) ? <DayClose c={close} lang={i.es ? "ES" : "EN"} open={closeOnTop} /> : null;
   // «Tus asuntos de hoy»: seven at most, by family (document §15). The rest waits behind one click.
   const matters = mattersOf(m.allNeeds, week?.suggestions ?? [], now);
   const famName = (f: Family) => (i.es ? FAMILY[f].short.es : FAMILY[f].short.en);
@@ -324,6 +333,8 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
       {sp.ok && okMsg[sp.ok] && <div className={`note${okAttn.has(sp.ok) ? " attn" : " okn"}`} role="status">{okMsg[sp.ok]}</div>}
       <Popovers />
 
+      {closeOnTop && closeBlock}
+
       {/* 1 · TUS ASUNTOS DE HOY: seven at most, by family */}
       <section className="mblock" data-zone="act" aria-labelledby="h-need" id="asuntos">
         <div className="bhead">
@@ -347,6 +358,8 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
 
       {/* 2 · TU DÍA: today's hours, under the matters (document §16) */}
       {day ? <DayBoard day={day} lang={i.es ? "ES" : "EN"} links={[...m.openDeals.map((d) => d.label), ...links]} outlook={{ connected: m.agenda.connected, error: m.agenda.error }} /> : <p className="note attn">{t("No pude leer tu día en este momento. Recarga la página; tus bloques están en «Mi semana».", "I could not read your day right now. Reload the page; your blocks are in \"My week\".")}</p>}
+
+      {!closeOnTop && closeBlock}
 
       {board && <BoardBlock b={board} x={boardX} i={i} />}
 

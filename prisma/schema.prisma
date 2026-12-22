@@ -79,6 +79,7 @@ model User {
   workSeries         WorkSeries[]          @relation("WorkSeriesOf")
   workMarks          WorkSuggestionMark[]  @relation("WorkMarksOf")
   workEntries        WorkEntry[]           @relation("WorkEntryOf")
+  workCloses         WorkClose[]           @relation("WorkCloseOf")
   /// the phone under this person's name in the emails they send from SOLU; empty = the company's
   signaturePhone     String?
   /// Authorisation level of the person (company ranges by level): EMPRENDEDOR | JUNIOR | SENIOR, or null when not set
@@ -1006,6 +1007,32 @@ model WorkSuggestionMark {
   createdAt DateTime  @default(now())
 
   @@unique([userId, key])
+}
+
+/// Mi día · «Mi cierre de hoy» and «Cierre de la semana»: the person closed the day (or the week). It keeps what the
+/// person added at the end («¿Hay algo importante que SOLU todavía no sepa?») and the figures as they were at that
+/// moment, so a later change does not rewrite what was seen. It is the person's own record, never a control.
+model WorkClose {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation("WorkCloseOf", fields: [userId], references: [id], onDelete: Cascade)
+  /// DAY | WEEK
+  kind       String
+  /// the company day closed, or the Monday of the week closed
+  day        DateTime
+  closedAt   DateTime @default(now())
+  /// what the person added at the end, in their words (optional)
+  note       String?
+  /// how the note was told: VOICE | TEXT
+  noteVia    String?
+  /// the note was also kept as a to-do: its id
+  noteTaskId String?
+  /// the figures of the closing when it was closed
+  figures    Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, kind, day])
 }
 
 model Activity {

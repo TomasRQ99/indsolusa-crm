@@ -28,6 +28,12 @@ export function DayBoard({ day, lang, links, outlook }: { day: DayView; lang: "E
   const dref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!msg) return; const id = setTimeout(() => setMsg(null), 8000); return () => clearTimeout(id); }, [msg]);
   useEffect(() => { const d = dref.current; if (!d) return; if (dlg && !d.open) d.showModal(); if (!dlg && d.open) d.close(); }, [dlg]);
+  // «Finalizar» from «Mi cierre de hoy» opens the same window on that block.
+  useEffect(() => {
+    const on = (e: Event) => { const id = (e as CustomEvent<string>).detail; const b = [...day.blocks, ...day.late].find((x) => x.id === id); if (b) setDlg({ mode: "edit", block: b, panel: "close" }); };
+    window.addEventListener("solu:finish", on);
+    return () => window.removeEventListener("solu:finish", on);
+  }, [day]);
 
   const calNote = (code?: string) => (code ? t(" Tu Outlook no se pudo actualizar; el bloque quedó guardado en SOLU.", " Your Outlook could not be updated; the block is saved in SOLU.") : "");
   const run = (fn: () => Promise<Done>) => {
