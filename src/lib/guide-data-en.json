@@ -81,7 +81,7 @@
    "Open the [[Mi semana]] tab. At the top there are four figures: “Available capacity”, “Scheduled”, “Reserve for urgencies” and “Free”.",
    "Below, “Where does your week go?” shows how much time goes to each family of work: Build the future, Convert the future, Deliver, Turn into cash, and Resources and administration.",
    "“Your week by hours” shows each day with your work blocks and your meetings. On the right, “SOLU suggests” proposes where it is worth putting time.",
-   "To see another week use [[‹ Semana anterior]] or [[Semana siguiente ›]]. [[Volver a esta semana]] takes you back to the current one. [[Cierre de la semana]] opens what you planned and what happened that week.",
+   "To see another week use [[‹ Semana anterior]] or [[Semana siguiente ›]]. [[Volver a esta semana]] takes you back to the current one. [[Cierre de la semana]] opens what you planned and what happened that week. If you accompany other people, [[Semana de mi equipo]] shows how their week is planned.",
    "To see it in Outlook: if your calendar is already connected, click [[Enviar a mi Outlook]]. If not, click [[Descargar .ics]] and open the file, or connect it with [[Conectar Outlook]]."
   ],
   "expect": "Each block shows on its day and at its hour, with the colour and the name of its family. Holidays and approved absences have no capacity. This is for planning; it is never used to measure anyone. “Send to my Outlook” only shows once your calendar is connected."
@@ -156,6 +156,18 @@
    "At the end, “Close the week” asks the same question as the day: [[🎙 Hablar]], [[Escribir]] or [[No, cerrar semana]]. What you noted when closing each day also shows on this page."
   ],
   "expect": "The averages are your own (up to 8 weeks back, or the ones you have in SOLU) and nobody is ever compared with anyone else. With little history SOLU asks little, so as not to say something unfair. “Protect 2 blocks” does not use your reserve for urgencies. The week in progress fills in as the days go by."
+ },
+ "semana-equipo": {
+  "t": "My team's week: capacity, load and where the week of the people you accompany goes",
+  "why": "If you accompany other people, you see how their week is planned so you can help in time: who is over capacity, who has little time to build the future, who carries a lot of operational load and which big deals have no time. It shows nobody's blocks, meetings or timers.",
+  "steps": [
+   "In [[Mi semana]], click [[Semana de mi equipo]], next to the buttons that change the week. The link shows if someone has you as their leader, if you lead a team, or if you are Commercial Director or Management.",
+   "At the top is the team's sum: people, available capacity, scheduled, reserve for urgencies and free. The bar “Where does the team's week go?” splits what is scheduled by family.",
+   "The table “Each person: capacity, load and where the week goes” shows, for each person, the hours planned in Future, Conversion, Delivery, Cash and Administration with their share of the week, and in “Capacity and load” what is scheduled against what is available. People are in alphabetical order: it is not a ranking.",
+   "“What is worth a look” brings a fact and a question to talk over with the person: someone over capacity, little time to build the future, a lot of operational load, big deals with no time (with a link to each Need) or a week with no blocks yet. It also recognises whoever gives a good part of the week to building the future.",
+   "With [[‹ Semana anterior]] and [[Semana siguiente ›]] you see other weeks; [[Volver a Mi semana]] takes you back to yours."
+  ],
+  "expect": "A leader sees the people they accompany; the Commercial Director also sees the whole commercial function, and Management everyone. Nobody sees themselves here. Outlook meetings and approved absences are taken out of capacity without showing which they are. The figures are what is planned: each person's real time stays their own."
  },
  "tasks": {
   "t": "To-dos",
@@ -1805,6 +1817,18 @@
    "Use the \"Ask SOLU\" buttons to see causes and dependencies."
   ],
   "expect": "During the first 7 days of the month, Month shows the previous month. There are no counts of messages, calls or time connected. That is intentional."
+ },
+ "ger-tiempo": {
+  "t": "Use of time: where time is used and what SOLU could automate",
+  "why": "It shows, in sums and with no names, where time is being used: how much goes to building the future, to delivering and to administration, where it is lost, and which paperwork and follow-up activities take so many hours that SOLU could do part of the work.",
+  "steps": [
+   "Open MANAGEMENT → Review → [[Uso del tiempo]]. Management sees two views, [[Organización · mes]] and [[Función comercial · semana]]; the Commercial Director sees the commercial function.",
+   "In “Organisation · month”, the five figures at the top say what share of the time went to the future, converting, delivering, cash and administration. “Where is the organisation using its time?” compares planned with real in each family ([[Ver como tabla]] gives the figures) and “By function” splits each role's real time.",
+   "“Where time is lost” counts unplanned work, blocks that were not needed, reschedules and blocks held up by others, each with a question. “What SOLU could automate” names the paperwork, confirmation and follow-up activities that go over 1 hour in the month, with how many people and blocks; [[Ver todas las actividades del mes]] shows them all.",
+   "In “Commercial function · week” you see the commercial capacity, the time on the future, the operational load and the real time; planned and real by family; what the week produced against the average of the previous 8 weeks; the Top 5 and the Month Movers with the time planned for them; receivables, money held up and the blocks closed as “Blocked” or “Needs a decision”; and the three activities SOLU could automate most.",
+   "Change month with [[‹ Mes anterior]] and [[Mes siguiente ›]], or week with [[‹ Semana anterior]] and [[Semana siguiente ›]]."
+  ],
+  "expect": "This page names nobody and shows nobody's timer; each person's planned week is seen by their leader in “My team's week”. Real time comes from what each person records in My day: the more people do it, the truer the picture. A function with one person shows that person's time. In the first week of the month the whole previous month opens."
  },
  "comisiones": {
   "t": "Commissions",

@@ -197,6 +197,7 @@ export const MODULES: NavModule[] = [
       { href: "/gerencia/escenarios", es: "Escenarios", en: "Scenarios", group: "direccion", managerOnly: true },
       { href: "/gerencia/revisiones", es: "Revisión por función", en: "Functional review", group: "revision", managerOnly: true },
       { href: "/gerencia/insights", es: "Insights", en: "Insights", group: "revision", managerOnly: true },
+      { href: "/gerencia/tiempo", es: "Uso del tiempo", en: "Use of time", group: "revision", managerOnly: true },
       { href: "/gerencia/sistema", es: "Desempeño del sistema", en: "System performance", group: "revision", managerOnly: true },
       { href: "/gerencia/personas", es: "Personas y capacidad", en: "People and capacity", group: "revision", adminOnly: true },
       { href: "/gerencia/identidad", es: "Identidad", en: "Identity", group: "gobierno" },

@@ -274,7 +274,7 @@
     "Abre la pestaña [[Mi semana]]. Arriba hay cuatro cifras: «Capacidad disponible», «Programado», «Reserva para urgencias» y «Libre».",
     "Debajo, «¿A qué va tu semana?» muestra cuánto tiempo va a cada familia de trabajo: Construir futuro, Convertir futuro, Cumplir, Convertir en caja, y Recursos y administración.",
     "En «Tu semana por horas» está cada día con tus bloques de trabajo y tus reuniones. A la derecha, «SOLU sugiere» propone en qué vale la pena poner tiempo.",
-    "Para ver otra semana usa [[‹ Semana anterior]] o [[Semana siguiente ›]]. Con [[Volver a esta semana]] regresas a la actual. [[Cierre de la semana]] abre lo que planeaste y lo que pasó en esa semana.",
+    "Para ver otra semana usa [[‹ Semana anterior]] o [[Semana siguiente ›]]. Con [[Volver a esta semana]] regresas a la actual. [[Cierre de la semana]] abre lo que planeaste y lo que pasó en esa semana. Si acompañas a otras personas, [[Semana de mi equipo]] muestra cómo está planeada su semana.",
     "Para verla en Outlook: si tu calendario ya está conectado, haz clic en [[Enviar a mi Outlook]]. Si no, haz clic en [[Descargar .ics]] y abre el archivo, o conéctalo con [[Conectar Outlook]]."
    ],
    "expect": "Cada bloque aparece en su día y a su hora, con el color y el nombre de su familia. Los festivos y las ausencias aprobadas quedan sin capacidad. Esto sirve para planear; no se usa para medir a nadie. «Enviar a mi Outlook» solo aparece cuando tu calendario ya está conectado."
@@ -367,6 +367,21 @@
     "Al final, «Cerrar la semana» hace la misma pregunta del día: [[🎙 Hablar]], [[Escribir]] o [[No, cerrar semana]]. Lo que anotaste al cerrar cada día también aparece en esta página."
    ],
    "expect": "Los promedios son tuyos (hasta 8 semanas atrás, o las que lleves en SOLU) y nunca se compara a una persona con otra. Con poca historia SOLU pregunta poco, para no decir algo injusto. «Proteger 2 bloques» no usa tu reserva para urgencias. La semana en curso se completa a medida que pasan los días."
+  },
+  {
+   "id": "semana-equipo",
+   "m": "midia",
+   "t": "Semana de mi equipo: capacidad, carga y a qué va la semana de las personas que acompañas",
+   "path": "MI DÍA → Mi semana → Semana de mi equipo (líderes, Dirección y Gerencia)",
+   "why": "Si acompañas a otras personas, ves cómo está planeada su semana para ayudar a tiempo: quién está por encima de su capacidad, quién tiene poco tiempo para construir futuro, quién lleva mucha carga operativa y qué negocios grandes no tienen tiempo. No muestra bloques, reuniones ni cronómetros de nadie.",
+   "steps": [
+    "En [[Mi semana]], haz clic en [[Semana de mi equipo]], junto a los botones para cambiar de semana. El enlace aparece si alguien te tiene como su líder, si lideras un equipo, o si eres Director Comercial o Gerencia.",
+    "Arriba está la suma del equipo: personas, capacidad disponible, programado, reserva para urgencias y libre. La barra «¿A qué va la semana del equipo?» reparte lo programado por familia.",
+    "La tabla «Cada persona: capacidad, carga y a qué va su semana» muestra, para cada persona, las horas planeadas en Futuro, Conversión, Cumplimiento, Caja y Administración con su parte de la semana, y en «Capacidad y carga» lo programado frente a lo disponible. Las personas van en orden alfabético: no es una clasificación.",
+    "«Lo que conviene mirar» trae un hecho y una pregunta para conversar con la persona: alguien por encima de su capacidad, poco tiempo para construir futuro, mucha carga operativa, negocios grandes sin tiempo (con un enlace a cada Necesidad) o una semana todavía sin bloques. También reconoce a quien dedica buena parte de su semana a construir futuro.",
+    "Con [[‹ Semana anterior]] y [[Semana siguiente ›]] ves otras semanas; [[Volver a Mi semana]] te devuelve a la tuya."
+   ],
+   "expect": "El líder ve a las personas que acompaña; el Director Comercial ve además a toda la función comercial, y Gerencia a todas las personas. Nadie se ve a sí mismo aquí. Las reuniones de Outlook y las ausencias aprobadas se descuentan de la capacidad sin mostrar cuáles son. Las cifras son de lo planeado: el tiempo real de cada persona sigue siendo suyo."
   },
   {
    "id": "tasks",
@@ -2578,6 +2593,21 @@
     "Usa los botones de \"Pregúntale a SOLU\" para ver causas y dependencias."
    ],
    "expect": "Durante los primeros 7 días del mes, Mes muestra el mes anterior. No hay conteos de mensajes, llamadas ni tiempo conectado. Es intencional."
+  },
+  {
+   "id": "ger-tiempo",
+   "m": "gerencia",
+   "t": "Uso del tiempo: dónde se usa el tiempo y qué podría automatizar SOLU",
+   "path": "GERENCIA → Revisión → Uso del tiempo (Gerencia y Dirección)",
+   "why": "Muestra, en sumas y sin nombres, dónde se está usando el tiempo: cuánto va a construir futuro, a cumplir y a administración, dónde se pierde, y qué actividades de papeleo y seguimiento toman tantas horas que SOLU podría hacer parte del trabajo.",
+   "steps": [
+    "Abre GERENCIA → Revisión → [[Uso del tiempo]]. Gerencia ve dos vistas, [[Organización · mes]] y [[Función comercial · semana]]; el Director Comercial ve la función comercial.",
+    "En «Organización · mes», las cinco cifras de arriba dicen qué parte del tiempo fue a futuro, convertir, cumplimiento, caja y administración. «¿Dónde está usando su tiempo la organización?» compara lo planeado con lo real en cada familia ([[Ver como tabla]] da las cifras) y «Por función» reparte el tiempo real de cada rol.",
+    "«Dónde se pierde tiempo» cuenta el trabajo no planeado, los bloques que no fueron necesarios, las reprogramaciones y los bloques detenidos por otros, cada uno con una pregunta. «Lo que SOLU podría automatizar» nombra las actividades de papeleo, confirmaciones y seguimiento que pasan de 1 hora en el mes, con cuántas personas y bloques; [[Ver todas las actividades del mes]] muestra todas.",
+    "En «Función comercial · semana» ves la capacidad comercial, el tiempo en futuro, la carga operativa y el tiempo real; lo planeado y lo real por familia; lo que produjo la semana frente al promedio de las 8 semanas anteriores; el Top 5 y los Month Movers con el tiempo que tienen planeado; la cartera, el dinero detenido y los bloques cerrados como «Bloqueado» o «Necesita decisión»; y las tres actividades que SOLU más podría automatizar.",
+    "Cambia de mes con [[‹ Mes anterior]] y [[Mes siguiente ›]], o de semana con [[‹ Semana anterior]] y [[Semana siguiente ›]]."
+   ],
+   "expect": "Esta página no nombra a nadie ni muestra el cronómetro de nadie; la semana planeada de cada persona la ve su líder en «Semana de mi equipo». El tiempo real sale de lo que cada persona registra en Mi día: entre más personas lo hagan, más fiel es la imagen. Una función con una sola persona muestra el tiempo de esa persona. En la primera semana del mes se abre el mes anterior completo."
   },
   {
    "id": "comisiones",

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { addDays, today } from "@/lib/domain";
 import { makeI18n } from "@/lib/i18n";
 import { buildWeek } from "@/lib/week";
+import { teamScope } from "@/lib/team-week";
 import { dayOf, FAMILIES, FAMILY, hm, iso, parseWeek } from "@/lib/week-rules";
 import { OutlookNote } from "@/components/OutlookNote";
 import { pushPlanToOutlook } from "./actions";
@@ -20,10 +21,11 @@ export default async function MiSemanaPage({ searchParams }: { searchParams: Pro
   const { t } = i;
   const now = today();
   const start = parseWeek(sp.w, now);
-  const [week, deals, accounts] = await Promise.all([
+  const [week, deals, accounts, team] = await Promise.all([
     buildWeek(user, start, now),
     db.deal.findMany({ where: { ownerId: user.id, internal: false, stage: { not: "LOST" }, resultAchievedAt: null, code: { not: null } }, select: { code: true, title: true, account: { select: { name: true } } }, orderBy: { updatedAt: "desc" }, take: 120 }),
     db.account.findMany({ where: { ownerId: user.id, internal: false }, select: { name: true }, orderBy: { name: "asc" }, take: 300 }),
+    teamScope(user),
   ]);
   const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
   const links = [...deals.map((d) => `${d.code} · ${d.account.name} · ${cut(d.title, 60)}`), ...accounts.map((a) => a.name)];
@@ -67,6 +69,7 @@ export default async function MiSemanaPage({ searchParams }: { searchParams: Pro
         <Link className="btn sm secondary" href={`/mi-plan?w=${iso(addDays(start, 7))}`}>{t("Semana siguiente ›", "Next week ›")}</Link>
         {!week.isCurrent && <Link className="small" href="/mi-plan">{t("Volver a esta semana", "Back to this week")}</Link>}
         {start <= now && <Link className="small" href={`/mi-plan/cierre?w=${week.start}`}>{t("Cierre de la semana", "Closing of the week")}</Link>}
+        {team.ids.length > 0 && <Link className="small" href={`/mi-plan/equipo?w=${week.start}`}>{t("Semana de mi equipo", "My team's week")}</Link>}
       </nav>
 
       <OutlookNote code={sp.cal ?? week.outlook.error ?? undefined} t={t} />

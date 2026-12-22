@@ -34,9 +34,10 @@ function period(from: Date, to: Date) {
 
 const nextWorkingDay = (from: Date) => { let d = addDays(from, 1), k = 0; while (!isWorkingDay(d) && k++ < 10) d = addDays(d, 1); return d; };
 
-/** Everything that happened for the person in [from, to), with the names a closing shows. */
-export async function happenings(ownerId: string, from: Date, to: Date) {
+/** Everything that happened for the person (or the people) in [from, to), with the names a closing shows. */
+export async function happenings(owner: string | string[], from: Date, to: Date) {
   const { query: r, has } = period(from, to);
+  const ownerId = Array.isArray(owner) ? { in: owner } : owner;
   const own = { ownerId };
   const acc = { select: { name: true } } as const;
   const [deals, contacts, visits, futures, presented, presentations, decided, pos, spoSent, spoConfirmed, deliveries, dispatches, invoices, applications, promises] = await Promise.all([

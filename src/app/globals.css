@@ -3909,3 +3909,38 @@ button .dy-tick, button .dy-tick[data-stale] { color: inherit; }
   .cw-out { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cw-notes li { grid-template-columns: minmax(0, 1fr); }
 }
+/* MI SEMANA · «Semana de mi equipo» and GERENCIA · «Uso del tiempo» (Mi Día & Mi Semana, part 5) */
+.tw-scroll { overflow-x: auto; }
+.tw-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+.tw-table th, .tw-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tw-table thead th { font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.tw-table thead th svg, .tw-tile .k svg { color: var(--fam); vertical-align: -1px; }
+.tw-table tbody th, .tw-table tfoot th { font: 600 13px/18px var(--font-sans), sans-serif; color: var(--ink); text-transform: none; letter-spacing: normal; white-space: nowrap; border-bottom-color: var(--line); }
+.tw-table tfoot th, .tw-table tfoot td { border-top: 2px solid var(--line-strong); border-bottom: 0; background: var(--surface-sunken); }
+.tw-table td.n, .tw-table th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tw-f { min-width: 92px; }
+.tw-v { font: 500 12.5px/16px var(--font-mono), monospace; font-variant-numeric: tabular-nums; color: var(--ink); }
+.tw-pct { margin-left: 2px; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tw-bar { display: block; position: relative; height: 6px; margin-top: 5px; background: var(--surface-sunken); border-radius: 3px; }
+.tw-bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--fam); border-radius: 0 3px 3px 0; min-width: 2px; }
+.tw-none { color: var(--ink-3); }
+.tw-cap { min-width: 170px; }
+.tw-cap .src { display: block; margin-top: 3px; }
+.tw-load > i { background: #5f6b7a; }
+.tw-load > b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.tw-cap[data-tone="attn"] .tw-load > i { background: var(--attn); }
+.tw-cap[data-tone="attn"] .src, .tw-attn { color: var(--attn); }
+.tw-deals, .tw-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.tw-lines { margin-top: 10px; gap: 6px; }
+.tw-why { display: block; font-size: 12px; line-height: 17px; color: var(--ink-2); }
+.tw-p { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.tw-p.q { color: var(--ink); font-weight: 600; }
+.tw-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.tw-two h3 { font-size: 13px; margin: 0 0 8px; }
+.tw-focus { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.tw-focus li > span { display: block; }
+.tw-time { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.tw-time.none { color: var(--attn); }
+@media (max-width: 640px) {
+  .tw-two { grid-template-columns: minmax(0, 1fr); }
+}
