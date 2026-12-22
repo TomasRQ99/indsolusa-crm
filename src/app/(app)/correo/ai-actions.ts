@@ -30,7 +30,7 @@ export async function draftWithAi(fd: FormData) {
     if (!d) redirect("/");
     draftId = (await db.aiDraft.create({ data: { dealId: c.dealId!, kind: tpl, lang, subject: d!.subject, body: d!.body, model: d!.model, createdById: user.id, createdByName: user.name }, select: { id: true } })).id;
   } catch (e) {
-    if (e instanceof AiError) redirect(`${base}&err=${e.code === "OFF" ? "ia-off" : e.code === "CAP" ? "ia-tope" : "ia-fallo"}`);
+    if (e instanceof AiError) redirect(`${base}&err=${e.code === "OFF" ? "ia-off" : "ia-fallo"}`);
     throw e;
   }
   redirect(`${base}&borrador=${draftId}`);
@@ -67,7 +67,7 @@ export async function rewriteWithAi(presetKey: string, fd: FormData) {
     const d = await rewriteMail({ lang, sender: user.name, toCustomer: c!.ref.party === "CUSTOMER", subject, body, instruction, dealId: c!.dealId, quoteId: tpl === "OFFER" && !con.length ? id : null });
     draftId = (await db.aiDraft.create({ data: { dealId: c!.dealId!, kind: tpl, lang, subject: d.subject, body: d.body, model: d.model, createdById: user.id, createdByName: user.name }, select: { id: true } })).id;
   } catch (e) {
-    if (e instanceof AiError) redirect(`${base}&err=${e.code === "OFF" ? "ia-off" : e.code === "CAP" ? "ia-tope" : "ia-fallo"}`);
+    if (e instanceof AiError) redirect(`${base}&err=${e.code === "OFF" ? "ia-off" : "ia-fallo"}`);
     throw e;
   }
   redirect(`${base}&borrador=${draftId}&ok=reescrito#mensaje`);

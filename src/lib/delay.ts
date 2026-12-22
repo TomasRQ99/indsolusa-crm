@@ -34,7 +34,7 @@ export async function delayCase(dealId: string, i: I18n) {
       account: { select: { name: true, docLang: true, contacts: { select: { firstName: true, lastName: true, email: true }, orderBy: { createdAt: "asc" }, take: 20 } } },
       contact: { select: { firstName: true, lastName: true, email: true } },
       activities: { orderBy: { occurredAt: "desc" }, take: 1, select: { subject: true, occurredAt: true, user: { select: { name: true } } } },
-      supplierPos: { select: { code: true, releasedAt: true, confirmedAt: true, shippedAt: true, eta: true, carrierEta: true, receivedAt: true } },
+      supplierPos: { where: { cancelledAt: null }, select: { code: true, releasedAt: true, confirmedAt: true, shippedAt: true, eta: true, carrierEta: true, receivedAt: true } },
       _count: { select: { deliveries: true } },
     },
   });

@@ -26,18 +26,18 @@ async function opsHomeRaw() {
     db.operationalException.findMany({ where: { status: "OPEN" }, orderBy: { deadline: "asc" }, include: { deal: { select: dealSel }, owner: { select: { name: true } } } }),
     db.shipment.findMany({ where: { deliveredAt: null, OR: [{ customs: "HOLD" }, { receipt: "DISPUTED" }] }, select: { id: true, code: true, customs: true, customsNote: true, disputeNote: true, deal: { select: dealSel } } }),
     db.paymentExecution.findMany({ where: { state: "UNCERTAIN", resolvedAt: null }, select: { id: true, amount: true, sentAt: true, payment: { select: { id: true, supplierPo: { select: { code: true, deal: { select: dealSel } } } } } } }),
-    db.deal.findMany({ where: { poAcceptedAt: { not: null }, resultAchievedAt: null, stage: { not: "LOST" }, supplierPos: { none: {} } }, orderBy: { poAcceptedAt: "asc" }, select: { ...dealSel, poAcceptedAt: true, promisedDate: true } }),
+    db.deal.findMany({ where: { poAcceptedAt: { not: null }, resultAchievedAt: null, stage: { not: "LOST" }, supplierPos: { none: { cancelledAt: null } } }, orderBy: { poAcceptedAt: "asc" }, select: { ...dealSel, poAcceptedAt: true, promisedDate: true } }),
     db.supplierPO.findMany({ where: { releasedAt: null, receivedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, code: true, amount: true, createdAt: true, supplier: { select: { name: true } }, deal: { select: dealSel } } }),
-    db.supplierPayment.findMany({ where: { approvedAt: { not: null }, executedAt: null }, orderBy: { dueBy: "asc" }, select: { id: true, amountUsd: true, dueBy: true, supplierPo: { select: { code: true, deal: { select: dealSel } } } } }),
-    db.supplierPayment.findMany({ where: { approvedAt: null, executedAt: null }, orderBy: { dueBy: "asc" }, select: { id: true, amountUsd: true, dueBy: true, verifiedAt: true, supplierPo: { select: { code: true, deal: { select: dealSel } } } } }),
+    db.supplierPayment.findMany({ where: { approvedAt: { not: null }, executedAt: null, OR: [{ supplierPo: { cancelledAt: null } }, { executions: { some: { state: { in: ["SENT", "UNCERTAIN"] } } } }] }, orderBy: { dueBy: "asc" }, select: { id: true, amountUsd: true, dueBy: true, supplierPo: { select: { code: true, deal: { select: dealSel } } } } }),
+    db.supplierPayment.findMany({ where: { approvedAt: null, executedAt: null, supplierPo: { cancelledAt: null } }, orderBy: { dueBy: "asc" }, select: { id: true, amountUsd: true, dueBy: true, verifiedAt: true, supplierPo: { select: { code: true, deal: { select: dealSel } } } } }),
     db.shipment.findMany({ where: { rtsAt: { not: null }, pickedUpAt: null, deliveredAt: null }, orderBy: { rtsAt: "asc" }, select: { id: true, code: true, rtsAt: true, plannedPickup: true, deal: { select: dealSel } } }),
     db.shipment.findMany({ where: { receipt: "CONFIRMED", toCustomer: false, deliveryId: null, deal: { resultAchievedAt: null, deliveries: { none: {} } } }, orderBy: { receivedAt: "asc" }, select: { id: true, code: true, receivedAt: true, deal: { select: dealSel } } }),
     db.delivery.findMany({ where: { invoice: null }, orderBy: { deliveredAt: "asc" }, select: { id: true, code: true, deliveredAt: true, deal: { select: dealSel } } }),
     db.deal.findMany({ where: { promisedDate: { not: null }, poAcceptedAt: { not: null }, resultAchievedAt: null, stage: { not: "LOST" }, deliveries: { none: {} } }, select: { ...dealSel, promisedDate: true, amount: true, shipments: { where: { deliveredAt: null }, select: { carrierEta: true, plannedDelivery: true, toCustomer: true } }, supplierPos: { where: { receivedAt: null }, select: { eta: true } } } }),
-    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null, eta: { gt: T } }, orderBy: { eta: "asc" }, select: { id: true, code: true, eta: true, supplier: { select: { name: true } }, deal: { select: dealSel } } }),
+    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null, cancelledAt: null, eta: { gt: T } }, orderBy: { eta: "asc" }, select: { id: true, code: true, eta: true, supplier: { select: { name: true } }, deal: { select: dealSel } } }),
     db.deal.findMany({ where: { poAcceptedAt: { not: null }, resultAchievedAt: null, waitingFor: { not: null }, waitingUntil: { gt: T } }, orderBy: { waitingUntil: "asc" }, select: { ...dealSel, waitingFor: true, waitingUntil: true } }),
-    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null }, select: { amount: true, currency: true, supplierId: true, supplier: { select: { name: true } }, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true } } } }),
-    db.supplierPayment.findMany({ where: { executedAt: null, dueBy: { lte: soon } }, select: { amountUsd: true } }),
+    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null, cancelledAt: null }, select: { amount: true, currency: true, supplierId: true, supplier: { select: { name: true } }, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true } } } }),
+    db.supplierPayment.findMany({ where: { executedAt: null, dueBy: { lte: soon }, OR: [{ supplierPo: { cancelledAt: null } }, { executions: { some: { state: { in: ["SENT", "UNCERTAIN"] } } } }] }, select: { amountUsd: true } }),
     db.invoice.findMany({ select: { amount: true, dueAt: true, applications: { select: { amount: true } } } }),
   ]);
 
@@ -53,7 +53,7 @@ async function opsHomeRaw() {
 
   const row = (key: string, href: string, deal: DealRef, es: string, en: string, at: Date | null, amount?: number, note?: string | null): OpsRow => ({ key, href, deal, what: { es, en }, at, amount, note });
   // O4b: supplier commitments. Ahead of their date they are healthy waits; past the grace days without evidence, attention.
-  const commits = await db.supplierCommitment.findMany({ where: { status: { in: ["REPORTED", "COMMITTED"] }, expectedDate: { not: null }, supplierPo: { receivedAt: null } }, orderBy: { expectedDate: "asc" }, select: { id: true, label: true, status: true, expectedDate: true, supplierPo: { select: { id: true, code: true, supplier: { select: { name: true } }, deal: { select: dealSel } } } } });
+  const commits = await db.supplierCommitment.findMany({ where: { status: { in: ["REPORTED", "COMMITTED"] }, expectedDate: { not: null }, supplierPo: { receivedAt: null, cancelledAt: null } }, orderBy: { expectedDate: "asc" }, select: { id: true, label: true, status: true, expectedDate: true, supplierPo: { select: { id: true, code: true, supplier: { select: { name: true } }, deal: { select: dealSel } } } } });
   const readC = commits.map((c) => ({ c, r: commitmentReading(c, T, pol.graceDays) }));
   // O8: dispatch orders to the customer, and O7: freight claims still open with a carrier.
   const [dispatch, claims] = await Promise.all([
@@ -121,7 +121,7 @@ export async function operationalHandoff(dealId: string) {
       supplyBases: { where: { supersededAt: null }, take: 1, include: { primary: { select: { label: true, supplier: { select: { name: true } }, leadDaysMin: true, leadDaysMax: true, incoterm: true, pickup: true, importFeasibility: true, importNote: true, grossKg: true, dims: true, packages: true } }, backup: { select: { label: true, supplier: { select: { name: true } } } }, paymentOption: { select: { method: true, daysToRelease: true, releaseTrigger: true, note: true } } } },
       dispatches: { where: { supersededAt: null }, orderBy: { version: "desc" }, take: 1, select: { version: true, destination: true, contactName: true, contactPhone: true, windowFrom: true, windowTo: true, promiseDate: true, documents: true, entryRequirement: true, restrictions: true } },
       opsExceptions: { where: { status: "OPEN" }, select: { id: true, whatHappened: true, deadline: true } },
-      supplierPos: { select: { id: true, code: true, releasedAt: true, supplier: { select: { name: true } } } },
+      supplierPos: { where: { cancelledAt: null }, select: { id: true, code: true, releasedAt: true, supplier: { select: { name: true } } } },
       invoices: { select: { amount: true, applications: { select: { amount: true } } } },
     },
   });

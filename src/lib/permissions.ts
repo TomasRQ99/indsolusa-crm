@@ -29,6 +29,9 @@ export const ROLES = Object.keys(ROLE_LABEL) as Role[];
 
 /** Gerencia only: people & data, commission policy and payouts, unlimited authority. */
 export const isGerencia = (u: U) => u.role === "GERENCIA";
+/** EQUIPO → Buzones compartidos (owner, 2026-12-22): only Gerencia adds team mailboxes of Microsoft 365 and names who
+ *  opens each one. Who opens which mailbox is decided in mailbox.ts. */
+export const canManageMailboxes = (u: U) => isGerencia(u);
 /** Módulo 13 §15 · taking a report out of SOLU as a file: Gerencia and Finanzas (decision 2026-11-11). */
 export const canExportReports = (u: U) => u.role === "GERENCIA" || u.role === "FINANZAS";
 
@@ -74,6 +77,21 @@ export function canEditOps(u: U, ownerId: string) {
 export function assertCanEditOps(u: U, ownerId: string) {
   if (!canEditOps(u, ownerId)) throw new Error("No tienes permiso para cambiar este registro. / You do not have permission to change this record.");
 }
+
+/** Documents for a delivery (owner, 2026-12-17): everyone in Finanzas or Administración receives the requests and the
+ *  first to take one is responsible. Gerencia can do it too. Never the negotiator who asks. */
+export const canPrepareDocs = (u: U) => u.role === "GERENCIA" || isMoneyRole(u.role);
+
+/** Closing an order, and reopening it (owner, 2026-12-17): whoever runs the delivery of that Need. Its owner,
+ *  management or a Negociador Operativo. Accounting records the invoice's confirmations (canEditMoney), not the closing. */
+export const canCloseOrder = (u: U, ownerId: string) => canEditOps(u, ownerId);
+
+/** «Cancelar orden» for a released supplier order (owner, 2026-12-22): the same people who release and change it.
+ *  The Need's owner, management or a Negociador Operativo. Cancelling moves no money. */
+export const canCancelOrder = (u: U, ownerId: string) => canEditOps(u, ownerId);
+/** What a cancelled order left behind. The money (a refund or a credit with the supplier) is recorded by Finanzas,
+ *  Administración or management; the shipment and the goods also by whoever runs the purchase. */
+export const canSettleCancel = (u: U, ownerId: string, kind: string) => (kind === "PAID" ? canFinance(u) : canFinance(u) || canEditOps(u, ownerId));
 
 /** Credit authority (user decision 2026-11-10): credit limits, terms and credit exceptions are decided by
  *  Finanzas or Gerencia, never by the person who asks. Director Comercial sees and supports requests. */

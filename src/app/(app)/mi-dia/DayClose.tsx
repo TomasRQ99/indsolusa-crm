@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import type { DayClose as Close } from "@/lib/my-close";
 import { CLOSE_AREAS } from "@/lib/close-rules";
 import { clock, FAMILY, hm, type Family } from "@/lib/week-rules";
@@ -14,6 +14,20 @@ import { FamIcon } from "../mi-plan/BlockDialog";
 // tomorrow. It ends with one optional question; «No, cerrar día» closes it as it is. Nothing here is a control:
 // the figures are the person's own, told in the same neutral ink, and nothing that went over is painted red.
 
+// The card changes place when the day is closed or opened again (on top while it waits, under «Tu día» once closed),
+// so React builds it anew there. Its message lives outside the card, and the card in its new place still shows it.
+type Msg = { text: string; ok: boolean } | null;
+let flash: Msg = null;
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+const flashSubs = new Set<() => void>();
+const setFlash = (m: Msg) => {
+  flash = m;
+  clearTimeout(flashTimer);
+  if (m) flashTimer = setTimeout(() => setFlash(null), 9000);
+  flashSubs.forEach((f) => f());
+};
+const onFlash = (f: () => void) => { flashSubs.add(f); return () => { flashSubs.delete(f); }; };
+
 export function DayClose({ c, lang, open }: { c: Close; lang: "ES" | "EN"; open: boolean }) {
   const es = lang === "ES";
   const t = (a: string, b: string) => (es ? a : b);
@@ -23,9 +37,9 @@ export function DayClose({ c, lang, open }: { c: Close; lang: "ES" | "EN"; open:
   const famShort = (f: Family | null) => (f ? (es ? FAMILY[f].short.es : FAMILY[f].short.en) : t("Sin familia", "No family"));
 
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const msg = useSyncExternalStore(onFlash, () => flash, () => null);
+  const setMsg = setFlash;
   const [done, setDone] = useState<Set<string>>(new Set());
-  useEffect(() => { if (!msg) return; const id = setTimeout(() => setMsg(null), 9000); return () => clearTimeout(id); }, [msg]);
 
   const run = (fn: () => Promise<Done>, after?: () => void) => {
     start(async () => {

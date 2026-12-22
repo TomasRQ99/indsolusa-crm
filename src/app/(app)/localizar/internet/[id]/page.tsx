@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { canManageAll } from "@/lib/permissions";
-import { aiConfigured, aiSpentThisMonth, monthlyCap } from "@/lib/ai";
+import { aiConfigured } from "@/lib/ai";
 import { HUNT_STALE_MS, LEADS_MAX, LEADS_PER_ROUND, contactNote, confidenceLabel, failText, flagLabel, huntStart, leadsMailedAt, needsToSaveOn, sizeText, type Flag, type HuntAnswers, type Understood } from "@/lib/web-hunt";
 import { HuntWaiting } from "@/components/HuntWaiting";
 import { HuntForm } from "@/components/HuntForm";
@@ -27,10 +27,9 @@ export default async function HuntPage({ params, searchParams }: { params: Promi
     },
   });
   if (!hunt) notFound();
-  const [needs, spent, mailed] = await Promise.all([needsToSaveOn(user), aiSpentThisMonth(), leadsMailedAt(hunt.leads.map((l) => l.id))]);
-  const cap = monthlyCap();
+  const [needs, mailed] = await Promise.all([needsToSaveOn(user), leadsMailedAt(hunt.leads.map((l) => l.id))]);
   const cNote = contactNote(sp.ok, sp.err, sp.n, t);
-  const aiState = !aiConfigured() ? "OFF" : spent.usd + 0.1 > cap ? "CAP" : "ON";
+  const aiState = aiConfigured() ? "ON" : "OFF";
   const answers = (hunt.answers ?? {}) as HuntAnswers;
   const und = hunt.understood as Understood | null;
 
@@ -104,7 +103,7 @@ export default async function HuntPage({ params, searchParams }: { params: Promi
       {status === "FAILED" && (
         <section className="jblock">
           <p className="note attn" role="alert"><span><b>{failText(failCode, t)}</b> {t("No se guardó ningún resultado. Puedes intentarlo otra vez.", "No result was saved. You can try again.")}{canManageAll(user) && hunt.failNote ? <><br /><span className="src">{hunt.failNote}</span></> : null}</span></p>
-          <div style={{ marginTop: 10 }}><HuntForm t={t} q={hunt.query} dealId={hunt.dealId} partId={hunt.partId} needs={needs} answers={answers} state={aiState} cap={cap} /></div>
+          <div style={{ marginTop: 10 }}><HuntForm t={t} q={hunt.query} dealId={hunt.dealId} partId={hunt.partId} needs={needs} answers={answers} state={aiState} /></div>
         </section>
       )}
 
@@ -196,11 +195,10 @@ export default async function HuntPage({ params, searchParams }: { params: Promi
                 {failCode === "MORE_NONE" && <p className="note" role="status">{t("SOLU buscó más y no encontró vendedores distintos a los que ya tienes.", "SOLU searched for more and found no sellers other than the ones you already have.")}</p>}
                 {failCode?.startsWith("MORE_") && failCode !== "MORE_NONE" && <p className="note attn" role="alert">{t("La búsqueda de más vendedores no se pudo completar", "The search for more sellers could not be completed")}: {failText(failCode.slice(5), t)} {t("Los vendedores que ya tenías siguen aquí. Puedes intentarlo otra vez.", "The sellers you already had are still here. You can try again.")}</p>}
                 {sp.err === "mas-apagada" && <p className="note attn" role="alert">{failText("OFF", t)}</p>}
-                {sp.err === "mas-tope" && <p className="note attn" role="alert">{failText("CAP", t)}</p>}
-                {moreRunning ? null : hunt.leads.length >= LEADS_MAX ? (
+                                {moreRunning ? null : hunt.leads.length >= LEADS_MAX ? (
                   <p className="src">{t(`Esta búsqueda ya tiene ${hunt.leads.length} vendedores, el máximo. Para seguir, busca otra vez cambiando las respuestas.`, `This search already has ${hunt.leads.length} sellers, the maximum. To go on, search again with different answers.`)}</p>
                 ) : aiState !== "ON" ? (
-                  <p className="src">{aiState === "OFF" ? failText("OFF", t) : failText("CAP", t)} {t("Por eso no se pueden pedir más vendedores ahora.", "That is why more sellers cannot be requested now.")}</p>
+                  <p className="src">{failText("OFF", t)} {t("Por eso no se pueden pedir más vendedores ahora.", "That is why more sellers cannot be requested now.")}</p>
                 ) : (
                   <form action={moreLeads.bind(null, hunt.id)} className="wl-more">
                     <button type="submit" className="secondary">{t(`Buscar ${LEADS_PER_ROUND} vendedores más`, `Search ${LEADS_PER_ROUND} more sellers`)}</button>
@@ -231,7 +229,7 @@ export default async function HuntPage({ params, searchParams }: { params: Promi
 
           <details className="qa" style={{ marginTop: 12 }}>
             <summary className="qa-btn">{t("Buscar otra vez cambiando las respuestas", "Search again with different answers")}</summary>
-            <div style={{ marginTop: 10 }}><HuntForm t={t} q={hunt.query} dealId={hunt.dealId} partId={hunt.partId} needs={needs} answers={answers} showQuery state={aiState} cap={cap} /></div>
+            <div style={{ marginTop: 10 }}><HuntForm t={t} q={hunt.query} dealId={hunt.dealId} partId={hunt.partId} needs={needs} answers={answers} showQuery state={aiState} /></div>
           </details>
         </>
       )}

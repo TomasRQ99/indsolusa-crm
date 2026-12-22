@@ -25,6 +25,7 @@ import { setPromoOptIn } from "../../contacts/actions";
 import { fmtStat, loadCustomerStats, monthOf, monthRange, periodOf, prevYear, statDef } from "@/lib/customer-stats";
 import { Delta } from "@/components/Viz";
 import "@/components/customer-stats.css";
+import { cleanResult, mayOpenMeeting } from "@/lib/meeting-rules";
 
 export default async function Customer360({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -38,13 +39,15 @@ export default async function Customer360({ params }: { params: Promise<{ id: st
   const mail = mailConfig();
   const recipients = a.contacts.filter((c) => c.email).map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName} <${c.email}>` }));
   const MAP_ROLES = [["RECEIVES", t("Recibe la factura", "Receives the invoice")], ["VALIDATES", t("Valida", "Validates")], ["APPROVES", t("Aprueba", "Approves")], ["SCHEDULES", t("Programa el pago", "Schedules payment")], ["PAYS", t("Paga (Tesorería)", "Pays (Treasury)")]] as const;
-  const [users, docs, payRules, payMap, stats] = await Promise.all([
+  const [users, docs, payRules, payMap, stats, meetings] = await Promise.all([
     canManageAll(user) ? db.user.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     // The file bytes stay in the database: only the list is loaded here.
     db.accountDocument.findMany({ where: { accountId: id }, orderBy: { createdAt: "desc" }, select: { id: true, kind: true, name: true, size: true, extracted: true, createdAt: true } }),
     getPayRules(),
     db.paymentMap.findUnique({ where: { accountId: id }, include: { people: { include: { contact: { select: { id: true, firstName: true, lastName: true, title: true } } } } } }),
     loadCustomerStats(id),
+    // Meetings the note-taking assistant wrote up with this customer (MI DÍA → Reuniones).
+    db.meeting.findMany({ where: { accountId: id, status: "DONE" }, orderBy: { startsAt: "desc" }, take: 8, select: { id: true, title: true, topic: true, startsAt: true, joinedAt: true, ownerId: true, owner: { select: { name: true } }, result: true } }),
   ]);
   // Estadísticas: six headline figures of the last 12 months against the 12 before; the full page has every figure.
   const m12 = monthRange(monthOf(new Date()), 12);
@@ -159,6 +162,23 @@ export default async function Customer360({ params }: { params: Promise<{ id: st
               })}</ul>
             )}
           </section>
+
+          {meetings.length > 0 && (
+            <section className="jblock" id="reuniones">
+              <div className="jbh"><b>{t("REUNIONES", "MEETINGS")}</b><span className="grow" /><span className="src">{t("lo que escribió el asistente de notas: dolores y compromisos", "what the note-taking assistant wrote: pains and commitments")}</span></div>
+              <ul className="x3-j">{meetings.map((m) => {
+                const r = cleanResult(m.result);
+                return (
+                  <li key={m.id}>
+                    {mayOpenMeeting(user, m) ? <Link href={`/mi-dia/reuniones/${m.id}`} className="x3-jl"><b>{m.topic || m.title}</b></Link> : <b>{m.topic || m.title}</b>}
+                    <span className="src">{i.day(m.joinedAt ?? m.startsAt)} · {m.owner.name}</span>
+                    {r.dolores.length > 0 && <span className="small">{t("Dolores", "Pains")}: {r.dolores.slice(0, 3).map((d) => d.nombre).join(" · ")}</span>}
+                    {r.compromisos.length > 0 && <span className="small">{t("Compromisos", "Commitments")}: {r.compromisos.slice(0, 3).map((c) => [c.accion, c.responsable, c.fecha].filter(Boolean).join(", ")).join(" · ")}</span>}
+                  </li>
+                );
+              })}</ul>
+            </section>
+          )}
 
           <section className="jblock">
             <div className="jbh"><b>{t("RESULTADOS PASADOS", "PAST RESULTS")}</b><span className="grow" /><span className="src">{t("deseado → real, con la evidencia del cliente", "desired → actual, with the customer's evidence")}</span></div>

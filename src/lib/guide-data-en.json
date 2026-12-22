@@ -192,16 +192,16 @@
   "expect": "Urgent or unanswered conversations also show in My Day. Emails go out from sales@indsolusa.com. “Fetch customer emails” brings the emails that reached the company mailbox in the last 14 days, only from people or companies already registered as customers. “Create Need with AI” appears when the AI key is connected and the conversation has no Need yet."
  },
  "buzon-necesidad": {
-  "t": "Mailbox emails: create a Need from an email you sent or received",
-  "why": "Take an email that is already in your mailbox or the company's, sent or received, and let AI build the Need from its text, with no copying and pasting.",
+  "t": "Mailbox emails: see several mailboxes together, reply to an email or create a Need from it",
+  "why": "See the emails of your mailboxes in one list (yours, the company's and the shared ones Management opened to you), answer an email from the same mailbox that received it, or let AI build the Need from its text, with no copying and pasting.",
   "steps": [
    "Open [[MI DÍA]], the [[Comunicación]] tab and click [[Correos del buzón]].",
-   "Under “1 · WHICH MAILBOX” choose [[Mi buzón]] or [[Buzón de la empresa]], and [[Enviados]] or [[Recibidos]].",
-   "Under “2 · PICK THE EMAIL”, find the email and click [[Crear Necesidad con IA]] on its row.",
-   "“New Need” opens with the text of the email. Add what you know about the case and click [[Armar la Necesidad]].",
+   "Under “1 · WHICH MAILBOXES” tick one or more mailboxes (for example [[Mi buzón]] and [[Buzón de la empresa]]), choose [[Enviados]] or [[Recibidos]] and click [[Ver correos]].",
+   "Under “2 · PICK THE EMAIL” each email carries the name of its mailbox. To answer a received one, click [[Responder]]: “Sent from” shows the mailbox that received it; write the reply and click [[Enviar respuesta desde]].",
+   "To build a Need, click [[Crear Necesidad con IA]] on the email's row. “New Need” opens with the text of the email; add what you know about the case and click [[Armar la Necesidad]].",
    "Review what SOLU understood and click [[Pasar al formulario]]. If the customer was not on the list, check the new customer and contact data SOLU took from the email; check every box and create the Need."
   ],
-  "expect": "You see the 30 most recent emails of the folder. This only reads: no email is moved, marked or stored. “My mailbox” is the email you log in to SOLU with; nobody opens another person's mailbox. If Microsoft does not find the mailbox, the page says so: SOLU only reads mailboxes of the same Microsoft 365 account as the company email. If Management also connected a mailbox that is not Microsoft's, its owner sees a third button with that address; only that person sees and opens it."
+  "expect": "You see the 30 most recent emails of each mailbox ticked, together and newest first. No email is moved, marked or deleted here; the reply goes out in the same conversation and its copy stays in that mailbox's Sent folder. “My mailbox” is the email you log in to SOLU with and nobody else opens it; a shared mailbox (like sales@) shows only for the people Management names, and a mailbox connected in Render shows only for its owner. If a mailbox fails, a notice says which one and why, and the others still show."
  },
  "email": {
   "t": "Email from the company address",
@@ -325,7 +325,7 @@
    "Open a supplier: review the real times to dispatch and what was quoted versus what was bought.",
    "Start a need for one of their products with [[Crear y abrir]]."
   ],
-  "expect": "SOLU measures the facts; the team gives the rating. The Suppliers list has the column “Rating” (the average the team gave, out of 5, and on how many purchases) and the link “Well rated”, which keeps only those of 4 or more. On each supplier's page, the block “TEAM RATING” shows each point and each rated purchase."
+  "expect": "SOLU measures the facts; the team gives the rating. The Suppliers list has the column “Rating” (the average the team gave, out of 5, and on how many purchases) and the link “Well rated”, which keeps only those of 4 or more. On each supplier's page, the block “TEAM RATING” shows each point and each rated purchase. The column “Reputation” and the block “INTERNAL REPUTATION” sum up in one number, from 0 to 100, the punctuality SOLU measured, the team's rating and the reports. The “SAGRILAFT” column and the first block of the supplier's page, “SAGRILAFT · SUPPLIER STUDY”, say whether its yearly study is valid, about to run out, expired or not made; the “SAGRILAFT pending” link keeps only the suppliers we buy from without a valid study."
  },
  "localizar": {
   "t": "Find parts",
@@ -351,7 +351,7 @@
    "SOLU hands back the 5 best sellers. If you need more, go down to the end of the list and click [[Buscar 5 vendedores más]]: it looks for different ones and adds them to this same list.",
    "If SOLU left “QUESTIONS THAT WOULD SHARPEN THE SEARCH”, answer the ones you know and click [[Buscar otra vez con estas respuestas]]."
   ],
-  "expect": "High confidence: the exact part number was seen on the seller's page. Medium: everything suggests they have it, but it still has to be checked on the page. Low: worth asking them; the piece was not seen listed. Confidence does not rate the seller or the price. What a page shows is a reference, not an offer. “Save and use as source” puts the seller on file as a supplier and writes the source on the Need; you type the cost once the seller confirms it. Each search uses the AI (a few US cents) and is kept for the whole team. The email to the seller goes out from the company address with the request-for-quotation template, never names the customer and has the same options as the customer emails: several recipients, CC and BCC, “Rewrite with AI”, signature, attachments and “Keep internal only, don't send”. Once sent, the seller is marked “Email sent” and their reply arrives under MY DAY → Replies. If their email was not seen, the text comes ready to copy into their contact form. “TRANSPORT AND IMPORT” is AI guidance for one unit of the piece and SOLU does not check it: confirm it with the carrier and the customs broker before quoting. The entry restrictions are for the search's delivery country. If a seller is missing the email or the phone, open “Find or type the contact” on their card: “Search the seller's site” reads their contact page and home page, and “Save contact” keeps what you type yourself. Each seller also carries a “Score … of 100”, which does compare the sellers with each other: confidence 30, price 20, availability 15, location 15, contact 10 and kind of seller 10. Inside each confidence level the best score comes first, and above the list “Best score” takes you to the first of all. On the card, “Why this score” shows the sum, point by point. SOLU works it out with fixed rules from what was seen on the internet, not the AI; what is not known (for example, a price that is not shown) adds nothing, so an option can improve once confirmed with the seller. The price is only compared between sellers of the same search and the same currency. If the seller is already a supplier of ours, the card says “Already a supplier of ours” and the rating the team gave it adds or takes away up to 10 points (“History with us”)."
+  "expect": "High confidence: the exact part number was seen on the seller's page. Medium: everything suggests they have it, but it still has to be checked on the page. Low: worth asking them; the piece was not seen listed. Confidence does not rate the seller or the price. What a page shows is a reference, not an offer. “Save and use as source” puts the seller on file as a supplier and writes the source on the Need; you type the cost once the seller confirms it. Each search uses the AI (a few US cents) and is kept for the whole team. The email to the seller goes out from the company address with the request-for-quotation template, never names the customer and has the same options as the customer emails: several recipients, CC and BCC, “Rewrite with AI”, signature, attachments and “Keep internal only, don't send”. Once sent, the seller is marked “Email sent” and their reply arrives under MY DAY → Replies. If their email was not seen, the text comes ready to copy into their contact form. “TRANSPORT AND IMPORT” is AI guidance for one unit of the piece and SOLU does not check it: confirm it with the carrier and the customs broker before quoting. The entry restrictions are for the search's delivery country. If a seller is missing the email or the phone, open “Find or type the contact” on their card: “Search the seller's site” reads their contact page and home page, and “Save contact” keeps what you type yourself. Each seller also carries a “Score … of 100”, which does compare the sellers with each other: confidence 30, price 20, availability 15, location 15, contact 10 and kind of seller 10. Inside each confidence level the best score comes first, and above the list “Best score” takes you to the first of all. On the card, “Why this score” shows the sum, point by point. SOLU works it out with fixed rules from what was seen on the internet, not the AI; what is not known (for example, a price that is not shown) adds nothing, so an option can improve once confirmed with the seller. The price is only compared between sellers of the same search and the same currency. If the seller is already a supplier of ours, the card says “Already a supplier of ours” and its internal reputation (the punctuality of its deliveries, the team's rating and the reports) adds or takes away up to 10 points (“History with us”): 50 of 100 moves nothing, 100 adds 10 and 0 takes away 10. On the result page, “Search again with different answers” also has “Fill in from a photo”: SOLU reads the photo of the piece or its nameplate and writes the part number, the brand and the ratings in the form for you to review before searching."
  },
  "rfq": {
   "t": "Ask several suppliers for a quote",
@@ -362,7 +362,7 @@
    "Review the four blocks: “WHAT WE ASK FOR”, “To whom” (tick the suppliers), “WHAT WE ASK” and “DETAILS”.",
    "Click [[Enviar solicitud]]. Follow the replies in MY DAY → Replies."
   ],
-  "expect": "One email per supplier goes out from sales@. The request is recorded and the replies arrive in Replies by themselves. If you will ask by phone or WhatsApp, use “Just create a to-do” instead of the email. Each piece's description goes whole and in the language of each supplier's email: when the part has no English description typed in, SOLU translates it. Under “To whom”, the order is: first those who already sold or quoted us that piece, then those of the same brand, then the ones marked “well-rated alternative” (the team rated them 4 or more out of 5 on earlier purchases). Its rating shows under each name."
+  "expect": "One email per supplier goes out from sales@. The request is recorded and the replies arrive in Replies by themselves. If you will ask by phone or WhatsApp, use “Just create a to-do” instead of the email. Each piece's description goes whole and in the language of each supplier's email: when the part has no English description typed in, SOLU translates it. Under “To whom”, the order is: first those who already sold or quoted us that piece, then those of the same brand, then the ones marked “well-rated alternative” (the team rated them 4 or more out of 5 on earlier purchases). Inside each group, the one with the better internal reputation comes first. Its reputation and its rating show under each name."
  },
  "productos": {
   "t": "Products and Product 360",
@@ -592,7 +592,7 @@
    "Finish it under [[Resolver Recovery]]: successful, not recovered or no longer applies.",
    "When the CLOSURE READINESS list is complete, close with [[Cerrar Necesidad]]. Note any signal of a future need (continuity), with a follow-up date."
   ],
-  "expect": "A continuity signal creates a follow-up task. It does not create a sales opportunity by itself."
+  "expect": "A continuity signal creates a follow-up task. It does not create a sales opportunity by itself. The CLOSURE READINESS list also shows “Order closed”: it informs, and the Need can close without it. The order is closed in the ORDER CLOSING block, higher up on the same screen."
  },
  "dinero": {
   "t": "To deliver, invoice and collect",
@@ -910,7 +910,7 @@
    "In the right column, RELEASE READINESS shows each point with “✓” or “!”. Each point is a link: click it and SOLU takes you to where it is resolved. Once nothing is open, click [[Liberar Supplier PO]].",
    "Under PAYMENT PLAN, click [[Solicitar este pago]] on each milestone. If the order must change later: [[Crear nueva versión]]."
   ],
-  "expect": "Payment requests go to Administration → Supplier payments for verification. If the list says “Missing: request the authorization of this purchase” (for example, a first purchase from a new supplier), click that line and request it on the requirement. If it says “Missing: this purchase must be authorized”, the list names who can do it: that person signs in, opens the link and clicks “Approve”. Whoever requests it does not authorize it, except Management: if Management requested it, it can authorize it itself and the record says so. If a Need was left with one draft order too many (a duplicate), open it and, under the release button, use “Discard this draft”: while it exists, the “Purchase” step waits for it. Preparing the same order again no longer creates a duplicate: SOLU opens the existing one. If you raise the cost of the order after the purchase was authorized, that authorization no longer covers it: at the top, next to the requirement, SOLU says “The earlier authorization no longer covers this purchase” and it has to be requested again. On releasing the order, the note “Colocar la compra al proveedor…” that SOLU left as the Need's next move when the PO was accepted is removed by itself; a next move typed by a person is not touched."
+  "expect": "Payment requests go to Administration → Supplier payments for verification. If the list says “Missing: request the authorization of this purchase” (for example, a first purchase from a new supplier), click that line and request it on the requirement. If it says “Missing: this purchase must be authorized”, the list names who can do it: that person signs in, opens the link and clicks “Approve”. Whoever requests it does not authorize it, except Management: if Management requested it, it can authorize it itself and the record says so. If a Need was left with one draft order too many (a duplicate), open it and, under the release button, use “Discard this draft”: while it exists, the “Purchase” step waits for it. Preparing the same order again no longer creates a duplicate: SOLU opens the existing one. If you raise the cost of the order after the purchase was authorized, that authorization no longer covers it: at the top, next to the requirement, SOLU says “The earlier authorization no longer covers this purchase” and it has to be requested again. On releasing the order, the note “Colocar la compra al proveedor…” that SOLU left as the Need's next move when the PO was accepted is removed by itself; a next move typed by a person is not touched. If the order's supplier has no valid SAGRILAFT study, a notice appears above the order with the link “Record the study”. It is a warning: it does not block the order."
  },
  "logistica": {
   "t": "Supplier arrivals (shipments)",
@@ -918,7 +918,8 @@
   "steps": [
    "Open a shipment. Update the date under [[Nueva ETA del transportista]].",
    "If customs holds it: [[Retenido en aduana]], and then [[✓ Liberado por la aduana]] when it is released.",
-   "On arrival: [[El transportista entregó]]. If something does not match: [[Registrar discrepancia]]."
+   "On arrival: [[El transportista entregó]]. If something does not match: [[Registrar discrepancia]].",
+   "If the carrier's tracking number is wrong, click [[Corregir guía]] (if there is none yet, [[Agregar guía]]), type it and click [[Guardar guía]]. It can be corrected at any time, also after receipt."
   ],
   "expect": "If the shipment arrives at our warehouse, it is received on the supplier order (RECEIVING block) and the shipment is marked received by itself; delivery to the customer comes later, from “Customer deliveries”. If it goes straight to the customer, confirming their receipt creates the delivery note. The Need's dates are updated from the shipment."
  },
@@ -1038,11 +1039,11 @@
   "steps": [
    "On the Need, open Dispatch, click [[+ Nuevo despacho]], choose the units and [[Crear despacho]]. Open it from the list.",
    "Record what the customer requires with [[+ Agregar requisito del cliente]] and mark it fulfilled.",
-   "Click [[Salió hacia el cliente]].",
+   "Click [[Salió hacia el cliente]]. If accounting hasn't delivered the documents you requested yet, the delivery says “Waiting documents” and, to leave anyway, you must write why.",
    "On delivery: who received it and [[Entregado: crear remisión]]. If it could not be done: [[No se pudo entregar]].",
    "If the customer gives a goods-receipt number (MIGO or other), save it."
   ],
-  "expect": "It does not leave without Commercial's instruction or with requirements pending. A failed attempt stays in the history, returns the goods to stock and the dispatch is scheduled again. If the instruction is missing, the dispatch says so and carries the link “Issue the instruction now →”."
+  "expect": "It does not leave without Commercial's instruction or with requirements pending. A failed attempt stays in the history, returns the goods to stock and the dispatch is scheduled again. If the instruction is missing, the dispatch says so and carries the link “Issue the instruction now →”. With a carrier, the outbound tracking number is typed or corrected after it left, with [[Guardar guía]]. Once the dispatch is delivered and invoiced, it brings the link “review the order closing”."
  },
  "ops-auditoria": {
   "t": "Carrier invoice",
@@ -1119,7 +1120,7 @@
   "steps": [
    "Review the BILLING REQUIREMENTS list, built from the customer's billing profile.",
    "Add what is missing on each requirement: [[Pedir al cliente]] or [[Llegó: registrar]].",
-   "When the delivery says “Ready to Bill?”, click [[Emitir factura]]. Download the PDF.",
+   "When the delivery says “Ready to Bill?”, click [[Emitir factura]]. Download the PDF. If accounting already made the invoice before the delivery, its number, date and total are already filled in.",
    "Record its state in accounting under [[Puente contable]]: ID confirmed, sent and waiting for its ID, or we do not know whether it was created."
   ],
   "expect": "The invoice PDF does not carry bank details yet: the company's bank profile has not been verified."
@@ -2039,13 +2040,14 @@
   "steps": [
    "On the Need, open the [[Localizar]] tab. It is step 2 of the path, between Need and Source.",
    "Under “1 · THE PIECE”, type each product's part number and click [[Guardar]]. If a product is missing, open “Add product” and click [[Agregar]].",
-   "Under “SEARCH THE INTERNET FOR THE PIECE”, right below the piece, open [[Buscar esta pieza en internet]] (if there are searches already it says “Search the internet for more options”), check what will be searched and click [[Buscar en internet]]: there is no need to go to Market. When it finishes, save the sellers that suit you: they stay here, under “OPTIONS SAVED ON THIS NEED”, with their direct link, their contact and the “Send an email with the request” button. To go ahead with one, click [[Usar como fuente]]: it becomes a supplier and the Need's source.",
+   "Under “SEARCH THE INTERNET FOR THE PIECE”, right below the piece, open [[Buscar esta pieza en internet]] (if there are searches already it says “Search the internet for more options”), check what will be searched and click [[Buscar en internet]]. If you have a photo of the piece or its nameplate, click [[Llenar desde una foto]] first: SOLU reads it and writes the part number, the brand and the ratings in the form: there is no need to go to Market. When it finishes, save the sellers that suit you: they stay here, under “OPTIONS SAVED ON THIS NEED”, with their direct link, their contact and the “Send an email with the request” button. To go ahead with one, click [[Usar como fuente]]: it becomes a supplier and the Need's source.",
    "Under “2 · PHOTOS”, upload the photo of the nameplate or the piece and click [[Subir fotos]]. The part number or a photo is enough; both is better.",
    "Under “3 · WHERE TO LOOK”, read the list: the suppliers we already work with, ordered for this piece, each with its reason (already sold it to us, quoted it, carries the brand, purchases received).",
+   "Before deciding, look at the two blocks that follow. Under “PURCHASE MARKET STUDY”, [[Abrir el estudio de mercado]] shows side by side every price and availability SOLU already holds for the piece. Under “TARIFF HEADING & RESTRICTIONS”, [[Revisar con IA]] says under which heading it enters the destination country and whether anything restricts its transport or its import.",
    "Under “4 · IS IT LOCATED?”, type which exact piece it is, choose the supplier if you already know and click [[La pieza está localizada]].",
    "To tell the customer how it is going, click [[Escribir al cliente: avance de su solicitud]]: the email comes already written from what SOLU knows about the Need."
   ],
-  "expect": "On marking it located, the “Locate” step turns green and “Source” comes next. With no part number, the supplier list can only be ordered by general history. Photos stay on the Need and can be attached to the customer's emails. If it was not that piece, “It was not that piece” puts it back to not located."
+  "expect": "On marking it located, the “Locate” step turns green and “Source” comes next. With no part number, the supplier list can only be ordered by general history. Photos stay on the Need and can be attached to the customer's emails. If it was not that piece, “It was not that piece” puts it back to not located. If the chosen supplier has no valid SAGRILAFT study, a notice appears above “4 · IS IT LOCATED?” with the link “Record the study”: it does not block, but it must be done before buying from it. “Fill in from a photo” is in the internet search form: you choose the photo (or drag it, or paste it with Ctrl+V) and SOLU shows “What SOLU read in the photo” and fills in “Piece you are looking for” with the part number, “Brand” and “Details that help”. Nothing is searched yet: compare every digit with the photo, correct what is needed and click “Search the internet”. The photo is not stored. If the AI is not connected, the photo is read for free in your browser, which only reads printed text."
  },
  "proy-crear": {
   "t": "Create a project",
@@ -2196,6 +2198,62 @@
   ],
   "expect": "Receipt at the warehouse is recommended 4 working days before the promised delivery, the supplier's dispatch those days minus the transit days, and a quote follow-up 7 days after the last contact. They are guides: they do not replace the date the supplier confirms. Management and the Commercial Director can switch between “Mine” and “Team”."
  },
+ "reuniones-pedir": {
+  "t": "Meetings: ask the note-taking assistant to join a Teams meeting",
+  "path": "MY DAY → Meetings",
+  "why": "Have the note-taking assistant join a Teams meeting for you and write who said what, so you can focus on the conversation. When it ends you get the summary, the customer’s pains, the commitments, your feedback and a document for the customer.",
+  "steps": [
+   "Open [[MI DÍA]] and click the [[Reuniones]] tab. At the top, a notice says whether “The assistant is on” or “The assistant is off”.",
+   "In “Ask the assistant to join a meeting”, paste the whole invitation or the “Join the meeting” link into “Teams invitation or link”. It is the only required box, together with the tick box at the end.",
+   "If the meeting is later, choose the “Day” and type the “Time (Colombia)”. If it has started or is about to, leave the time empty.",
+   "If you wish, choose the “Customer” or the “Need”, type “What is the meeting for?” and, in “Who is coming”, one name and email per line. The follow-up email text only uses the addresses you type there.",
+   "Tick “I will tell people when it starts.” and click [[Pedir al asistente]]. The meeting appears under “UPCOMING AND IN PROGRESS” as “Scheduled”.",
+   "When the meeting starts, say: “A note-taking assistant is with us; it takes notes and keeps what is shared on screen. Is that all right?”. If it reads “In the waiting room”, somebody in the meeting must admit it.",
+   "If somebody disagrees, click [[Abrir]] on that meeting and then [[Sacar al asistente de la reunión]]: it leaves within the next minute and no report is written."
+  ],
+  "expect": "The assistant joins under a name everybody sees, for example “Notetaker for Tomás Rodríguez”. It only joins while its computer is on: if the notice says “The assistant is off”, you can still schedule, but it will not join until it is back. SOLU keeps the link only until the meeting ends, never shows it and then erases it. A meeting nobody took two hours after its time reads “Not taken”."
+ },
+ "reuniones-resultado": {
+  "t": "Meetings: read what the assistant wrote and send the document to the customer",
+  "path": "MY DAY → Meetings",
+  "why": "Use what the meeting left: check what is doubtful, send the customer a document that shows we understood them, and keep the pains, the commitments and your feedback for ourselves.",
+  "steps": [
+   "Open [[MI DÍA]] → [[Reuniones]]. Under “My earlier meetings”, the meeting reads “Ready” a few minutes after it ends. Click [[Ver lo que escribió]].",
+   "Read “Check this before sharing anything” first: names, figures or dates the assistant may have misheard.",
+   "Under “FOR THE CUSTOMER”, click [[Revisar y corregir]]. Read every box, correct what is not exact, delete what you do not want to say and click [[Guardar como revisado]]. Whatever you leave empty does not appear.",
+   "Click [[Abrir el documento]]. It opens in another tab, page by page. Press [[Imprimir / guardar PDF]], choose “Save as PDF” and attach that file to your email.",
+   "Under “Text for the follow-up email”, click [[Copiar el asunto]] and [[Copiar el texto]], paste them into an email of yours and read it before sending.",
+   "Under “FOR US ONLY” read “Pains detected” and “Commitments”. Further down are “What was shown on screen”, “Full internal report”, “Your personal feedback” and “Transcript”: click each title to open it.",
+   "If the meeting was with a customer and it is not in their history, under “FOR US ONLY” choose the customer in “Was it with a customer? Record it in their history” and click [[Anotar en el cliente]]."
+  ],
+  "expect": "SOLU sends nothing: the document and the email go out when you send them. The customer document carries no prices and nothing internal; if it contains an internal word or the name of one of our suppliers, the page says which and will not open it until it is corrected. Only you see “Your personal feedback”: not even Management reads it. If the meeting had a customer, it is recorded in their history with the summary, the pains and the commitments; never with the score or the feedback. It also shows on the customer's page, under “MEETINGS”. How to read the score: guide “Meetings: the meeting's score”."
+ },
+ "reuniones-calificacion": {
+  "t": "Meetings: the meeting's score (Sandler, Carnegie and efficiency)",
+  "path": "MY DAY → Meetings",
+  "why": "See how well a meeting went according to Sandler, Carnegie and its efficiency, and what to do differently next time. It scores the conversation, not the person.",
+  "steps": [
+   "Open [[MI DÍA]] → [[Reuniones]]. Under “My earlier meetings”, the “Score” column shows each meeting's total, from 0 to 100.",
+   "Click [[Ver lo que escribió]] and scroll down to “Meeting score”. At the top is the total and, beside it, one bar per block: Sandler (only with a customer or prospect), Carnegie and Efficiency.",
+   "Read “What worked” and “Recommendations for next time”: each recommendation says what to do and gives a sentence to say.",
+   "Open “Point by point” to see each of the 19 points with its level (0 Missing, 1 Weak, 2 Partly, 3 Achieved), what was said with its minute, and what to say next time.",
+   "Back in [[Reuniones]], the “How my meetings are going” card averages your last 10 scored meetings and shows under “What keeps coming up and is worth working on” the points that come out low again and again, with an exercise for each."
+  ],
+  "expect": "The assistant proposes a level per point with the words that prove it; SOLU adds up with fixed rules: each block is what was earned over what was possible, and the total weighs Sandler 40 %, Carnegie 30 % and Efficiency 30 % with a customer (Carnegie 40 % and Efficiency 60 % in other meetings). Bands: Excellent from 85, Good from 70, Partly there from 50 and To improve below. A point without evidence does not count, and with fewer than 5 points there is no total. You, Management and the Commercial Director see the score; only you see the personal feedback. “How my meetings are going” shows only yours: SOLU does not compare people."
+ },
+ "reuniones-conectar": {
+  "t": "Meetings: connect the note-taking assistant to SOLU (Management)",
+  "path": "MY DAY → Meetings → Assistant connection",
+  "why": "The assistant is a program that lives on a company computer. SOLU needs a key to hand it the meetings. This is done once, or when the key is changed.",
+  "steps": [
+   "On the assistant’s computer open the folder “agente-reuniones”, then “herramientas”, and double-click “Conectar con SOLU”. A black window opens and asks for SOLU’s address.",
+   "In SOLU open [[MI DÍA]] → [[Reuniones]] and go down to “Assistant connection (Management only)”. Copy the address shown in step 3 of that list and paste it into the black window. Press Enter.",
+   "In SOLU click [[Crear la clave del asistente]] and then [[Copiar]]. The key is shown only once.",
+   "In the black window, paste the key (it is not shown as you paste) and press Enter. It should say “Conectado a SOLU”.",
+   "Wait about 5 minutes and open [[Reuniones]] again: the notice at the top should say “The assistant is on”."
+  ],
+  "expect": "Only Management sees this block. The key is not kept in view: afterwards only its last 4 characters are shown. Do not paste it in chats or emails. If you create a new key, the old one stops working and the assistant joins no meeting until you paste the new one on its computer. From then on, the meetings the assistant joins from its computer's calendar also arrive in “Meetings”, under the name of that calendar's person, when somebody from outside the company was there (marked “From the calendar”); if a guest's address belongs to a customer's contact or website, they are recorded on that customer. Internal meetings stay on that computer."
+ },
  "comparar-equipo": {
   "t": "Compare the team: each person's customers, activity and results",
   "why": "See each person on the team side by side: how many customers they have in their care, how many were active, how many contacts they made and what they moved in the period.",
@@ -2286,11 +2344,11 @@
   "why": "Know whether the company's AI key is connected and working, how much it has spent this month and which options it turns on.",
   "steps": [
    "Open [[ADMINISTRACIÓN]], then [[Configuración]] and [[Inteligencia artificial]].",
-   "At the top, “AI key” reads “Connected”, “Not connected” or “Paused”. If it reads “Not connected”, follow the three steps under “HOW TO CONNECT THE KEY”, at the bottom of the page.",
+   "At the top, “AI key” reads “Connected” or “Not connected”. If it reads “Not connected”, follow the three steps under “HOW TO CONNECT THE KEY”, at the bottom of the page. “Month's cap” reads “No cap”: SOLU does not pause AI for spending.",
    "With the key connected, click [[Probar la conexión]]. It costs less than one US cent.",
    "Under “WHAT THE KEY TURNS ON” check each option, where it is, how many times it was used and what it cost this month."
   ],
-  "expect": "If the test goes well, it reads “The test went well: the key works and the AI options are on.” If it fails, a red box says why: key not accepted, account without credit or the month's cap spent. On reaching the month's cap, AI pauses by itself until next month. The key is never typed into SOLU: it lives in Render. The test is run by Management, the Commercial Director or Administration."
+  "expect": "If the test goes well, it reads “The test went well: the key works and the AI options are on.” If it fails, a red box says why: key not accepted or account without credit. The only spending limit is the Anthropic account's credit: to limit it, set a limit or turn off automatic top-up under “Billing” in the Anthropic console. The key is never typed into SOLU: it lives in Render. The test is run by Management, the Commercial Director or Administration."
  },
  "calificar-proveedor": {
   "t": "Rate the supplier when the products arrive",
@@ -2301,17 +2359,18 @@
    "If there was a problem, tick it under “Was there a problem? Report it”: “Lied about the product”, “Stopped answering after delivery”, “Delivered late”, “Arrived incomplete”, “Arrived damaged or badly packed”, “Changed the price after confirming” or “Missing or wrong documents”. If SOLU measured a delay, it says so right there and leaves “Delivered late” ticked.",
    "If you want, write in “Comment” what they did well or badly, and click [[Guardar calificación]]."
   ],
-  "expect": "The order shows “Rated: … of 5”. It is one rating per purchase and it is optional; it can be corrected later with “Save rating changes”. The average shows on the supplier's page (block “TEAM RATING”, with each point and each purchase), in the Suppliers list (column “Rating”) and when choosing a supplier on a quote request. A supplier with an average of 4 or more is “Well rated”: in Suppliers, the link “Well rated” shows only those, and when asking for a quote SOLU proposes it as a “well-rated alternative” even if it never sold us that part. It is rated by whoever handles the purchase, the owner of the Need, or management. A report can be saved on its own, without rating any point, and it can be added later: if the supplier stops answering weeks afterwards, go back to the order and tick it. Reports show on the supplier's page (“TEAM REPORTS”), in the Suppliers list and when choosing a supplier. With a report that it lied or stopped answering, the supplier is no longer “Well rated” and SOLU no longer proposes it as an alternative, even if its average is high."
+  "expect": "The order shows “Rated: … of 5”. It is one rating per purchase and it is optional; it can be corrected later with “Save rating changes”. The average shows on the supplier's page (block “TEAM RATING”, with each point and each purchase), in the Suppliers list (column “Rating”) and when choosing a supplier on a quote request. A supplier with an average of 4 or more is “Well rated”: in Suppliers, the link “Well rated” shows only those, and when asking for a quote SOLU proposes it as a “well-rated alternative” even if it never sold us that part. It is rated by whoever handles the purchase, the owner of the Need, or management. A report can be saved on its own, without rating any point, and it can be added later: if the supplier stops answering weeks afterwards, go back to the order and tick it. Reports show on the supplier's page (“TEAM REPORTS”), in the Suppliers list and when choosing a supplier. With a report that it lied or stopped answering, the supplier is no longer “Well rated” and SOLU no longer proposes it as an alternative, even if its average is high. The rating and the reports count in the supplier's “INTERNAL REPUTATION”, together with the punctuality SOLU measures by itself on each arrival."
  },
  "llegada-anticipada": {
-  "t": "Arrived earlier than expected: tell the customer",
-  "why": "When a purchase arrives before the expected date, it is good news the customer should hear from us. SOLU shows it so nobody lets it pass.",
+  "t": "Arrival notice: early, right on time or late",
+  "why": "When a purchase arrives in full, SOLU compares the day with the date it was expected and says it in plain sight: it arrived early, right on time or late. That way the customer hears it from us, and every arrival counts by itself in the supplier's reputation.",
   "steps": [
-   "Record the full arrival of the purchase in the order's “GOODS RECEIPT” block. If it arrived before the expected date, the green box “ARRIVED … DAYS EARLIER THAN EXPECTED” appears at the top of the order. The same box shows at the top of the Need and in the Alerts bell.",
-   "Click [[Avisar al cliente por correo]]: the email comes already written, in the customer's language. Review it, add the delivery date if you already have it, and send it.",
+   "Record the full arrival of the purchase in the order's “GOODS RECEIPT” block. A box appears at the top of the order: green “ARRIVED … DAYS EARLIER THAN EXPECTED”, green “ARRIVED RIGHT ON TIME” or red “ARRIVED … DAYS LATE”. The same box shows at the top of the Need and in the Alerts bell.",
+   "If it arrived early or right on time, click [[Avisar al cliente por correo]]: the email comes already written, in the customer's language. Review it, add the delivery date if you already have it, and send it.",
+   "If it arrived late, look at the promise to the customer in the box. If the delay moves their delivery, click [[Avisar al cliente del retraso]]: the Need's delay notice opens, with the cause, the new date and the email.",
    "If you already told them by phone or WhatsApp, click [[Ya le avisé]]. If it is not needed in this case, click [[No hace falta avisar]]."
   ],
-  "expect": "The box goes away when the email is sent from SOLU or one of the two buttons is clicked, and a note stays on the Need. The order keeps a line saying how many days early it arrived and who told the customer. SOLU compares the day of the full receipt with the order's expected date; if it has none, with the carrier's date; and if none either, with the date it was needed by. The email does not promise a new delivery date: you confirm that yourself. The notice is seen by the owner of the Need, whoever handles purchases, and management."
+  "expect": "The box goes away when the email is sent from SOLU or one of the two buttons is clicked, and a note stays on the Need. The order keeps a line saying how it arrived and who told the customer. SOLU compares the day of the full receipt with the order's expected date; if it has none, with the carrier's date; and if none either, with the date it was needed by. If the order has none of those dates, there is no notice. The email does not promise a new delivery date: you confirm that yourself. The notice is seen by the owner of the Need, whoever handles purchases, and management. Nobody has to rate punctuality by hand: every arrival is noted by itself in the supplier's “INTERNAL REPUTATION”, and the box has the link “see its reputation”. When it arrived late, the box also has “report something else about this supplier”."
  },
  "varias-cotizaciones": {
   "t": "Two or more quotes for the same customer, from different sources",
@@ -2339,5 +2398,126 @@
    "Click the name of a step (for example [[Decidir]]) to see only the Needs at that step, with what they still need and the question of the step. [[Ver todo el camino]] goes back to the four columns. Each card says its step, its value, the next movement and “Last step on record N days ago”; opening it takes you to the tab of that step."
   ],
   "expect": "Each open Need appears at one step only: the first one it still needs, read from what SOLU already has (result written, piece located, cost, price, presentation, PO, purchases, dispatches, deliveries, goods-receipt number, invoices and their confirmation). If a later fact proves a step happened, that step is skipped. The colour of the border is the same as on the board. After the PO, if nobody noted a movement, the border is blue when the step is ours (PO, Buy, Dispatch, Invoice) and grey when it waits for someone else (Transport, Deliver, MIGO, Confirm). Lost and closed Needs do not appear, and a Need collected in full leaves the journey."
+ },
+ "reputacion-proveedor": {
+  "t": "A supplier's internal reputation",
+  "why": "One number, from 0 to 100, that says how reliable each supplier has been with us. SOLU works it out by itself from what happened on each purchase.",
+  "steps": [
+   "Open [[Proveedores]]. The column “Reputation” shows each one's number and level: “Very reliable”, “Reliable”, “With reservations” or “Unreliable”. “no history” means no purchase of theirs has arrived yet.",
+   "Open a supplier and look at the block “INTERNAL REPUTATION”: how many purchases arrived early, right on time and late, and the full sum, line by line.",
+   "There is nothing to fill in: the reputation changes by itself each time the full arrival of a purchase is recorded, and when someone rates or reports the supplier on the purchase order."
+  ],
+  "expect": "Half of the reputation is punctuality and the other half is the team's rating; with only one of them, that one counts. Punctuality: each purchase received in full is worth 100 if it arrived on time or early, 60 if up to 3 days late, 30 if up to 7 days late and 0 beyond 7 days. Each report takes points away: 25 if it lied about the product or stopped answering, 8 for the others (a “Delivered late” that SOLU already measured is not counted twice). With a report that it lied or stopped answering, the reputation never goes above 45. Levels: Very reliable from 80, Reliable from 60, With reservations from 40, Unreliable below that. A new supplier has no bad reputation: it has none. The reputation orders the suppliers when asking for a quote, shows when choosing a supplier, and adds or takes away up to 10 points from the “Score” of a seller found on the internet that is already a supplier of ours."
+ },
+ "estudio-mercado": {
+  "t": "Purchase market study",
+  "why": "Before choosing who to buy from, see side by side every price and availability SOLU already holds for the piece: what suppliers quoted us, what we paid before and what sellers publish on the internet. SOLU compares; the decision is the negotiator's and stays written.",
+  "steps": [
+   "On the Need, open the [[Localizar]] tab and go down to the block “PURCHASE MARKET STUDY”. It says how many options there are today and how many have a price. Click [[Abrir el estudio de mercado]].",
+   "Read each piece's table: one row per seller, from the cheapest to the most expensive. “Where the fact comes from” says whether it is a “Supplier's quote to us”, “What we paid last time” or a “Price published on the internet”, with its date and how firm it is. “≈ USD” is the price turned into dollars at today's market rate, to compare different currencies; “Total” multiplies it by the Need's quantity.",
+   "Look at the marks: “Lowest price” and “Fastest delivery”. Under “What we know of the seller” are its “Score” (if it came from the internet search), its “Reputation” (if we already bought from it), “SAGRILAFT valid” and the warnings with ⚠: expired quote, old purchase, price far below the others, no SAGRILAFT study.",
+   "If prices are missing, the block “WHAT IS MISSING TO DECIDE BETTER” says what to do and takes you there with the “Go” link: search the internet for the piece, ask several suppliers for a quote, or write to the sellers that do not publish the price.",
+   "Tick in the table the circle of the option you will go on with, write under “Why this option” what weighed more and click [[Guardar estudio y decisión]].",
+   "To print it or keep it as a PDF, click [[Imprimir / guardar PDF]]."
+  ],
+  "expect": "At the top are the number of options, the lowest price, the median (the middle price) and the highest. SOLU invents no prices and does not choose: it shows what is already saved. A price far below the others (40 % or more under the median) does not get the “Lowest price” mark: it gets a warning to confirm it is genuine, new and the same part. On saving, the study stays under “SAVED STUDIES” as it was that day, with your name, the chosen option and the reason; even if new prices arrive later, the saved one does not change. Choosing here does not change the Need's source: that is done under Locate (“Use as source”) or Source. Without a part number, SOLU cannot bring earlier quotes or purchases of that part."
+ },
+ "posicion-arancelaria": {
+  "t": "Tariff heading and restrictions",
+  "why": "Know, before choosing a supplier and promising a date, under which tariff heading the piece enters the destination country and whether anything restricts its transport, its entry into the country or its leaving the country of origin. A restriction found late is goods held at customs.",
+  "steps": [
+   "On the Need, open the [[Localizar]] tab and go down to the block “TARIFF HEADING & RESTRICTIONS”. It is checked with the pieces saved under “1 · THE PIECE”.",
+   "Choose the “Destination country”: it comes as the customer's delivery country and, if they have none, the United States. If you already know where the piece ships from, choose “Ships from (supplier's country)” and “Made in”; if not, leave them on “I don't know yet” and “I don't know: let the AI look”.",
+   "Click [[Revisar con IA]]. It takes 1 to 3 minutes and you can keep working on the Need.",
+   "Read the pieces table: the “Tariff heading” comes complete (the destination country's line) only when the AI saw it on the tariff schedule; otherwise 6 digits are shown and the customs broker confirms the rest. Beside it is what that heading covers and, when two are possible, what decides it.",
+   "Read the four groups: “TRANSPORT”, “ENTRY INTO THE DESTINATION COUNTRY”, “LEAVING THE COUNTRY OF ORIGIN” and “OTHER”. Each fact carries its level (“No restriction found”, “To confirm”, “Needs a permit or procedure” or “Prohibited”), “What to do” and the source with its link.",
+   "Once you confirm it with the customs broker or the carrier, note it in the box below and click [[Marcar como revisada]]."
+  ],
+  "expect": "The block's heading shows the strongest level found, and “Reviewed” once someone marked it, with their name and the date. The confidence label of each fact is set by SOLU by rule: high when it comes from an official page the search did find, medium when the page is not official, low when the source could not be verified. It is an indication to confirm with the customs broker and the carrier, not an official ruling. The result stays saved on the Need and also shows at the top of the market study; “Check again with AI” makes a new check. If the AI is not connected or fails, SOLU says so and changes nothing. To work out how much duty and tax is paid, use “Calculate taxes with AI” on the Cost settlement."
+ },
+ "sagrilaft-proveedor": {
+  "t": "SAGRILAFT: the supplier's yearly study",
+  "why": "With every new supplier, and then once a year, the company and its partners must be checked against money-laundering, terrorism-financing and weapons lists, and Google Maps must confirm the company exists. SOLU keeps the record and its PDF in the supplier's file, counts the year and warns when it is missing.",
+  "steps": [
+   "Open [[Proveedores]]. The “SAGRILAFT” column says where each one stands: “No study”, “Valid until…”, “Runs out in … d”, “Expired…” or “Does not pass”. The “SAGRILAFT pending” link keeps only the suppliers we are buying from that have no valid study.",
+   "Open the supplier. The first block is “SAGRILAFT · SUPPLIER STUDY”. Open “Record the SAGRILAFT study” (if there is already one it says “Record this year's review”).",
+   "Click [[Buscar la empresa en Google Maps]]: Google Maps opens in another tab with the supplier's name. Confirm the company exists and copy the address and the link to the place. Beside it are the lists to look up by hand: “OFAC (SDN list)”, “United Nations” and “European Union”.",
+   "Fill in “Date of the study” and “Result” (the only required ones). Tick under “What was checked” what was done, write the partners and the legal representative that were looked up, paste the Google Maps address and link, and upload the “PDF of the study”.",
+   "Click [[Guardar estudio]].",
+   "If the PDF arrives later, on that same record open “Add the PDF”, choose the file and click [[Subir archivo]]."
+  ],
+  "expect": "The study is good for one year from its date. The block's heading reads “SAGRILAFT valid until…”; 30 days before, it changes to “runs out in … days”, and when the year is up to “expired”. A record without a PDF stays marked “Missing: the study's PDF” until it is uploaded. Every study stays in the supplier's file with its date, its result, what was checked, who recorded it and its files; it is not edited: next year's review is a new record (only Management can remove one recorded by mistake). When a supplier has no valid study, SOLU says so on the Need (Locate tab, once that supplier is chosen), on the purchase order, in the market study and in the bell of Management, Direction, Finance and the Operations negotiator. It is a warning: it does not block the purchase. With the result “Does not pass”, the warning is red and says not to buy from it until Management reviews it. SOLU does not make the study or look up the lists: it keeps what the person or the hired firm found."
+ },
+ "pedir-documentos": {
+  "t": "Request the delivery note and the invoice from accounting",
+  "why": "The delivery note and the invoice are ready before the goods leave, without chasing anyone by email.",
+  "steps": [
+   "On the Need, Execution tab, find DOCUMENTS FROM ACCOUNTING and open [[Solicitar documentos a contabilidad]]. It appears once you accepted the customer's PO.",
+   "Choose what you need: delivery note and invoice, or just one of them. For a partial delivery, change the units. The note is optional.",
+   "Click [[Enviar a contabilidad]].",
+   "If accounting asks something, the bell tells you: write the answer and click [[Responder a contabilidad]].",
+   "When it says “Documents ready”, open the delivery note and the invoice right there and dispatch.",
+   "If you first asked only for the delivery note, ask for the invoice later on the same request with [[Pedir también la factura]]."
+  ],
+  "expect": "The request has its own number (DOC) and stays in the Need's history. If the goods must leave before the documents are there, SOLU asks you to write why. A request that is no longer useful is removed with [[Cancelar solicitud]], writing the reason; once the goods left it can't be cancelled."
+ },
+ "adm-documentos": {
+  "t": "Documents to prepare (delivery notes and invoices)",
+  "why": "One list with the delivery notes and invoices the negotiators need to deliver, the oldest first.",
+  "steps": [
+   "Open the request, or click [[Tomar esta solicitud]]: whoever takes it is in charge, and it stops ringing in everyone else's bell.",
+   "Check WHAT IS DELIVERED and DETAILS FOR THE DOCUMENTS: products, prices, tax ID, address, customer PO and terms.",
+   "If information is missing, use [[Devolver con una pregunta]]. The request waits for the answer of the person who asked.",
+   "Write the delivery note number and attach its file (PDF or photo, up to 5 MB).",
+   "Invoice: if the Colombian company sells, write the number and date of the electronic invoice and attach its PDF. If the United States company sells, SOLU sets the number aside and creates it with [[Crear la factura en PDF con SOLU]].",
+   "Click [[Documentos listos]]. To keep what you have without notifying yet: [[Guardar sin avisar]]."
+  ],
+  "expect": "The person who asked gets the notice and opens them from the Need. Only Finance, Administration and Management can mark them ready. When the goods are delivered, Billing already carries that invoice's number, date and total. They can be corrected until the invoice is recorded."
+ },
+ "cierre-orden": {
+  "t": "Close the order: delivered, documented and invoiced",
+  "why": "Once the PO is delivered and invoiced, the closing summary comes from the records: invoice, type of dispatch, dates, who received it and tracking numbers. Nobody types it twice.",
+  "steps": [
+   "On the Need, open the Result tab and click [[Abrir resultado y cierre]]. The first block is ORDER CLOSING, with one card per delivery.",
+   "Check each card: “Invoice”, “Type of dispatch”, “Dispatch instruction”, “Dispatch date”, “Delivery date”, “Received by”, “Inbound tracking” and “Outbound tracking”. If a detail is wrong, click the link beside it and fix it in its own record.",
+   "What is missing shows under its delivery, with “!”. In red is what stops the closing: units not delivered or a delivery with no invoice, with the link to where it is solved. The other details are typed right there and saved with [[Guardar]].",
+   "On sales by the Colombian company, “DIAN confirmations” shows. Record each one (“Invoice received”, “Goods received” and “Invoice accepted”) with the date the customer gave it and [[Registrar]].",
+   "Click [[Guardar y cerrar]]. If a detail is still missing, SOLU asks you to write why before closing."
+  ],
+  "expect": "The order shows “Closed”, with the closing date (the day of the last delivery) and who closed it and when. With our own logistics, or when the customer picks up, no outbound tracking number is asked; on a local purchase no inbound one is asked. To fix something later, use [[Reabrir la orden]] and write the reason: the earlier closing stays under “Earlier closings”. A wrong inbound tracking number is corrected on its shipment, with [[Corregir guía]]. Closing the order does not close the Need: that one closes later, with the customer's result."
+ },
+ "ops-estado-ordenes": {
+  "t": "Every supplier order and its status",
+  "why": "All the orders in one place, with what each one still needs, without opening them one by one. The status comes from the records: nobody picks it by hand.",
+  "steps": [
+   "Open OPERACIONES → Comprar → Compras. Each order shows the supplier, the Need, the customer, the value, the date, its status with a colour and “What comes next”.",
+   "Click a status to see only those orders; each one says how many there are. [[Abiertas]] shows all but the closed ones and the cancelled ones with nothing left to settle; [[Todas]] shows them all.",
+   "To see fewer, pick a person, a customer or a supplier, or type in “Search” (order, Need, customer, supplier, PO or product), and click [[Filtrar]]. [[Limpiar]] removes the filters.",
+   "Click the text under “What comes next” to go straight to where it is done. [[Abrir]] opens the order."
+  ],
+  "expect": "The statuses go in this order: Draft, Released, Sent, Paid, In transit, In the warehouse, Documents requested, Documents ready, Dispatched, Delivered, Closed and Cancelled. When part was already delivered and the rest is behind, the order shows where the rest is and says “partly”. A stopped or overdue payment shows in red under “What comes next”, even while the goods keep moving. A stock purchase ends in the warehouse. A cancelled order says under “What comes next” what it still has to settle (see “Cancel a supplier order already released”)."
+ },
+ "cancelar-orden": {
+  "t": "Cancel a supplier order already released",
+  "why": "When a purchase already released is not going ahead (created by mistake, the supplier has no stock, the customer withdrew or returned the product), the supplier PO is cancelled with its reason. It is never deleted: it stays in the list as “Cancelled”, with its history, and nothing moves money by itself.",
+  "steps": [
+   "Open the order. In the right column, under “Released by”, click [[Cancelar orden]].",
+   "Read what the order already has: confirmed payments, payments sent to the bank, payment requests, shipments on their way and goods received. Each line says what will have to be settled.",
+   "Choose “Why is it cancelled?”: “Created by mistake”, “The supplier has no stock”, “The customer withdrew”, “The customer returned the product” or “Other reason” (with “Other reason”, write which in the note). Click [[Cancelar la orden]].",
+   "At the top of the order the block “CANCELLED ORDER” shows what is left to settle. When each thing is settled, choose how and click [[Guardar cómo se resolvió]]."
+  ],
+  "expect": "The order has the status “Cancelled”; “What comes next” says what is left to settle, and the order stays in “Open” until nothing is. Payment requests that never reached the bank stop: Treasury no longer verifies, approves or sends them (they leave its lists and show apart as “Stopped: the order was cancelled”). A payment already sent to the bank is reconciled as usual. What was paid is settled by Finance, Administration or Management: “The supplier refunded the money” or “It stays as a credit with the supplier”. Goods in the warehouse: “Goes back to the supplier” or “Stays in stock”; when it is saved, this order's units still in the warehouse become “Return pending” or “Available” in the inventory. What arrives after the cancel comes in as available, not kept for the Need. SOLU moves no money and no stock by itself: only when someone saves how it was settled. If the Need's order is already closed, first reopen the closing on Result. To buy again, prepare a new order from the Need: the cancelled one is not reused."
+ },
+ "buzones-compartidos": {
+  "t": "Shared mailboxes: add a team mailbox and decide who opens it",
+  "why": "Let several people see and answer, from SOLU, the emails of a Microsoft 365 team mailbox (like sales@), with no passwords given out: Management types only the address and names who opens it.",
+  "steps": [
+   "Open [[EQUIPO]] and click [[Buzones compartidos]] (only Management sees it).",
+   "Under “2 · ADD A TEAM MAILBOX” type the mailbox address and, if you like, the name the team will see.",
+   "Tick the people who open it and click [[Agregar buzón]].",
+   "On the mailbox's card, check that it says “SOLU reads it: it works.”. To change who opens it, tick or untick people and click [[Guardar quién lo abre]]; to take it out of SOLU, click [[Quitar de SOLU]].",
+   "Under “3 · MAILBOXES OUTSIDE MICROSOFT 365 (IN RENDER)” are the mailboxes connected in Render; click [[Probar conexión]] to know whether they work."
+  ],
+  "expect": "The people ticked see the mailbox in MY DAY → Communication → Mailbox emails and can reply from it; nobody else sees it. The address someone logs in to SOLU with is not accepted here (it is their own mailbox) and a password is never asked for: a mailbox from another provider is connected in Render, with the steps under “How to connect another mailbox in Render”. If Microsoft does not let SOLU read the mailbox, the card says so: it may still need adding to the allowed group in Microsoft 365 (takes up to 2 hours)."
  }
 }

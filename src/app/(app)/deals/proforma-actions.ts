@@ -10,7 +10,7 @@ import { PROFORMA_MAX_BYTES, PROFORMA_MIMES, readProforma, type ProformaMime, ty
 // hands back a proposal. Nothing is saved here and the document is not stored: the person accepts the values on
 // the sheet and saves it with the sheet's own button.
 
-export type ProformaOut = { ok: true; read: ProformaRead } | { ok: false; reason: "OFF" | "CAP" | "EMPTY" | "TYPE" | "BIG" | "REFUSED" | "FAIL"; note?: string };
+export type ProformaOut = { ok: true; read: ProformaRead } | { ok: false; reason: "OFF" | "EMPTY" | "TYPE" | "BIG" | "REFUSED" | "FAIL"; note?: string };
 
 export async function readProformaForSheet(dealId: string, fd: FormData): Promise<ProformaOut> {
   const user = await requireUser();
@@ -31,7 +31,7 @@ export async function readProformaForSheet(dealId: string, fd: FormData): Promis
     const read = await readProforma({ file: file ? { bytes: Buffer.from(await file.arrayBuffer()), mime: mime as ProformaMime } : null, text, lang: user.lang === "EN" ? "EN" : "ES", userName: user.name });
     return { ok: true, read };
   } catch (e) {
-    if (e instanceof AiError && (e.code === "OFF" || e.code === "CAP" || e.code === "REFUSED")) return { ok: false, reason: e.code };
+    if (e instanceof AiError && (e.code === "OFF" || e.code === "REFUSED")) return { ok: false, reason: e.code };
     return { ok: false, reason: "FAIL", note: e instanceof AiError && e.message !== e.code ? e.message.slice(0, 200) : undefined };
   }
 }

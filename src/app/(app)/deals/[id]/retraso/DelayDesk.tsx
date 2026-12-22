@@ -79,7 +79,7 @@ export function DelayDesk(p: Props) {
     startAi(async () => {
       const r = await proposeDelay(p.dealId, { tag, detail, newDate, lang, include });
       if (r.ok) { setSolution(r.solution); setBody(r.body); setEdited(true); setAiMsg(t("Propuesta de IA puesta en el correo. Léela y cambia lo que quieras antes de enviar.", "AI proposal placed in the email. Read it and change what you want before sending.")); }
-      else setAiMsg(r.reason === "off" ? t("La IA aún no está conectada. El correo de abajo ya está armado con los textos de la etiqueta.", "AI is not connected yet. The email below is already built from the tag's texts.") : r.reason === "cap" ? t("La IA llegó al tope del mes. El correo de abajo ya está armado con los textos de la etiqueta.", "AI reached this month's cap. The email below is already built from the tag's texts.") : t("La IA no respondió esta vez. Puedes seguir con el correo de abajo.", "AI did not answer this time. You can continue with the email below."));
+      else setAiMsg(r.reason === "off" ? t("La IA aún no está conectada. El correo de abajo ya está armado con los textos de la etiqueta.", "AI is not connected yet. The email below is already built from the tag's texts.") : t("La IA no respondió esta vez. Puedes seguir con el correo de abajo.", "AI did not answer this time. You can continue with the email below."));
     });
   };
 

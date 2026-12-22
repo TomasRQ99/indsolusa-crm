@@ -2,10 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { db } from "@/lib/db";
 
 // Claude API access for SOLU. The key lives only in the ANTHROPIC_API_KEY environment variable (Render → Environment).
-// Every call is recorded in AiUsage with its cost; once the month reaches AI_MONTHLY_CAP_USD, AI features pause until next month.
+// Every call is recorded in AiUsage with its cost, so the month's spend can be seen. There is no monthly cap in SOLU
+// (owner, 2026-12-21): the only limit is the credit and the spend limits of the company's Anthropic account.
 
 export const AI_MODEL = "claude-opus-5-5";
-// USD per million tokens (input, output). Unknown models are priced high so the cap errs on the safe side.
+// USD per million tokens (input, output). Unknown models are priced high so the month's spend errs on the high side.
 const PRICES: Record<string, [number, number]> = {
   "claude-opus-5-5": [4, 20],
   "claude-opus-5": [5, 25],
@@ -24,10 +25,6 @@ export const aiConfigured = () => !!aiKey();
 /** For the AI page when the key is not seen: the NAMES (never the values) of the variables on this server that look
  *  like an AI key, and whether each one is empty. */
 export const aiKeyHints = () => Object.keys(process.env).filter((n) => /anthropic|claude/i.test(n) && /key|token/i.test(n)).sort().map((n) => ({ name: n, empty: !cleanKey(process.env[n]), accepted: KEY_NAMES.includes(n) }));
-export const monthlyCap = () => {
-  const v = Number(process.env.AI_MONTHLY_CAP_USD ?? "20");
-  return Number.isFinite(v) && v >= 0 ? v : 20;
-};
 
 export async function aiSpentThisMonth() {
   const now = new Date();
@@ -36,12 +33,9 @@ export async function aiSpentThisMonth() {
   return { usd: Number(r._sum.costUsd ?? 0), calls: r._count };
 }
 
-export type AiGate = { ok: true } | { ok: false; reason: "OFF" | "CAP" };
+export type AiGate = { ok: true } | { ok: false; reason: "OFF" };
 export async function aiGate(): Promise<AiGate> {
   if (!aiConfigured()) return { ok: false, reason: "OFF" };
-  const { usd } = await aiSpentThisMonth();
-  // Keep a small margin so one more call can't jump far past the cap.
-  if (usd + 0.1 > monthlyCap()) return { ok: false, reason: "CAP" };
   return { ok: true };
 }
 
@@ -61,7 +55,7 @@ let client: Anthropic | null = null;
 const getClient = () => (client ??= new Anthropic({ apiKey: aiKey(), timeout: 60_000, maxRetries: 1 }));
 
 export class AiError extends Error {
-  constructor(public code: "OFF" | "CAP" | "REFUSED" | "BAD_OUTPUT" | "RATE" | "AUTH" | "API", message?: string) { super(message ?? code); }
+  constructor(public code: "OFF" | "REFUSED" | "BAD_OUTPUT" | "RATE" | "AUTH" | "API", message?: string) { super(message ?? code); }
 }
 
 /**

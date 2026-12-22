@@ -10,12 +10,16 @@ import { Popovers } from "@/components/Popovers";
 import { createNeedFromContext } from "../../productos/actions";
 import { replyLabel, supplierEvidence } from "@/lib/supplier-evidence";
 import { GOOD_FROM, RATING_POINTS, WEAK_UNDER, isGood, problemLabel, scoreText, summarize } from "@/lib/supplier-rating";
+import { REP_LEVELS, repLevel, repWhy, reputations } from "@/lib/supplier-reputation";
+import { SagrilaftBlock } from "@/components/Sagrilaft";
+import { isGerencia } from "@/lib/permissions";
 
-export default async function Supplier360({ params }: { params: Promise<{ id: string }> }) {
+export default async function Supplier360({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
   const { id } = await params;
+  const sp = await searchParams;
   const [s, customers] = await Promise.all([
     db.supplier.findUnique({ where: { id }, include: supplierInclude }),
     db.account.findMany({ where: { deals: { some: { supplierPos: { some: { supplierId: id } } } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
@@ -26,6 +30,8 @@ export default async function Supplier360({ params }: { params: Promise<{ id: st
   // The team's own ratings, one per purchase that arrived (owner, 2026-12-03).
   const ratings = await db.supplierRating.findMany({ where: { supplierId: s.id }, orderBy: { createdAt: "desc" }, include: { supplierPo: { select: { id: true, code: true } } } });
   const rsum = summarize(ratings);
+  // Internal reputation: one number from the arrivals SOLU measured, the team's rating and the reports.
+  const rep = (await reputations([s.id])).get(s.id) ?? null;
   const [ev, rfqs, docs] = await Promise.all([
     supplierEvidence([s.id]).then((m) => m.get(s.id)!),
     db.rfqRecipient.findMany({ where: { supplierId: s.id }, orderBy: { rfq: { createdAt: "desc" } }, take: 12, select: { id: true, status: true, sentAt: true, answeredAt: true, rfq: { select: { id: true, code: true, items: true, createdAt: true } } } }),
@@ -65,8 +71,8 @@ export default async function Supplier360({ params }: { params: Promise<{ id: st
   const products = [...prodMap.values()].sort((a, b) => +b.last - +a.last);
 
   // Active commitments
-  const openPos = s.pos.filter((p) => p.releasedAt && !p.receivedAt);
-  const unpaid = s.pos.flatMap((p) => p.requirements.filter((r) => !r.payments.some((x) => x.executedAt)).map((r) => ({ p, r })));
+  const openPos = s.pos.filter((p) => p.releasedAt && !p.receivedAt && !p.cancelledAt);
+  const unpaid = s.pos.filter((p) => !p.cancelledAt).flatMap((p) => p.requirements.filter((r) => !r.payments.some((x) => x.executedAt)).map((r) => ({ p, r })));
 
   // Recovery & exception history
   type H = { at: Date; title: string; detail: string; tone: string; href?: string };
@@ -129,6 +135,20 @@ export default async function Supplier360({ params }: { params: Promise<{ id: st
 
       <div className="jbody">
         <div className="jmain">
+          <SagrilaftBlock supplier={s} t={t} day={i.date} ok={sp.ok} err={sp.err} gerencia={isGerencia(user)} />
+          <section className="jblock" id="reputacion">
+            <div className="jbh"><b>{t("REPUTACIÓN INTERNA", "INTERNAL REPUTATION")}</b><span className="grow" />{rep?.score == null ? <span className="sig wait">{t("Sin historia todavía", "No history yet")}</span> : <span className={`sig ${repLevel(rep.score).tone}`}>{rep.score} {t("de 100", "of 100")} · {t(repLevel(rep.score).es, repLevel(rep.score).en)}</span>}</div>
+            {rep?.score == null ? (
+              <p className="src">{t("SOLU la calcula sola cuando llega la primera compra de este proveedor: compara el día en que llegó con la fecha en que se esperaba. Un proveedor nuevo no tiene mala reputación: no tiene ninguna.", "SOLU works it out by itself when the first purchase from this supplier arrives: it compares the day it arrived with the date it was expected. A new supplier has no bad reputation: it has none.")}</p>
+            ) : (
+              <>
+                <div className="rep-meter" aria-hidden><i className={repLevel(rep.score).tone} style={{ width: `${rep.score}%` }} /></div>
+                {rep.arrivals.measured > 0 && <p className="rep-counts"><span className="sig ok">{t(`${rep.arrivals.early} antes`, `${rep.arrivals.early} early`)}</span> <span className="sig ok">{t(`${rep.arrivals.onTime} justo a tiempo`, `${rep.arrivals.onTime} on time`)}</span> <span className={`sig ${rep.arrivals.late ? "risk" : "wait"}`}>{t(`${rep.arrivals.late} tarde`, `${rep.arrivals.late} late`)}</span></p>}
+                <ul className="plain rep-why">{repWhy(rep, i.es).map((x, k) => <li key={k}>{x}</li>)}</ul>
+                <p className="src">{t("Cómo se calcula: la mitad es la puntualidad (cada compra recibida completa: a tiempo o antes 100, hasta 3 días tarde 60, hasta 7 días 30, más de 7 días 0) y la otra mitad la calificación del equipo; si solo hay una de las dos, vale esa. Cada reporte resta. Niveles: ", "How it is worked out: half is punctuality (each purchase received in full: on time or early 100, up to 3 days late 60, up to 7 days 30, more than 7 days 0) and the other half is the team's rating; with only one of them, that one counts. Each report takes points away. Levels: ")}{REP_LEVELS.map((l, k) => (l.from > 0 ? `${t(l.es, l.en)} ${t("desde", "from")} ${l.from}` : `${t(l.es, l.en)} ${t("por debajo de", "under")} ${REP_LEVELS[k - 1].from}`)).join(" · ")}. {t("Esta reputación ordena a los proveedores al pedir cotización y mueve el puntaje de los vendedores encontrados en internet que ya son proveedores nuestros.", "This reputation orders the suppliers when asking for a quote and moves the score of the sellers found on the internet that are already our suppliers.")}</p>
+              </>
+            )}
+          </section>
           <section className="jblock" id="calificacion">
             <div className="jbh"><b>{t("CALIFICACIÓN DEL EQUIPO", "TEAM RATING")}</b><span className="grow" />{rsum.avg == null ? <span className="sig wait">{t("Sin calificar", "Not rated")}</span> : <span className={`sig ${rsum.avg >= GOOD_FROM ? "ok" : rsum.avg < WEAK_UNDER ? "risk" : "attn"}`}>{t(`${scoreText(rsum.avg, true)} de 5 · ${rsum.count} compra${rsum.count === 1 ? "" : "s"}`, `${scoreText(rsum.avg, false)} of 5 · ${rsum.count} purchase${rsum.count === 1 ? "" : "s"}`)}</span>}</div>
             {rsum.problems.length > 0 && (

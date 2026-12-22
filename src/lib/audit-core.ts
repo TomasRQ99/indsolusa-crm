@@ -13,13 +13,19 @@ export const AUDITED: Record<string, readonly string[] | "all"> = {
   Deal: ["sellerKey", "amount", "supplierCost", "freightCost", "otherCosts", "taxCost", "customsCost", "packingCost", "wireCost", "creditAmount","stage", "ownerId", "promisedDate", "poAcceptedAt", "creditExceptionById", "creditExceptionAt", "creditExceptionNote", "closedAt", "explorationId", "plantId", "originRef", "urgency"],
   DealItem: ["qty", "unitPrice", "code", "description"],
   SupplierRating: ["delivery", "price", "replies", "availability", "truth", "problems", "note", "ratedById"],
+  SupplierReview: ["reviewedAt", "validUntil", "result", "checks", "recordedById"],
+  PurchaseStudy: ["chosenKey", "chosenLabel", "reason", "decidedById"],
+  TariffCheck: ["confirmedAt", "confirmedBy", "confirmedNote"],
   Supplier: ["bankBeneficiary", "bankName", "bankAccount", "bankSwift", "bankVerifiedAt", "bankVerifiedById", "paymentTerms", "advancePct", "currency", "taxId", "isTest"],
   Quote: ["currency", "docFxRate", "docFxSource", "ivaExempt", "ivaExemptReason", "ivaPct", "status", "rev", "supplierCost", "freightCost", "otherCosts", "taxCost", "customsCost", "packingCost", "wireCost", "creditAmount", "fxRate", "protSale", "protCost", "protEsagra", "presentedAt", "decidedAt", "validityDays", "paymentTerms", "incoterm"],
   QuoteLine: ["qty", "unitPrice", "code", "description"],
   CustomerPO: "all",
+  // MI DÍA → Reuniones: who asked the assistant into a meeting, for which customer, and what happened to it. Never
+  // the link (it carries the meeting's passcode) and never what was said.
+  Meeting: ["title", "startsAt", "status", "accountId", "dealId", "ownerId", "screens", "sellerKey"],
   PoAcceptance: "all",
   PoResolution: "all",
-  SupplierPO: ["sentAt", "sentHow", "ackAt", "confirmedAt", "firstQuoteAmount", "firstQuoteRef", "negotiationNote", "amount", "currency", "releasedAt", "releasedByName", "version", "shipBy", "terms", "costNote"],
+  SupplierPO: ["sentAt", "sentHow", "ackAt", "confirmedAt", "firstQuoteAmount", "firstQuoteRef", "negotiationNote", "amount", "currency", "releasedAt", "releasedByName", "version", "shipBy", "terms", "costNote", "cancelledAt", "cancelledByName", "cancelReason", "cancelNote", "cancelResolved"],
   SupplierPOLine: ["qty", "unitCost", "code", "description"],
   PaymentRequirement: ["amount", "percent", "dueBy", "label"],
   SupplierPayment: "all",
@@ -127,6 +133,16 @@ export const AUDITED: Record<string, readonly string[] | "all"> = {
   DeliveryAttempt: "all",
   DeliveryRequirement: "all",
   DeliveryEvidence: ["kind", "name", "mime", "size", "uploadedByName"],
+  // Documents asked of accounting for a delivery (owner, 2026-12-17).
+  DocRequest: ["state", "wantsRemision", "wantsInvoice", "takenById", "remisionNumber", "invoiceNumber", "invoiceDate", "invoiceTotal", "question", "answer", "cancelReason"],
+  DocRequestFile: ["kind", "name", "mime", "size", "uploadedByName", "supersededAt"],
+  // Closing an order (owner, 2026-12-17). The summary itself is not copied into the log: it is on the row.
+  // Carriers' tracking numbers: the order closing reads them, so who corrected one is kept (2026-12-21).
+  Shipment: ["tracking"],
+  OrderClosing: ["closedByName", "closingDate", "missingReason", "reopenedAt", "reopenedByName", "reopenReason"],
+  TeamMailbox: ["address", "label", "addedByName", "removedAt", "removedByName"],
+  TeamMailboxAccess: ["mailboxId", "userId", "grantedByName"],
+  MailboxReply: ["boxKey", "fromAddr", "toAddr", "subject", "status", "sentByName"],
   GoodsReceipt: "all",
   GoodsReceiptLine: "all",
   StockLot: "all",

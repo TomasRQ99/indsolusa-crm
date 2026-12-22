@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { addDays, daysBetween, today } from "@/lib/domain";
-import { loadCredit, loadReceivables, loadSupplierPayments } from "@/lib/queries";
+import { loadCredit, loadPaymentWork, loadReceivables } from "@/lib/queries";
 import { stateLabel } from "@/lib/result";
 import { causeLabel, causeOf, CAUSE_KEYS, type CauseKey } from "@/lib/causes";
 import {
@@ -312,7 +312,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   }
 
   // ======================= MONTHLY =======================
-  const [receivables, payments, credit] = await Promise.all([loadReceivables(), loadSupplierPayments({ executedAt: null }), loadCredit()]);
+  const [receivables, payments, credit] = await Promise.all([loadReceivables(), loadPaymentWork({ executedAt: null }), loadCredit()]);
   const decisions: { key: string; title: string; detail: string; href: string; cta: string }[] = [];
   for (const { r, d } of openRecs.filter((x) => !x.r.selectedKey)) decisions.push({ key: `r${r.id}`, title: t(`Recovery sin opción elegida: ${jName(d)}`, `Recovery with no option chosen: ${jName(d)}`), detail: r.impact, href: `/deals/${d.id}/resultado#recovery`, cta: t("Decidir", "Decide") });
   for (const a of credit) for (const d of a.blocking) decisions.push({ key: `c${d.id}`, title: t(`Decidir el cupo de ${a.name}`, `Decide ${a.name}'s credit limit`), detail: t(`${d.code} supera el cupo por ${i.money(a.used - (a.limit ?? 0))}`, `${d.code} exceeds the limit by ${i.money(a.used - (a.limit ?? 0))}`), href: `/administracion/cupos#${a.id}`, cta: t("Ver opciones", "See options") });

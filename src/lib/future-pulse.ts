@@ -32,7 +32,7 @@ export async function futurePulse() {
     focusItems(null, pol.value),
     db.deal.findMany({ where: { internal: false, poAcceptedAt: { not: null }, stage: { not: "LOST" } }, select: { id: true, code: true, title: true, promisedDate: true, account: { select: { name: true } }, quotes: { where: { status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, take: 1, select: { protSale: true } }, invoices: { select: { amount: true } } } }),
     db.invoice.findMany({ select: { dueAt: true, amount: true, applications: { select: { amount: true, payment: { select: { reconciledAt: true } } } } } }),
-    db.supplierPayment.findMany({ where: { executedAt: null }, select: { amountUsd: true, dueBy: true } }),
+    db.supplierPayment.findMany({ where: { executedAt: null, OR: [{ supplierPo: { cancelledAt: null } }, { executions: { some: { state: { in: ["SENT", "UNCERTAIN"] } } } }] }, select: { amountUsd: true, dueBy: true } }),
   ]);
   const market = empty();
   for (const f of futures) put(market, horizonOf(f.expectedAt, T), 0);

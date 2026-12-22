@@ -1,5 +1,6 @@
 // Operaciones O8 · dispatch and delivery (module 11 §38–40, v1.2 §44). Pure: no database.
 // Dispatched, Delivered and Invoice Ready are three different facts and are never collapsed.
+import type { DocsState } from "./doc-request";
 
 type Txt = { es: string; en: string };
 export const RESOURCES: Record<string, Txt> = {
@@ -43,6 +44,8 @@ export type StateIn = {
   cancelled: boolean; hasInstruction: boolean; reqs: Req[]; checks: Record<string, unknown>;
   customerHold: boolean; scheduledFor: Date | null; dispatchedAt: Date | null; deliveredAt: Date | null;
   entryRequired: boolean; entryRef: string | null; invoiced: boolean;
+  /** Documents asked of accounting for this dispatch (doc-request.ts docsStateOf). */
+  docs: DocsState;
 };
 const open = (s: StateIn, phases: string[]) => s.reqs.filter((r) => phases.includes(r.phase) && !s.checks[r.id]);
 /** §44.1 state model. `missing` lists what holds the order where it is. */
@@ -57,12 +60,14 @@ export function dispatchState(s: StateIn): { key: StateKey; missing: Req[] } {
   if (s.dispatchedAt) return { key: "DISPATCHED", missing: open(s, ["AT_DELIVERY"]) };
   if (!s.hasInstruction) return { key: "INSTRUCTION_PENDING", missing: [] };
   const before = open(s, ["BEFORE_DISPATCH"]);
-  if (before.length) return { key: "WAITING_DOCUMENTS", missing: before };
+  if (before.length || s.docs === "WAITING") return { key: "WAITING_DOCUMENTS", missing: before };
   if (s.customerHold) return { key: "CUSTOMER_HOLD", missing: [] };
   return { key: s.scheduledFor ? "SCHEDULED" : "READY_TO_SCHEDULE", missing: [] };
 }
 /** May the order leave? Never without the instruction or with a BEFORE_DISPATCH requirement open. */
 export const canDispatch = (s: StateIn) => !s.cancelled && !s.dispatchedAt && !s.deliveredAt && s.hasInstruction && open(s, ["BEFORE_DISPATCH"]).length === 0 && !s.customerHold;
+/** Documents were asked of accounting and are not ready: the goods may leave, but someone writes why (owner, 2026-12-17). */
+export const leavesWithoutDocs = (s: StateIn) => canDispatch(s) && s.docs === "WAITING";
 /** May it be marked delivered? The AT_DELIVERY requirements are evidence of the handover itself. */
 export const canDeliver = (s: StateIn) => !!s.dispatchedAt && !s.deliveredAt && !s.cancelled && open(s, ["AT_DELIVERY"]).length === 0;
 

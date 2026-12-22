@@ -12,7 +12,7 @@ import { DUTY_STALE_MS, dutyValues, dutyView, launchDutyCheck, type DutyView } f
 // "Calcular con IA" beside Impuestos on the cost sheet (owner, 2026-11-30). Called from the block itself
 // (components/DutyCheck.tsx), which sits inside the sheet's form: nothing here saves the sheet.
 
-export type DutyStart = { ok: true; check: DutyView } | { ok: false; reason: "OFF" | "CAP" | "PIECES" | "FROM" };
+export type DutyStart = { ok: true; check: DutyView } | { ok: false; reason: "OFF" | "PIECES" | "FROM" };
 
 const country = (v: unknown) => cleanCountryOrAdded(v) ?? "";
 

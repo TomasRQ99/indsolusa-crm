@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { today } from "@/lib/domain";
+import { docsStateOf } from "@/lib/doc-request";
 import { RESOURCES, STATES, aging, dispatchState, type Line, type StateKey } from "@/lib/dispatch-rules";
 
 // Operaciones O8 · every open dispatch order by where it is. Dispatched, Delivered and Invoice Ready stay apart.
@@ -16,14 +17,14 @@ export default async function DispatchListPage() {
   const [rows, pending] = await Promise.all([
     db.dispatchOrder.findMany({
       where: { cancelledAt: null, OR: [{ deliveredAt: null }, { delivery: { invoice: null } }] }, orderBy: { createdAt: "asc" },
-      include: { deal: { select: { id: true, code: true, title: true, promisedDate: true, account: { select: { name: true, requiresReceptionCode: true, deliveryRequirements: { where: { active: true }, select: { id: true, phase: true, text: true } } } }, dispatches: { where: { supersededAt: null }, select: { id: true }, take: 1 } } }, delivery: { select: { receptionCode: true, invoice: { select: { issuedAt: true } } } } },
+      include: { deal: { select: { id: true, code: true, title: true, promisedDate: true, account: { select: { name: true, requiresReceptionCode: true, deliveryRequirements: { where: { active: true }, select: { id: true, phase: true, text: true } } } }, dispatches: { where: { supersededAt: null }, select: { id: true }, take: 1 } } }, delivery: { select: { receptionCode: true, invoice: { select: { issuedAt: true } } } }, docRequests: { where: { state: { not: "CANCELLED" } }, select: { state: true, code: true } } },
     }),
     // Journeys with an accepted PO, something still to deliver and no open dispatch order.
     db.deal.findMany({ where: { internal: false, poAcceptedAt: { not: null }, resultAchievedAt: null, stage: { not: "LOST" }, dispatchOrders: { none: { cancelledAt: null, deliveredAt: null } }, deliveries: { none: {} } }, orderBy: { promisedDate: "asc" }, take: 30, select: { id: true, code: true, title: true, promisedDate: true, account: { select: { name: true } }, stockLots: { where: { state: "COMMITTED", outAt: null }, select: { qty: true } } } }),
   ]);
   const T = today();
   const items = rows.map((o) => {
-    const st = dispatchState({ cancelled: false, hasInstruction: o.deal.dispatches.length > 0, reqs: o.deal.account.deliveryRequirements, checks: (o.checks ?? {}) as Record<string, unknown>, customerHold: !!o.customerHoldSince, scheduledFor: o.scheduledFor, dispatchedAt: o.dispatchedAt, deliveredAt: o.deliveredAt, entryRequired: o.deal.account.requiresReceptionCode, entryRef: o.delivery?.receptionCode ?? null, invoiced: !!o.delivery?.invoice });
+    const st = dispatchState({ cancelled: false, hasInstruction: o.deal.dispatches.length > 0, reqs: o.deal.account.deliveryRequirements, checks: (o.checks ?? {}) as Record<string, unknown>, customerHold: !!o.customerHoldSince, scheduledFor: o.scheduledFor, dispatchedAt: o.dispatchedAt, deliveredAt: o.deliveredAt, entryRequired: o.deal.account.requiresReceptionCode, entryRef: o.delivery?.receptionCode ?? null, invoiced: !!o.delivery?.invoice, docs: docsStateOf(o.docRequests) });
     return { o, st, ag: aging({ readyAt: o.createdAt, dispatchedAt: o.dispatchedAt, deliveredAt: o.deliveredAt, invoicedAt: null, customerHoldSince: o.customerHoldSince }, new Date()) };
   });
   const inWarehouse = pending.filter((d) => d.stockLots.length > 0);
@@ -60,7 +61,7 @@ export default async function DispatchListPage() {
                   <td className="small">{(o.lines as unknown as Line[]).map((l) => `${l.qty} × ${l.code ?? l.description}`).join(" · ").slice(0, 90)}</td>
                   <td className="small">{t(RESOURCES[o.resourceKind]?.es ?? o.resourceKind, RESOURCES[o.resourceKind]?.en ?? o.resourceKind)}{o.scheduledFor && !o.dispatchedAt && <span className="src block">{i.day(o.scheduledFor)}</span>}</td>
                   <td className={`mono small${o.deal.promisedDate && !o.deliveredAt && o.deal.promisedDate < T ? " risk-t" : ""}`}>{o.deal.promisedDate ? i.day(o.deal.promisedDate) : "—"}</td>
-                  <td className="small">{st.missing.length ? st.missing.map((m) => m.text).join(" · ").slice(0, 90) : key === "CUSTOMER_HOLD" ? o.customerHoldReason : "—"}</td>
+                  <td className="small">{key === "WAITING_DOCUMENTS" && docsStateOf(o.docRequests) === "WAITING" && <span className="block">{t("Documentos de contabilidad", "Documents from accounting")} · {o.docRequests.filter((r) => r.state !== "READY").map((r) => r.code).join(", ")}</span>}{st.missing.length ? st.missing.map((m) => m.text).join(" · ").slice(0, 90) : key === "WAITING_DOCUMENTS" ? null : key === "CUSTOMER_HOLD" ? o.customerHoldReason : "—"}</td>
                 </tr>
               ))}</tbody>
             </table></div>

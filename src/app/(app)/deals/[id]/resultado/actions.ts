@@ -160,7 +160,7 @@ export async function createContinuity(dealId: string, fd: FormData) {
 export async function closeJourney(dealId: string, fd: FormData) {
   const { user, deal, i } = await loadDeal(dealId);
   if (deal.closedAt) back(dealId, "ok=ya-cerrado");
-  const blocking = closureChecks(deal, i).filter((c) => c.key !== "learning" && !c.ok);
+  const blocking = closureChecks(deal, i).filter((c) => !c.optional && !c.ok);
   if (blocking.length) back(dealId, "err=no-listo");
   const summary = txt(fd, "summary", 2000);
   const learning = txt(fd, "learning", 300);

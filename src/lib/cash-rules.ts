@@ -139,18 +139,23 @@ export function delayAttribution(start: Date, end: Date, blockers: { blockedSinc
 
 // ---------- Invoice confirmation (§59) ----------
 
-export const STEP_KINDS = ["SUBMITTED", "RECEIVED", "ACCEPTED", "REJECTED", "APPROVED_FOR_PAYMENT"] as const;
+// GOODS_RECEIVED (owner, 2026-12-17): the customer's confirmation that the goods arrived. With "received" and
+// "accepted" it makes the three confirmations of a Colombian electronic invoice ("los tres acuses").
+export const STEP_KINDS = ["SUBMITTED", "RECEIVED", "GOODS_RECEIVED", "ACCEPTED", "REJECTED", "APPROVED_FOR_PAYMENT"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 export type ConfStage = "ISSUED" | StepKind;
 export const STEP_LABEL: Record<ConfStage, [string, string]> = {
   ISSUED: ["Emitida · radicación sin registrar", "Issued · no submission recorded"],
   SUBMITTED: ["Radicada", "Submitted"],
   RECEIVED: ["Recibida por el cliente", "Received by the customer"],
+  GOODS_RECEIVED: ["Mercancía recibida por el cliente", "Goods received by the customer"],
   ACCEPTED: ["Aceptada", "Accepted"],
   REJECTED: ["Rechazada", "Rejected"],
   APPROVED_FOR_PAYMENT: ["Aprobada para pago", "Approved for payment"],
 };
-const RANK: Record<ConfStage, number> = { ISSUED: 0, SUBMITTED: 1, RECEIVED: 2, REJECTED: 2, ACCEPTED: 3, APPROVED_FOR_PAYMENT: 4 };
+const RANK: Record<ConfStage, number> = { ISSUED: 0, SUBMITTED: 1, RECEIVED: 2, REJECTED: 2, GOODS_RECEIVED: 3, ACCEPTED: 4, APPROVED_FOR_PAYMENT: 5 };
+/** Stages where the customer has the invoice and has not accepted it yet. */
+export const awaitsAcceptance = (stage: ConfStage) => stage === "SUBMITTED" || stage === "RECEIVED" || stage === "GOODS_RECEIVED";
 
 /** Where the invoice is in the customer's process, from the steps on record. A rejection stands until it is
  *  submitted again; otherwise the furthest step wins (a later "received" never undoes an acceptance). */
@@ -167,6 +172,31 @@ export function confirmationOf(steps: { kind: string; at: Date; createdAt: Date;
     if (stage === "REJECTED" || RANK[k] >= RANK[stage]) { stage = k; at = s.at; reason = null; }
   }
   return { stage, at, reason, acceptedAt, submittedAt, confirmed: stage === "ACCEPTED" || stage === "APPROVED_FOR_PAYMENT" };
+}
+
+// ---------- The three confirmations of a Colombian electronic invoice ----------
+
+export const ACKS = ["RECEIVED", "GOODS_RECEIVED", "ACCEPTED"] as const;
+export type Ack = (typeof ACKS)[number];
+export const ACK_LABEL: Record<Ack, [string, string]> = {
+  RECEIVED: ["Factura recibida", "Invoice received"],
+  GOODS_RECEIVED: ["Mercancía recibida", "Goods received"],
+  ACCEPTED: ["Factura aceptada", "Invoice accepted"],
+};
+/** The date of each confirmation, from the steps on record. A rejection wipes them until the invoice is submitted
+ *  again, as in confirmationOf. Recorded twice, the one typed last wins: that is how a wrong date is corrected. */
+export function dianAcks(steps: { kind: string; at: Date; createdAt: Date; reason?: string | null }[]) {
+  const xs = [...steps].sort((a, b) => +a.at - +b.at || +a.createdAt - +b.createdAt);
+  const got: Record<Ack, { at: Date; createdAt: Date } | null> = { RECEIVED: null, GOODS_RECEIVED: null, ACCEPTED: null };
+  let rejected: { at: Date; reason: string | null } | null = null;
+  for (const s of xs) {
+    if (s.kind === "REJECTED") { rejected = { at: s.at, reason: s.reason ?? null }; got.RECEIVED = got.GOODS_RECEIVED = got.ACCEPTED = null; continue; }
+    if (rejected) { if (s.kind === "SUBMITTED") rejected = null; continue; }
+    const k: Ack | null = s.kind === "RECEIVED" || s.kind === "GOODS_RECEIVED" ? s.kind : s.kind === "ACCEPTED" || s.kind === "APPROVED_FOR_PAYMENT" ? "ACCEPTED" : null;
+    if (k && (!got[k] || +s.createdAt >= +got[k]!.createdAt)) got[k] = { at: s.at, createdAt: s.createdAt };
+  }
+  const dates: Record<Ack, Date | null> = { RECEIVED: got.RECEIVED?.at ?? null, GOODS_RECEIVED: got.GOODS_RECEIVED?.at ?? null, ACCEPTED: got.ACCEPTED?.at ?? null };
+  return { dates, rejected, missing: ACKS.filter((k) => !dates[k]), complete: !rejected && ACKS.every((k) => !!dates[k]) };
 }
 
 // ---------- Payment promise (§61) ----------

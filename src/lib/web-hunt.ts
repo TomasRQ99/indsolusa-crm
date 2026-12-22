@@ -403,6 +403,7 @@ export function sizeText(l: Logistics, n2: (v: number) => string, t: T): string 
 
 export const failText = (code: string | null, t: T) => ({
   OFF: t("La inteligencia artificial no está conectada.", "The AI is not connected."),
+  // Only on searches made before 2026-12-21, when SOLU still paused AI at a monthly cap: kept for those old records.
   CAP: t("Se alcanzó el tope mensual de la inteligencia artificial.", "The AI's monthly cap was reached."),
   AUTH: t("El servicio de IA rechazó la llave.", "The AI service rejected the key."),
   RATE: t("El servicio de IA está ocupado en este momento.", "The AI service is busy right now."),

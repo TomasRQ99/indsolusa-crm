@@ -146,10 +146,10 @@ export async function futureBridge(seller: string | null = null) {
       quotes: { where: { status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, take: 1, select: { protSale: true, protEsagra: true } },
       invoices: { select: { amount: true } },
       deliveries: { where: { invoice: null }, select: { lines: { select: { qty: true, dealItem: { select: { unitPrice: true } } } } } },
-      supplierPos: { where: { releasedAt: { not: null } }, select: { id: true }, take: 1 }, dispatchOrders: { where: { cancelledAt: null }, select: { id: true }, take: 1 }, stockLots: { where: { state: "COMMITTED" }, select: { id: true }, take: 1 },
+      supplierPos: { where: { releasedAt: { not: null }, cancelledAt: null }, select: { id: true }, take: 1 }, dispatchOrders: { where: { cancelledAt: null }, select: { id: true }, take: 1 }, stockLots: { where: { state: "COMMITTED" }, select: { id: true }, take: 1 },
     } }),
     db.invoice.findMany({ where: seller ? { deal: own } : {}, select: { amount: true, esagraAtIssue: true, accountId: true, account: { select: { name: true } }, applications: { select: { amount: true, payment: { select: { reconciledAt: true } } } } } }),
-    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null, currency: "USD", ...(seller ? { deal: own } : {}) }, select: { amount: true, supplierId: true, supplier: { select: { name: true } } } }),
+    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null, cancelledAt: null, currency: "USD", ...(seller ? { deal: own } : {}) }, select: { amount: true, supplierId: true, supplier: { select: { name: true } } } }),
   ]);
   const items = views.items;
   const needs = items.filter((x) => !x.quoteStatus), drafts = items.filter((x) => x.quoteStatus === "DRAFT"), presented = items.filter((x) => x.quoteStatus === "PRESENTED");

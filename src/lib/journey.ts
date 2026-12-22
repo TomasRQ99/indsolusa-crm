@@ -19,7 +19,9 @@ export const journeyInclude = {
   owner: { select: { id: true, name: true } },
   items: { include: { deliveryLines: { select: { qty: true } } }, orderBy: { id: "asc" } },
   files: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, size: true, mime: true, createdAt: true, uploadedByName: true } },
+  // A cancelled order is history, not a purchase in progress: it shows on its own page and in the list (part 4).
   supplierPos: {
+    where: { cancelledAt: null },
     include: { supplier: true, payments: { orderBy: { createdAt: "desc" }, include: { executions: true } } },
     orderBy: { createdAt: "asc" },
   },

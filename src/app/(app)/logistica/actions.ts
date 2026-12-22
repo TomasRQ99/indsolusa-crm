@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { assertCanEditOps } from "@/lib/permissions";
 import { refreshApp } from "@/lib/revalidate";
 import { addDays, nextCode, today } from "@/lib/domain";
+import { linkToDelivery } from "@/lib/doc-requests";
 import { makeI18n } from "@/lib/i18n";
 import { buildShipment, defaultDocs, LAST_MILE_DAYS, CLEARANCE_DAYS, shipInclude, type OptKey, type ShipDoc } from "@/lib/logistics";
 import { isDomestic } from "@/lib/purchasing";
@@ -31,10 +32,23 @@ async function load(id: string) {
 const fact = (userId: string, s: { dealId: string; deal: { accountId: string } }, subject: string, source: string | null) =>
   db.activity.create({ data: { type: "NOTE", subject: subject.slice(0, 200), userId, accountId: s.deal.accountId, dealId: s.dealId, phase: "execute", source } });
 
+/** The carrier's tracking number, added or corrected on the shipment itself at any stage, also once it was received
+ *  (owner, 2026-12-21): the order closing reads it from here, and a wrong number is fixed in its own record. */
+export async function saveShipmentTracking(id: string, fd: FormData) {
+  const { user, s } = await load(id);
+  const tracking = txt(fd, "tracking", 80);
+  if (!tracking) return back(id, "err=guia#guia");
+  const was = s.tracking?.trim() || null;
+  if (tracking === was) return back(id, "ok=guia#guia");
+  await db.shipment.update({ where: { id }, data: { tracking } });
+  await fact(user.id, s, was ? `Guía del envío ${s.code} corregida: ${was} → ${tracking}` : `Guía del envío ${s.code} registrada: ${tracking}`, null);
+  back(id, "ok=guia#guia");
+}
+
 /** Record an external shipment: carrier + tracking + ETA. Contents default to what is still undelivered. */
 export async function recordShipment(dealId: string, fd: FormData) {
   const user = await requireUser();
-  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, include: { items: { include: { deliveryLines: { select: { qty: true } } } }, supplierPos: { include: { supplier: true } }, account: true } });
+  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, include: { items: { include: { deliveryLines: { select: { qty: true } } } }, supplierPos: { where: { cancelledAt: null }, include: { supplier: true } }, account: true } });
   assertCanEditOps(user, deal.ownerId);
   const carrierName = txt(fd, "carrierName", 120);
   if (!carrierName) redirect(`/deals/${dealId}?tab=execute&ok=envio-sin-dato`);
@@ -141,6 +155,7 @@ export async function confirmReceipt(id: string, fd: FormData) {
       const code = await nextCode("REM", "delivery", tx);
       const d = await tx.delivery.create({ data: { code, dealId: s.dealId, deliveredAt: today(), deliveredBy: s.carrierName, receivedByName: by, podReceived: true, notes: `Desde envío ${s.code}${s.tracking ? ` · ${s.tracking}` : ""}`, lines: { create: lines.map((l) => ({ dealItemId: l.dealItemId!, qty: l.qty })) } } });
       deliveryId = d.id;
+      await linkToDelivery(tx, s.dealId, d.id, lines.map((l) => ({ dealItemId: l.dealItemId!, qty: l.qty })));
     }
     const n = await tx.shipment.updateMany({ where: { id, receipt: { not: "CONFIRMED" } }, data: { receipt: "CONFIRMED", receivedAt: today(), receivedByName: by, receiptNote: txt(fd, "note", 300), deliveryId, deliveredAt: s.deliveredAt ?? today() } });
     if (!n.count) throw new Error("already confirmed");

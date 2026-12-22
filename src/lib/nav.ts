@@ -44,6 +44,7 @@ export const MODULES: NavModule[] = [
       { href: "/mi-dia/panorama", es: "Mi panorama", en: "My outlook" },
       { href: "/mi-plan", es: "Mi semana", en: "My week" },
       { href: "/mi-dia/calendario", es: "Calendario de casos", en: "Case calendar" },
+      { href: "/mi-dia/reuniones", es: "Reuniones", en: "Meetings" },
       { href: "/mi-dia/equipo", es: "Comparar equipo", en: "Compare the team" },
       { href: "/tasks", es: "Pendientes", en: "To-dos" },
       { href: "/comunicacion", es: "Comunicación", en: "Communication" },
@@ -113,6 +114,7 @@ export const MODULES: NavModule[] = [
     // Módulo 14: many sections, shown one group at a time. FIN = the roles that run the money side.
     tabs: [
       { href: "/administracion", es: "Inicio", en: "Home", group: "hoy" },
+      { href: "/administracion/documentos", es: "Documentos por elaborar", en: "Documents to prepare", group: "hoy", roles: ["GERENCIA", "FINANZAS", "ADMINISTRACION"] },
       { href: "/administracion/exposicion", es: "Riesgo de los recursos", en: "Resources at risk", group: "hoy", roles: FIN },
       { href: "/administracion/tesoreria", es: "Tesorería", en: "Treasury", group: "dinero", roles: FIN },
       { href: "/administracion/cobrar", es: "Cuentas por cobrar", en: "Receivables", group: "dinero" },
@@ -164,6 +166,7 @@ export const MODULES: NavModule[] = [
       { href: "/equipo/roles", es: "Acuerdos de rol", en: "Role agreements", group: "organizacion" },
       { href: "/equipo/organizacion", es: "Desarrollo organizacional", en: "Organizational development", group: "organizacion", adminOnly: true },
       { href: "/admin/users", es: "Personas y datos", en: "People & data", group: "ajustes", adminOnly: true },
+      { href: "/admin/buzones", es: "Buzones compartidos", en: "Shared mailboxes", group: "ajustes", adminOnly: true },
       { href: "/admin/trabajos", es: "Trabajos en segundo plano", en: "Background work", group: "ajustes", adminOnly: true },
       { href: "/profile/pendientes", es: "Pendientes por aprobar", en: "Pending approvals", group: "ajustes" },
       { href: "/profile", es: "Mi perfil", en: "My profile", group: "ajustes" },

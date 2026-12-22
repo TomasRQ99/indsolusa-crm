@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { makeI18n } from "@/lib/i18n";
 import { canManageAll } from "@/lib/permissions";
-import { aiConfigured, aiKeyHints, aiSpentThisMonth, aiUsageByFeature, monthlyCap } from "@/lib/ai";
+import { aiConfigured, aiKeyHints, aiSpentThisMonth, aiUsageByFeature } from "@/lib/ai";
 import { testAiConnection } from "./actions";
 
 // Inteligencia artificial: is the company's AI key connected, does it work, how much it has spent this month, and
@@ -13,6 +13,7 @@ const FEATURES: { keys: string[]; es: string; en: string; whereEs: string; where
   { keys: ["PART_WEB"], es: "Buscar en internet", en: "Search the internet", whereEs: "MERCADO → Localizar repuestos", whereEn: "MARKET → Find parts", href: "/localizar" },
   { keys: ["PROFORMA_READ"], es: "Llenar con IA (leer la proforma del proveedor)", en: "Fill in with AI (read the supplier's proforma)", whereEs: "En la Liquidación de costos, arriba de las piezas", whereEn: "On the Cost settlement, above the pieces", href: "/deals" },
   { keys: ["DUTY_WEB"], es: "Calcular impuestos con IA", en: "Calculate taxes with AI", whereEs: "En la Liquidación de costos, arriba de «Impuestos»", whereEn: "On the Cost settlement, above “Taxes”", href: "/deals" },
+  { keys: ["TARIFF_WEB"], es: "Posición arancelaria y restricciones (Revisar con IA)", en: "Tariff heading and restrictions (Check with AI)", whereEs: "En la Necesidad, pestaña Localizar", whereEn: "On the Need, Locate tab", href: "/deals" },
   { keys: ["PART_PHOTO"], es: "Buscar por foto", en: "Search by photo", whereEs: "MERCADO → Localizar repuestos", whereEn: "MARKET → Find parts", href: "/localizar" },
   { keys: ["mail-progress", "mail-offer", "mail-rewrite", "mail-translate"], es: "Redactar y reescribir con IA (correos de una Necesidad)", en: "Draft and rewrite with AI (emails of a Need)", whereEs: "En el correo, bloque «Reescribir con IA»", whereEn: "On the email, “Rewrite with AI” block", href: "/cotizaciones" },
   { keys: ["mail-delay"], es: "Proponer con IA (aviso de retraso)", en: "Propose with AI (delay notice)", whereEs: "En una Necesidad atrasada · Aviso de retraso", whereEn: "On a late Need · Delay notice", href: "/mi-dia" },
@@ -27,9 +28,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
   const { t } = i;
   const can = canManageAll(user) || user.role === "ADMINISTRACION";
   const on = aiConfigured();
-  const cap = monthlyCap();
   const [spent, usage] = await Promise.all([aiSpentThisMonth(), aiUsageByFeature()]);
-  const paused = on && spent.usd + 0.1 > cap;
   const hints = on ? [] : aiKeyHints();
   const usd = (v: number) => `USD ${v.toFixed(2)}`;
   const of = (keys: string[]) => usage.filter((u) => keys.includes(u.feature)).reduce((a, u) => ({ calls: a.calls + u.calls, usd: a.usd + u.usd }), { calls: 0, usd: 0 });
@@ -37,7 +36,6 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
   const errs: Record<string, string> = {
     permiso: t("La prueba la hacen Gerencia, Dirección Comercial o Administración.", "The test is run by Management, the Commercial Director or Administration."),
     OFF: t("No hay llave conectada en este servidor. Sigue los pasos de «Cómo conectar la llave», abajo.", "No key is connected on this server. Follow the steps under “How to connect the key”, below."),
-    CAP: t("La IA está en pausa: ya se gastó el tope de este mes. Vuelve sola el primer día del mes, o Gerencia sube el tope en Render (AI_MONTHLY_CAP_USD).", "AI is paused: this month's cap has been spent. It comes back by itself on the first day of the month, or Management raises the cap in Render (AI_MONTHLY_CAP_USD)."),
     AUTH: t("Anthropic no aceptó la llave. Suele ser una llave mal copiada, borrada o de otra cuenta: crea una nueva en la consola de Anthropic y pégala completa en Render.", "Anthropic did not accept the key. It is usually a key that was copied badly, deleted or from another account: create a new one in the Anthropic console and paste all of it in Render."),
     RATE: t("Anthropic dice que hay demasiadas solicitudes en este momento. Espera un minuto y prueba de nuevo.", "Anthropic says there are too many requests right now. Wait a minute and test again."),
     REFUSED: t("La IA respondió, pero rechazó la prueba. La llave funciona; prueba de nuevo.", "AI answered, but declined the test. The key works; test again."),
@@ -52,9 +50,9 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
       {sp.err && errs[sp.err] && <div className="note risk" role="alert">{errs[sp.err]}{sp.msg && (sp.err === "API" || sp.err === "AUTH") ? <span className="src block">{t("Anthropic respondió: ", "Anthropic answered: ")}{sp.msg}</span> : null}</div>}
 
       <section className="sum">
-        <div data-tone={on && !paused ? "ok" : "attn"}><span className="k">{t("Llave de IA", "AI key")}</span><span className="v">{!on ? t("Sin conectar", "Not connected") : paused ? t("En pausa", "Paused") : t("Conectada", "Connected")}</span><span className="s">{!on ? t("las opciones de IA están apagadas", "the AI options are off") : paused ? t("se gastó el tope del mes", "the month's cap was spent") : t("las opciones de IA están encendidas", "the AI options are on")}</span></div>
+        <div data-tone={on ? "ok" : "attn"}><span className="k">{t("Llave de IA", "AI key")}</span><span className="v">{on ? t("Conectada", "Connected") : t("Sin conectar", "Not connected")}</span><span className="s">{on ? t("las opciones de IA están encendidas", "the AI options are on") : t("las opciones de IA están apagadas", "the AI options are off")}</span></div>
         <div><span className="k">{t("Gastado este mes", "Spent this month")}</span><span className="v">{usd(spent.usd)}</span><span className="s">{t(`${spent.calls} uso(s)`, `${spent.calls} use(s)`)}</span></div>
-        <div><span className="k">{t("Tope del mes", "Month's cap")}</span><span className="v">{usd(cap)}</span><span className="s">{t("al llegar, la IA se pausa hasta el mes siguiente", "on reaching it, AI pauses until next month")}</span></div>
+        <div><span className="k">{t("Tope del mes", "Month's cap")}</span><span className="v">{t("Sin tope", "No cap")}</span><span className="s">{t("SOLU no pausa la IA por gasto: el límite es el saldo de la cuenta de Anthropic", "SOLU does not pause AI for spending: the limit is the Anthropic account's credit")}</span></div>
       </section>
 
       {!on && can && (
@@ -97,7 +95,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
           <li>{t("En Render, abre el servicio de SOLU y «Environment». En la variable ANTHROPIC_API_KEY pega la llave y guarda. Render reinicia SOLU en unos minutos.", "In Render, open the SOLU service and “Environment”. Paste the key into the ANTHROPIC_API_KEY variable and save. Render restarts SOLU in a few minutes.")}</li>
           <li>{t("Vuelve a esta página y haz clic en «Probar la conexión».", "Come back to this page and click “Test the connection”.")}</li>
         </ol>
-        <p className="src">{t("La llave es como una contraseña con saldo: nunca la pegues en un correo, un chat o una pantalla de SOLU. El tope del mes se cambia en Render, en la variable AI_MONTHLY_CAP_USD.", "The key is like a password with credit: never paste it into an email, a chat or a SOLU screen. The month's cap is changed in Render, in the AI_MONTHLY_CAP_USD variable.")}</p>
+        <p className="src">{t("La llave es como una contraseña con saldo: nunca la pegues en un correo, un chat o una pantalla de SOLU. SOLU no tiene tope mensual: para limitar el gasto, pon un límite o apaga la recarga automática en «Billing» de la consola de Anthropic.", "The key is like a password with credit: never paste it into an email, a chat or a SOLU screen. SOLU has no monthly cap: to limit spending, set a limit or turn off automatic top-up under “Billing” in the Anthropic console.")}</p>
       </section>
     </>
   );

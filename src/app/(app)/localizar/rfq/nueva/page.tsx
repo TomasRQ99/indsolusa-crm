@@ -12,6 +12,7 @@ import { journeyUrgency } from "@/lib/urgency";
 import { createRfq } from "../../ofertas/actions";
 import { supplierEvidence } from "@/lib/supplier-evidence";
 import { isGood, ratingSummaries } from "@/lib/supplier-rating";
+import { reputations } from "@/lib/supplier-reputation";
 import { SupplierEvidenceLine } from "@/components/SupplierEvidenceLine";
 import { rfqAskContext } from "@/lib/supply";
 import { ASK_LEVEL, RFQ_ASKS, askLines } from "@/lib/supply-rules";
@@ -42,7 +43,9 @@ export default async function NewRfq({ searchParams }: { searchParams: Promise<{
   // supplier the team rated well comes before the rest even if it never sold or quoted these parts.
   const ratings = await ratingSummaries();
   const rank = (s: { id: string; name: string }) => (sold.has(s.id) ? 0 : brands.some((b) => fold(s.name).includes(b)) ? 1 : isGood(ratings.get(s.id)) ? 2 : 3);
-  const score = (s: { id: string }) => ratings.get(s.id)?.avg ?? -1;
+  // Inside each group, the better internal reputation first; without one, the team's rating (on the same 0-100 scale).
+  const reps = await reputations();
+  const score = (s: { id: string }) => reps.get(s.id)?.score ?? (ratings.get(s.id)?.avg != null ? ((ratings.get(s.id)!.avg! - 1) / 4) * 100 : -1);
   const sorted = [...suppliers].sort((a, b) => rank(a) - rank(b) || score(b) - score(a) || a.name.localeCompare(b.name));
   // Facts next to each supplier (only the first 60 shown with evidence to keep the page light).
   const keysForParts = parts.map((p) => partKey(p.mpn));

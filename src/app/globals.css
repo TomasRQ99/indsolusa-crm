@@ -3259,6 +3259,41 @@ p.pj-table { margin: 0 0 8px; }
 .mail-from { display: grid; gap: 4px; margin-bottom: 10px; max-width: 560px; }
 .mb-sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
 .rp-list .mb-go { flex: none; color: var(--ai); border-color: var(--ai); background: var(--ai-soft); white-space: nowrap; }
+/* Correos del buzón · several mailboxes together (cierre de órdenes, part 5) */
+.mb-pick label.chip { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; cursor: pointer; }
+.mb-pick label.chip input { margin: 0; accent-color: var(--brand); }
+.mb-pick label.chip:has(input:checked) { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-strong); font-weight: 600; }
+.mb-pick .mb-show { margin-left: 4px; }
+.mb-tag { display: inline-block; font-size: 11px; font-weight: 600; line-height: 16px; padding: 1px 8px; border-radius: 99px; background: var(--surface-sunken); border: 1px solid var(--line); color: var(--ink-2); margin-right: 4px; vertical-align: 1px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-list .mb-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.mb-list .mb-reply { white-space: nowrap; }
+.mb-fail b { font-weight: 700; }
+.mb-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0 0 10px; font-size: 13px; }
+.mb-meta dt { color: var(--ink-3); }
+.mb-meta dd { margin: 0; overflow-wrap: anywhere; }
+.mb-orig { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-sunken); font-size: 13px; line-height: 19px; }
+.mb-reply-form { display: grid; gap: 10px; }
+.mb-from { display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; padding: 10px 12px; border-radius: 8px; background: var(--brand-soft); border: 1px solid var(--brand-line); overflow-wrap: anywhere; }
+.mb-text { display: grid; gap: 4px; }
+.mb-text textarea { width: 100%; resize: vertical; }
+.mb-send { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 520px) { .mb-list li { flex-wrap: wrap; } .mb-list .mb-acts { justify-content: flex-start; } }
+/* EQUIPO → Buzones compartidos */
+.tb-list { display: grid; gap: 12px; }
+.tb-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; scroll-margin-top: 80px; }
+.tb-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; overflow-wrap: anywhere; }
+.tb-form { display: grid; gap: 10px; }
+.tb-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.tb-row label { display: grid; gap: 4px; flex: 1 1 240px; }
+.tb-people { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 12px; }
+.tb-people legend { font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
+.tb-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.tb-remove { margin: 0; }
+.tb-people label.check { align-items: flex-start; font-size: 13px; color: var(--ink); }
+.tb-people label.check input { margin-top: 2px; }
+.tb-out li > span { display: grid; gap: 2px; }
+.tb-how { margin-top: 10px; font-size: 13px; }
+.tb-how ol { margin: 8px 0; padding-left: 20px; display: grid; gap: 6px; }
 .ia-steps { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 6px; }
 @media (max-width: 520px) { .ai-need-dl > div { grid-template-columns: 1fr; gap: 0; } }
 /* ---------- Localizar repuestos · búsqueda en internet (sellers found, by confidence) ---------- */
@@ -3297,6 +3332,18 @@ a.co-opt:hover { border-color: var(--brand); }
 .wl-form .wide { grid-column: 1 / -1; }
 .wl-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .wl-go .src { flex: 1 1 260px; }
+.hunt-photo { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface-sunken); }
+.hunt-photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hunt-photo-row .src { flex: 1 1 260px; }
+.hunt-photo .note { margin: 0; }
+.hunt-photo-read { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.hunt-photo-read img { width: 120px; max-height: 120px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-sunken); }
+.hunt-photo-read > div { flex: 1 1 280px; min-width: 0; display: grid; gap: 6px; }
+.hunt-photo-read dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 14px; }
+.hunt-photo-read dt { color: var(--ink-3); }
+.hunt-photo-read dd { margin: 0; overflow-wrap: anywhere; }
+.hunt-photo-read p { margin: 0; }
+.hunt-photo-ok { color: var(--ok); font-weight: 600; }
 .wl-prev { margin: 8px 0; display: grid; gap: 4px; font-size: 13px; }
 .wl-wait { display: flex; align-items: center; gap: 12px; }
 .wl-spin { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--brand); animation: wl-spin 0.9s linear infinite; }
@@ -3353,6 +3400,58 @@ a.co-opt:hover { border-color: var(--brand); }
 .duty .note ul, .duty-res > .src ul { margin: 4px 0 0; padding-left: 18px; }
 .duty .note.attn { flex-direction: column; gap: 2px; }
 input.duty-set { outline: 2px solid var(--brand); outline-offset: 1px; }
+/* Need · Localizar: "Posición arancelaria y restricciones" (the AI's findings by area; a person confirms them). */
+.tar-res { margin-top: 10px; }
+.tar-pieces td { vertical-align: top; }
+.tar-area { display: flex; flex-direction: column; gap: 6px; }
+.tar-area-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.tar-area-h b { font-size: 12px; letter-spacing: .05em; }
+.tar-f { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; padding: 8px 12px; background: var(--surface); min-width: 0; }
+.tar-f.ok { border-left-color: var(--ok); }
+.tar-f.attn { border-left-color: var(--attn); }
+.tar-f.risk { border-left-color: var(--risk); }
+.tar-f-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tar-f-h .grow { flex: 1 1 0; }
+.tar-f p { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.tar-f .tar-act { background: var(--surface-sunken); border-radius: 6px; padding: 4px 8px; }
+.tar-confirm { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.tar-confirm label { flex: 1 1 320px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+/* Supplier · SAGRILAFT: the yearly study, its record and its PDF. */
+.sag-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.sag-list > li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+.sag-list > li.on { border-color: var(--brand); }
+.sag-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sag-checks { margin: 6px 0; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.sag-checks li { border: 0; padding: 0; }
+.sag-checks li.no { color: var(--ink-2); }
+.tar-res .note.attn { flex-direction: column; gap: 2px; }
+.tar-res .note ul, .tar-res > .src ul { margin: 4px 0 0; padding-left: 18px; }
+.sag-checks li.yes { color: var(--ok); }
+.sag-file { display: block; overflow-wrap: anywhere; }
+.sag-add { margin-top: 4px; }
+.sag-new { margin-top: 10px; }
+.sag-set { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sag-set legend { font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
+/* flex: none: «.jw .jform label» gives every label flex 1 1 160px, which in this column became 160px of height. */
+.jw .jform .sag-set label.sag-opt, .jform .sag-set label.sag-opt, .sag-opt { display: flex; flex: none; flex-direction: row; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.sag-opt input { width: auto; flex: none; margin-top: 3px; }
+/* Need · "Estudio de mercado de compra": every known price for the piece side by side. */
+.ms-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.ms-top > div { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--surface); min-width: 0; align-items: flex-start; }
+.ms-top .k { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2); }
+.ms-top b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.ms-table td { vertical-align: top; }
+.ms-table tr.on td { background: var(--brand-soft); }
+.ms-table td.n { text-align: right; white-space: nowrap; }
+.ms-table .block-chip { display: flex; width: fit-content; margin: 3px 0 0 auto; }
+.ms-table td:not(.n) .block-chip { margin-left: 0; }
+.ms-flags { margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; color: var(--attn); font-size: 12px; }
+.ms-flags li::before { content: "⚠ "; }
+.ms-gaps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+@media print {
+  .no-print { display: none !important; }
+  .ms .jblock { break-inside: avoid; }
+}
 /* Cost settlement: "Calculadora DHL" (freight, surcharges and customs agency from the contract rate cards). */
 .dhl .duty-q label small, .dhl-tick small, .dhl-lines small { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
 /* The Need's form styles every label as a tall column (.jw .jform label): the tick rows must win over it. */
@@ -3464,6 +3563,15 @@ td > .block-chip { display: table; }
 .early-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .early-acts form { margin: 0; }
 .early-done { margin: 0 0 12px; }
+.early-note.early-late { border-color: var(--risk); background: var(--risk-soft); }
+.early-note.early-late .early-h { color: var(--risk); }
+.early-late .early-ico { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--risk); color: #fff; font-size: 14px; font-weight: 700; }
+.rep-meter { height: 10px; border-radius: 5px; background: var(--surface-sunken); overflow: hidden; margin: 10px 0 8px; }
+.rep-meter i { display: block; height: 100%; border-radius: 5px; background: var(--ok); }
+.rep-meter i.attn { background: var(--attn); }
+.rep-meter i.risk { background: var(--risk); }
+.rep-counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.rep-why { margin: 0 0 8px; display: grid; gap: 4px; }
 .dot.ok { background: var(--ok); }
 
 .dhl .dhl-pair { display: flex; gap: 6px; }
@@ -3991,3 +4099,109 @@ button .dy-tick, button .dy-tick[data-stale] { color: inherit; }
   .vj-stage::after { content: none !important; }
   .vj-board { grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
 }
+
+/* ---------- MI DÍA → Reuniones (the note-taking assistant) ---------- */
+.mt-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.mt-form .mt-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; align-items: start; }
+.mt-form label.mt-chk { flex-direction: row; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink); }
+.mt-form label.mt-chk input { width: auto; flex: none; margin-top: 3px; }
+.mt-form label.mt-consent { background: var(--attn-soft); border-radius: var(--radius); padding: 10px 28px 10px 12px; line-height: 19px; }
+.mt-form .mt-pair { display: grid; grid-template-columns: 26px minmax(160px, 1fr) minmax(220px, 2fr); gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line); }
+.mt-form .mt-pair.three { grid-template-columns: 26px minmax(130px, 1fr) minmax(90px, .6fr) minmax(200px, 2fr); }
+.mt-form .mt-pair.four { grid-template-columns: 26px minmax(150px, 1.2fr) minmax(110px, .7fr) minmax(110px, .8fr) minmax(190px, 2fr); }
+.mt-form .mt-k { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-sunken); color: var(--ink-2); font: 600 11px/22px var(--font-sans), sans-serif; text-align: center; margin-top: 18px; }
+.mt-form > .card { margin-bottom: 0; }
+.mt-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.mt-head > b { font: 600 12px/16px var(--font-sans), sans-serif; letter-spacing: 0.04em; }
+.mt-head .grow { flex: 1; }
+.mt-h { font-size: 14px; margin: 16px 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mt-steps { margin: 12px 0 0; padding-left: 20px; font-size: 13px; line-height: 21px; }
+.mt-verify { border-left: 4px solid var(--attn); }
+.mt-verify ul { margin: 6px 0 8px; padding-left: 20px; font-size: 13px; line-height: 20px; }
+.mt-mail, .mt-tr { white-space: pre-wrap; word-break: break-word; font: 13px/20px var(--font-sans), sans-serif; background: var(--surface-sunken); border-radius: var(--radius); padding: 12px 14px; margin: 6px 0 8px; }
+.mt-tr { max-height: 620px; overflow: auto; font-size: 12.5px; }
+.mt-more > summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mt-more[open] > summary { margin-bottom: 10px; }
+.mt-t td { vertical-align: top; font-size: 13px; }
+.mt-doc { font-size: 13.5px; line-height: 21px; max-width: 900px; }
+.mt-doc h1 { font-size: 18px; margin: 14px 0 6px; } .mt-doc h2 { font-size: 15px; margin: 16px 0 6px; } .mt-doc h3 { font-size: 13.5px; margin: 12px 0 4px; }
+.mt-doc p { margin: 0 0 8px; } .mt-doc ul, .mt-doc ol { margin: 0 0 8px; padding-left: 20px; }
+.mt-doc table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 12.5px; }
+.mt-doc th, .mt-doc td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+.mt-doc th { background: var(--surface-sunken); }
+.mt-doc .meta { color: var(--ink-2); font-size: 12px; } .mt-doc .box { background: var(--surface-sunken); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 10px; }
+.mt-doc .warn { background: var(--attn-soft); color: var(--attn); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 10px; } .mt-doc .num { text-align: right; white-space: nowrap; }
+.mt-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.mt-shots figure { margin: 0; } .mt-shots img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunken); }
+.mt-shots figcaption { font-size: 12.5px; margin-top: 5px; line-height: 17px; }
+@media (max-width: 760px) { .mt-form .mt-pair, .mt-form .mt-pair.three, .mt-form .mt-pair.four { grid-template-columns: 1fr; } .mt-form .mt-k { margin-top: 0; } }
+
+/* MI DÍA → Reuniones: the meeting's score */
+.mt-score { display: grid; grid-template-columns: 140px 1fr; gap: 20px; align-items: start; margin: 12px 0 8px; }
+.mt-total { text-align: center; padding: 12px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-sunken); }
+.mt-total > b { display: block; font-size: 40px; line-height: 1.1; }
+.mt-total > span { color: var(--ink-2); }
+.mt-blocks { display: grid; gap: 10px; }
+.mt-block .row { align-items: baseline; margin-bottom: 4px; }
+.mt-bar { height: 10px; }
+.mt-advice { padding-left: 20px; }
+.mt-advice > li { margin-bottom: 8px; }
+.mt-link { align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.mt-link label { min-width: 280px; }
+@media (max-width: 600px) { .mt-score { grid-template-columns: 1fr; } }
+/* Order closing (Result tab): one card per delivery, what is missing right under it. */
+.oc > .src { display: block; margin: 0 0 10px; }
+.oc .oc-dels { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.oc .oc-del { scroll-margin-top: 90px; }
+.oc .oc-del > .qv-dl { margin-top: 10px; }
+.oc .oc-gaps { margin-top: 10px; }
+.oc .oc-gaps li { scroll-margin-top: 110px; }
+.oc .oc-gaps li.hard .ic { background: var(--risk-soft); color: var(--risk); }
+.oc .oc-gaps li:target > span:last-child { outline: 2px solid var(--attn); outline-offset: 4px; border-radius: 6px; }
+.oc .oc-fill { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 6px; }
+.oc .oc-fill label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; min-width: 200px; max-width: 320px; flex: 1 1 200px; }
+.oc .oc-acks { display: flex; gap: 2px 16px; flex-wrap: wrap; }
+.oc .oc-closed { margin-bottom: 10px; }
+.oc .oc-close { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* Compras: every supplier order and its status (order-status.ts). One dot colour per status. */
+.ost-bar { display: grid; gap: 10px; margin: 0 0 12px; }
+.ost-bar .fu-chips a.zero { opacity: .55; }
+.ost-filt { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.ost-filt label { display: grid; gap: 2px; min-width: 160px; }
+.ost-filt label.grow { flex: 1 1 240px; }
+.odot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ink-3)); margin-right: 6px; vertical-align: middle; flex: none; }
+.ost::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, currentColor); flex: none; }
+.ost-next a { overflow-wrap: anywhere; }
+:is(.ost, .odot)[data-s="DRAFT"] { --c: #637089; }
+:is(.ost, .odot)[data-s="RELEASED"] { --c: #46546a; }
+:is(.ost, .odot)[data-s="SENT"] { --c: #0f4c75; }
+:is(.ost, .odot)[data-s="PAID"] { --c: #1463d6; }
+:is(.ost, .odot)[data-s="IN_TRANSIT"] { --c: #0284c7; }
+:is(.ost, .odot)[data-s="IN_WAREHOUSE"] { --c: #6b3fb5; }
+:is(.ost, .odot)[data-s="DOCS_REQUESTED"] { --c: #a34a07; }
+:is(.ost, .odot)[data-s="DOCS_READY"] { --c: #4d7c0f; }
+:is(.ost, .odot)[data-s="DISPATCHED"] { --c: #0f766e; }
+:is(.ost, .odot)[data-s="DELIVERED"] { --c: #1e7a4c; }
+:is(.ost, .odot)[data-s="CLOSED"] { --c: #14532d; }
+:is(.ost, .odot)[data-s="CANCELLED"] { --c: #b42318; }
+@media (max-width: 700px) {
+  .ost-t thead { display: none; }
+  .ost-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .ost-t tr.grpr { display: block; }
+  .ost-t td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; }
+  .ost-t td.n { text-align: left; }
+  .ost-filt label { min-width: 0; flex: 1 1 100%; }
+  /* The status edge goes on the whole row: on the first cell it would cover the first letters. */
+  .main .ost-t tbody tr:not(.grpr):has(.ost) > td:first-child { box-shadow: none; }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.ok) { box-shadow: inset 4px 0 0 var(--ok); }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.wait) { box-shadow: inset 4px 0 0 #8a96a8; }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.info) { box-shadow: inset 4px 0 0 var(--brand); }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.attn) { box-shadow: inset 4px 0 0 #d97a1c; }
+  .main .ost-t tbody tr:not(.grpr):has(.sig.risk) { box-shadow: inset 4px 0 0 var(--risk); }
+}
+
+/* «Cancelar orden» (part 4): the reasons as a plain list, and what the order already has before confirming. */
+fieldset.plain-set { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; min-width: 0; }
+fieldset.plain-set legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+ul.cancel-has { display: grid; gap: 6px; margin: 0 0 6px; padding-left: 16px; list-style: disc; }

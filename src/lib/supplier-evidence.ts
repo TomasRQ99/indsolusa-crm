@@ -4,6 +4,7 @@
 import { db } from "./db";
 import { daysBetween, today } from "./domain";
 import { problemsText, ratingSummaries } from "./supplier-rating";
+import { reputations } from "./supplier-reputation";
 
 export type SupplierEvidence = {
   supplierId: string;
@@ -21,6 +22,8 @@ export type SupplierEvidence = {
   /** For one part: how many times we bought it from this supplier. */
   partBuys?: number;
   /** The team's own rating after purchases arrived (supplier-rating.ts); null while nobody has rated it. */
+  /** Internal reputation 0-100 (supplier-reputation.ts): punctuality SOLU measured + team rating + reports. */
+  reputation: number | null;
   rating: { count: number; avg: number } | null; /** what the team reported, in words ready to show, ES and EN */ reports: { es: string; en: string; serious: boolean } | null;
 };
 
@@ -35,7 +38,7 @@ export async function supplierEvidence(ids: string[], opts: { partKeys?: string[
     db.supplier.findMany({ where: { id: { in: uniq } }, select: { id: true, bankVerifiedAt: true } }),
     db.supplierPO.findMany({
       where: { supplierId: { in: uniq } },
-      select: { id: true, supplierId: true, releasedAt: true, confirmedAt: true, createdAt: true, receivedAt: true, shipBy: true, shippedAt: true, dealId: true,
+      select: { id: true, supplierId: true, releasedAt: true, confirmedAt: true, createdAt: true, receivedAt: true, cancelledAt: true, shipBy: true, shippedAt: true, dealId: true,
         shipments: { select: { rtsAt: true, pickedUpAt: true } },
         lines: opts.partKeys?.length ? { select: { code: true } } : false },
     }),
@@ -56,6 +59,7 @@ export async function supplierEvidence(ids: string[], opts: { partKeys?: string[
   const keyOf = (c: string | null | undefined) => (c ?? "").toUpperCase().normalize("NFD").replace(/[^A-Z0-9]/g, "");
   const keys = new Set(opts.partKeys ?? []);
   const ratings = await ratingSummaries(uniq);
+  const reps = await reputations(uniq);
 
   for (const s of sups) {
     const mine = pos.filter((p) => p.supplierId === s.id);
@@ -64,7 +68,7 @@ export async function supplierEvidence(ids: string[], opts: { partKeys?: string[
       const ship = p.shipments.find((x) => x.rtsAt || x.pickedUpAt);
       const actual = p.shippedAt ?? ship?.rtsAt ?? ship?.pickedUpAt ?? null;
       if (p.shipBy && actual) { const d = daysBetween(p.shipBy, actual); deltas.push(d); if (d <= 0) onTime++; }
-      else if (!actual && p.shipBy && p.shipBy < now) openLate++;
+      else if (!actual && p.shipBy && p.shipBy < now && !p.cancelledAt) openLate++;
       if (actual && (!last || actual > last)) last = actual;
     }
     const rs = recips.filter((r) => r.supplierId === s.id);
@@ -87,8 +91,9 @@ export async function supplierEvidence(ids: string[], opts: { partKeys?: string[
       docs: { count: ds.length, last: lastDate(ds.map((d) => d.createdAt)), bankDifferent: ds.filter((d) => d.bankWarning === "DIFFERENT").length },
       offers: { valid: os.filter((o) => !o.validUntil || o.validUntil >= now).length, total: os.length },
       recoveries: { supplierCaused: rc.length, open: rc.filter((r) => !r.resolvedAt && !r.outcome).length, last: lastDate(rc.map((r) => r.openedAt)) },
-      pos: { count: mine.length, last: lastDate(mine.map((p) => p.releasedAt ?? p.createdAt)), open: mine.filter((p) => p.releasedAt && !p.receivedAt).length },
+      pos: { count: mine.length, last: lastDate(mine.map((p) => p.releasedAt ?? p.createdAt)), open: mine.filter((p) => p.releasedAt && !p.receivedAt && !p.cancelledAt).length },
       bankVerifiedAt: s.bankVerifiedAt,
+      reputation: reps.get(s.id)?.score ?? null,
       rating: (() => { const r = ratings.get(s.id); return r && r.avg != null ? { count: r.count, avg: r.avg } : null; })(),
       reports: (() => { const r = ratings.get(s.id); return r && r.problems.length ? { es: problemsText(r, true), en: problemsText(r, false), serious: r.serious > 0 } : null; })(),
       partBuys: keys.size ? mine.filter((p) => (p.lines as { code: string | null }[] | undefined)?.some((l) => keys.has(keyOf(l.code)))).length : undefined,

@@ -3,7 +3,7 @@ import type { I18n } from "./i18n";
 import { db } from "./db";
 import { canManageAll } from "./permissions";
 import { addDays, daysBetween, esagra, invoiceBlockers, today } from "./domain";
-import { loadCredit, loadReceivables, loadSupplierPayments } from "./queries";
+import { loadCredit, loadPaymentWork, loadReceivables } from "./queries";
 import { agendaFor, hhmm, type OutlookEvent } from "./outlook";
 import { stageLabel } from "./labels";
 import { ensureSeries } from "./week";
@@ -62,14 +62,14 @@ export async function buildMiDia(user: SessionUser, i: I18n, opts: { agenda?: bo
         account: { include: { contacts: { select: { firstName: true, lastName: true, title: true, email: true } } } },
         contact: true,
         activities: { orderBy: { occurredAt: "desc" }, take: 1, include: { user: { select: { name: true } } } },
-        supplierPos: { include: { supplier: { select: { name: true } } } },
+        supplierPos: { where: { cancelledAt: null }, include: { supplier: { select: { name: true } } } },
         deliveries: { select: { id: true } },
         invoices: { select: { id: true } },
       },
     }),
     loadReceivables({ deal: mineDeal }),
     db.delivery.findMany({ where: { invoice: null, deal: mineDeal }, include: { deal: { include: { account: true } }, lines: true } }),
-    loadSupplierPayments({ executedAt: null }),
+    loadPaymentWork({ executedAt: null }),
     manager ? loadCredit() : Promise.resolve([]),
     db.task.findMany({ where: { assigneeId: user.id, status: "OPEN", scheduledAt: { not: null }, dealId: { not: null } }, select: { dealId: true, title: true, scheduledAt: true } }),
     opts.agenda === false ? Promise.resolve({ connected: false as const, events: [] as OutlookEvent[], error: null as string | null }) : agendaFor(user),

@@ -47,7 +47,7 @@ export function rtsHistory(s: Supplier360, now = today()) {
       const ship = p.shipments.find((x) => x.rtsAt || x.pickedUpAt);
       const actual = p.shippedAt ?? ship?.rtsAt ?? ship?.pickedUpAt ?? null;
       const delta = promised && actual ? daysBetween(promised, actual) : null;
-      const openLate = !actual && promised && promised < now ? daysBetween(promised, now) : null;
+      const openLate = !actual && promised && promised < now && !p.cancelledAt ? daysBetween(promised, now) : null;
       const lead = p.confirmedAt && actual ? daysBetween(p.confirmedAt, actual) : null;
       return { p, promised, actual, delta, openLate, lead };
     });

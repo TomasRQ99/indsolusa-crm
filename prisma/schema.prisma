@@ -178,6 +178,10 @@ model User {
   projectNudges    ProjectNudge[]      @relation("ProjectNudgeTo")
   projectTeamSeats ProjectTeamMember[] @relation("ProjectTeamSeat")
   mailSignatures   MailSignature[]
+  meetings         Meeting[]           @relation("MeetingOwner")
+  docRequestsMade  DocRequest[]        @relation("DocRequester")
+  docRequestsTaken DocRequest[]        @relation("DocPreparer")
+  teamMailboxes    TeamMailboxAccess[]
 }
 
 /// A person's email signature as a picture (owner, 2026-11-26): several per person, each with a name; one is the
@@ -272,6 +276,7 @@ model Account {
   salesBudgets         SalesBudget[]
   salesHistory         SalesHistoryMonth[]
   salesForecasts       SalesForecast[]
+  meetings             Meeting[]
 
   @@index([ownerId])
   @@index([name])
@@ -466,6 +471,8 @@ model Deal {
   sourcingSearches      SourcingSearch[]
   webHunts              WebHunt[]
   dutyChecks            DutyCheck[]
+  tariffChecks          TariffCheck[]
+  purchaseStudies       PurchaseStudy[]
   dhlCalcs              DhlCalc[]
   webLeads              WebLead[]
   supplyOptions         SupplyOption[]
@@ -491,6 +498,9 @@ model Deal {
   warranties            Warranty[]
   customerClaims        CustomerClaim[]
   productExperiences    ProductExperience[]
+  meetings              Meeting[]
+  docRequests           DocRequest[]
+  orderClosings         OrderClosing[]
 
   @@index([stage])
   @@index([ownerId])
@@ -1107,6 +1117,7 @@ model Supplier {
   internalPurchases    InternalPurchase[]
   webLeads             WebLead[]
   ratings              SupplierRating[]
+  reviews              SupplierReview[]
 }
 
 model SupplierPO {
@@ -1122,8 +1133,9 @@ model SupplierPO {
   shippedAt        DateTime?
   eta              DateTime?
   receivedAt       DateTime?
-  /// "Llegó antes de lo esperado" (owner, 2026-12-03): set when the order is fully received before the date it was
-  /// expected, so the team can tell the customer. earlyAck*: someone told the customer, or decided not to.
+  /// Aviso de llegada (owner, 2026-12-03): set when the order is fully received and there was a date it was expected.
+  /// earlyDays is signed: positive = days early, 0 = right on time, negative = days late. It feeds the reputation.
+  /// earlyAck*: someone told the customer, or decided it was not needed.
   earlyDays        Int?
   earlyExpected    DateTime?
   /// ETA | CARRIER | DEADLINE: which expected date it was compared with
@@ -1173,6 +1185,16 @@ model SupplierPO {
   supplierInvoices SupplierInvoice[]
   /// STOCK | MANUFACTURED | SERVICE | REPAIR: which milestones apply (§23)
   orderKind        String?
+  /// «Cancelar orden» (owner, 2026-12-17, part 4): a released order is cancelled, never deleted. Reason: MISTAKE |
+  /// NO_STOCK | CUSTOMER_WITHDREW | CUSTOMER_RETURNED | OTHER (lib/order-cancel.ts). cancelSeen: what it had when it
+  /// was cancelled (payments, shipments, goods). cancelResolved: how each thing left behind was settled, by whom.
+  cancelledAt      DateTime?
+  cancelledById    String?
+  cancelledByName  String?
+  cancelReason     String?
+  cancelNote       String?
+  cancelSeen       Json?
+  cancelResolved   Json?
 
   @@index([dealId])
 }
@@ -1245,6 +1267,7 @@ model Delivery {
   /// O8 customer entry reference: MIGO | GR | ENTRY | WAREHOUSE | CUSTOM (the number itself is receptionCode)
   receptionKind   String?
   receptionAt     DateTime?
+  docRequests     DocRequest[]
 
   @@index([dealId])
 }
@@ -4058,8 +4081,11 @@ model DispatchOrder {
   createdByName      String
   createdAt          DateTime  @default(now())
 
-  attempts DeliveryAttempt[]
-  evidence DeliveryEvidence[]
+  attempts     DeliveryAttempt[]
+  evidence     DeliveryEvidence[]
+  docRequests  DocRequest[]
+  /// The goods left although accounting's documents were not ready: why.
+  noDocsReason String?
 
   @@index([dealId])
 }
@@ -6483,4 +6509,335 @@ model SupplierRating {
   updatedAt    DateTime   @updatedAt
 
   @@index([supplierId])
+}
+
+/// A Teams meeting the note-taking assistant joins (MI DÍA → Reuniones; owner, 2026-12-21). A person pastes the
+/// invitation; the assistant (a program on a company computer, see /api/reuniones) joins under a name that says it
+/// takes notes, writes who said what, and sends back the summary, the internal report, the personal feedback and
+/// the document for the customer. SOLU never emails any of it by itself.
+model Meeting {
+  id           String    @id @default(cuid())
+  ownerId      String
+  owner        User      @relation("MeetingOwner", fields: [ownerId], references: [id])
+  title        String
+  /// The Teams link. It carries the meeting's passcode: only the assistant receives it whole, the screens show
+  /// `linkHint`, it is never audited, and it is erased when the meeting is over or cancelled.
+  link         String?
+  linkHint     String?
+  startsAt     DateTime
+  /// es | en: the language Teams must listen in
+  lang         String    @default("es")
+  /// keep pictures of what is shared on screen
+  screens      Boolean   @default(true)
+  /// USA | CO: whose brand the customer document carries
+  sellerKey    String    @default("USA")
+  accountId    String?
+  account      Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  dealId       String?
+  deal         Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  /// who is expected, as typed by the person (names or addresses, one per line)
+  guests       String?
+  /// what the person wants to get out of the meeting
+  purpose      String?
+  /// WAITING | CLAIMED | LOBBY | WRITING | WRITING_UP | DONE | PROBLEM | CANCELLED | MISSED
+  status       String    @default("WAITING")
+  statusNote   String?
+  statusAt     DateTime  @default(now())
+  joinedAt     DateTime?
+  endedAt      DateTime?
+  words        Int?
+  topic        String?
+  summaryHtml  String?
+  reportHtml   String?
+  /// personal: only the owner of the meeting reads it
+  feedbackHtml String?
+  transcript   String?
+  /// what the assistant understood, as data: pains, commitments, what to check, the follow-up text, the customer
+  /// document and the shared screens (see src/lib/meeting-rules.ts)
+  result       Json?
+  /// the customer document as the person left it after editing (same shape as result.cliente)
+  clientDoc    Json?
+  activityId   String?
+  /// the meeting's score from 0 to 100, computed by the rules in src/lib/meeting-score.ts (null: too little to judge)
+  score        Int?
+  /// set when the assistant registered the meeting itself (a meeting from the calendar, not asked for in SOLU)
+  agentRef     String?   @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  files MeetingFile[]
+
+  @@index([ownerId, startsAt])
+  @@index([status, startsAt])
+  @@index([accountId])
+}
+
+/// Pictures of what was shared on screen in a meeting. Binary content: not audited.
+model MeetingFile {
+  id        String   @id @default(cuid())
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  /// SCREEN
+  kind      String
+  n         Int      @default(0)
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  /// { hora, quien, titulo, descripcion }
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@unique([meetingId, kind, n])
+}
+
+/// MI DÍA → Reuniones: when the note-taking assistant last asked for work, and from which computer. One row.
+/// Its own table (not MarketSetting) because it changes twice a minute and must not fill the audit trail.
+model MeetingAgent {
+  id       String   @id @default("main")
+  seenAt   DateTime
+  computer String   @default("")
+}
+
+// ---------- Estudio de mercado de compra · SAGRILAFT · Posición arancelaria (owner, 2026-12-07) ----------
+
+/// "Estudio de mercado de compra" (owner, 2026-12-07): while locating a piece, every price and availability SOLU
+/// already holds for it (internet search, supplier quotes, earlier purchases) side by side. A row is written only
+/// when the negotiator saves the study with a decision: the comparison is kept exactly as it was that day.
+model PurchaseStudy {
+  id            String   @id @default(cuid())
+  dealId        String
+  deal          Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// the comparison as it was when saved: lib/purchase-study.ts Study
+  snapshot      Json
+  /// the option the negotiator chose (key of a row in the snapshot), how it read, and why
+  chosenKey     String?
+  chosenLabel   String?
+  reason        String?
+  decidedById   String
+  decidedByName String
+  createdAt     DateTime @default(now())
+
+  @@index([dealId, createdAt])
+}
+
+/// SAGRILAFT (owner, 2026-12-07): the yearly study of a supplier — the company and its partners against money
+/// laundering / terrorism financing lists, and a Google Maps check that the company exists. Made for every new
+/// supplier and once a year. The study's PDF stays in the supplier's file (SupplierReviewFile).
+model SupplierReview {
+  id             String               @id @default(cuid())
+  supplierId     String
+  supplier       Supplier             @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  /// the day the study was made (not the day it was typed in)
+  reviewedAt     DateTime
+  /// reviewedAt + 1 year
+  validUntil     DateTime
+  /// FIRST | ANNUAL
+  kind           String
+  /// CLEAR | FINDINGS | REJECTED
+  result         String
+  /// what was checked: COMPANY | PARTNERS | MAPS
+  checks         String[]             @default([])
+  /// partners and legal representative that were looked up
+  partners       String?
+  /// who made the study (the firm, the tool, or the person)
+  provider       String?
+  mapsUrl        String?
+  mapsAddress    String?
+  note           String?
+  recordedById   String
+  recordedByName String
+  createdAt      DateTime             @default(now())
+  files          SupplierReviewFile[]
+
+  @@index([supplierId, reviewedAt])
+}
+
+model SupplierReviewFile {
+  id        String         @id @default(cuid())
+  reviewId  String
+  review    SupplierReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  /// STUDY | MAPS
+  kind      String
+  fileName  String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime       @default(now())
+
+  @@index([reviewId])
+}
+
+/// "Posición arancelaria y restricciones" (owner, 2026-12-07): the AI classifies the pieces of a Need and looks up
+/// what restricts moving them to the destination country (transport, import, export, other). An indication a person
+/// confirms with the customs broker, never a ruling; "confirmed*" is that person's word.
+model TariffCheck {
+  id            String    @id @default(cuid())
+  dealId        String
+  deal          Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// what was asked: {from, madeIn, to, pieces: [{n, code, description, qty}]}
+  input         Json
+  lang          String    @default("ES")
+  /// RUNNING | DONE | FAILED
+  status        String    @default("RUNNING")
+  failCode      String?
+  failNote      String?
+  /// lib/tariff.ts TariffResult
+  result        Json?
+  confirmedAt   DateTime?
+  confirmedBy   String?
+  confirmedNote String?
+  searches      Int       @default(0)
+  costUsd       Decimal?  @db.Decimal(10, 5)
+  userId        String?
+  userName      String
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([dealId, createdAt])
+}
+
+/// Documents asked of accounting for one delivery (owner, 2026-12-17): delivery note, invoice or both. Rules in
+/// src/lib/doc-request.ts. BillingRequest is another thing: it asks the customer for evidence.
+model DocRequest {
+  id              String         @id @default(cuid())
+  code            String         @unique
+  dealId          String
+  deal            Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dispatchOrderId String?
+  dispatchOrder   DispatchOrder? @relation(fields: [dispatchOrderId], references: [id], onDelete: SetNull)
+  deliveryId      String?
+  delivery        Delivery?      @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+  /// [{dealItemId, code, description, qty}]
+  lines           Json
+  wantsRemision   Boolean
+  wantsInvoice    Boolean
+  note            String?
+  /// REQUESTED | IN_PROGRESS | READY | RETURNED | CANCELLED
+  state           String         @default("REQUESTED")
+  requestedById   String
+  requestedBy     User           @relation("DocRequester", fields: [requestedById], references: [id])
+  requestedAt     DateTime       @default(now())
+  takenById       String?
+  takenBy         User?          @relation("DocPreparer", fields: [takenById], references: [id])
+  takenAt         DateTime?
+  remisionNumber  String?
+  /// Typed by accounting (DIAN) or set aside by SOLU when the selling company invoices with SOLU.
+  invoiceNumber   String?
+  invoiceDate     DateTime?
+  /// Legal total, with IVA, in invoiceCurrency: fills in the invoice after the delivery.
+  invoiceTotal    Decimal?       @db.Decimal(16, 2)
+  invoiceCurrency String?
+  question        String?
+  questionByName  String?
+  questionAt      DateTime?
+  answer          String?
+  answeredByName  String?
+  answeredAt      DateTime?
+  readyAt         DateTime?
+  readyByName     String?
+  cancelledAt     DateTime?
+  cancelledByName String?
+  cancelReason    String?
+
+  files DocRequestFile[]
+
+  @@index([dealId])
+  @@index([state])
+  @@index([dispatchOrderId])
+  @@index([deliveryId])
+}
+
+model DocRequestFile {
+  id             String     @id @default(cuid())
+  requestId      String
+  request        DocRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// REMISION | INVOICE | OTHER
+  kind           String
+  name           String
+  mime           String
+  size           Int
+  data           Bytes
+  uploadedByName String
+  createdAt      DateTime   @default(now())
+  /// Replaced by a newer file or taken away: kept, not shown.
+  supersededAt   DateTime?
+
+  @@index([requestId])
+}
+
+/// A team mailbox of the company's Microsoft 365 (e.g. ventas@) that Gerencia added to SOLU (cierre de órdenes, part 5).
+/// Only the address: SOLU reads it with the company's Microsoft permission, never with a password. A person's own
+/// mailbox is never stored here: it opens as «Mi buzón», for that person only.
+model TeamMailbox {
+  id            String              @id @default(cuid())
+  /// Lower case.
+  address       String              @unique
+  /// How people see it, e.g. "Ventas".
+  label         String
+  addedById     String
+  addedByName   String
+  createdAt     DateTime            @default(now())
+  /// Taken out of SOLU (kept for the history; nobody opens it any more).
+  removedAt     DateTime?
+  removedByName String?
+  access        TeamMailboxAccess[]
+}
+
+/// Who may open a team mailbox (and reply from it). Gerencia names them.
+model TeamMailboxAccess {
+  id            String      @id @default(cuid())
+  mailboxId     String
+  mailbox       TeamMailbox @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedByName String
+  createdAt     DateTime    @default(now())
+
+  @@unique([mailboxId, userId])
+  @@index([userId])
+}
+
+/// A reply sent from MI DÍA → Correos del buzón (cierre de órdenes, part 5): who answered, from which mailbox, to whom.
+/// The text of the emails is never kept here. One key per reply screen: a double click never sends twice.
+model MailboxReply {
+  id          String   @id @default(cuid())
+  idemKey     String   @unique
+  /// mio | empresa | t:<team mailbox id> | x2…x9 (outside Microsoft 365)
+  boxKey      String
+  fromAddr    String
+  toAddr      String
+  subject     String
+  /// SENDING → SENT | FAILED | UNCERTAIN (the connection was cut while sending: check the mailbox's sent folder)
+  status      String   @default("SENDING")
+  error       String?
+  sentById    String
+  sentByName  String
+  createdAt   DateTime @default(now())
+
+  @@index([sentById])
+}
+
+/// Closing an order (owner, 2026-12-17): delivered, documented and invoiced. Not the same as closing the Need, which
+/// waits for the customer's result. One row per closing; a reopened one stays as history.
+model OrderClosing {
+  id             String    @id @default(cuid())
+  dealId         String
+  deal           Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  closedAt       DateTime  @default(now())
+  closedById     String
+  closedByName   String
+  /// The official closing date: the day of the last delivery.
+  closingDate    DateTime
+  /// Why it was closed with something still missing (a DIAN confirmation, a tracking number). Null when complete.
+  missingReason  String?
+  /// What was missing then: [{kind, ref}]
+  missing        Json?
+  /// The summary as it was reviewed, one entry per delivery.
+  summary        Json
+  reopenedAt     DateTime?
+  reopenedByName String?
+  reopenReason   String?
+
+  @@index([dealId])
 }

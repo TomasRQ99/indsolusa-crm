@@ -11,6 +11,7 @@ import { addDays, esagra, invoiceCash, nextDocNumber, today } from "@/lib/domain
 import { makeI18n } from "@/lib/i18n";
 import { cmpMoney, money2, mulMoney, subMoney, sumMoney } from "@/lib/money";
 import { refreshPaymentBehaviorSafe } from "@/lib/pay-behavior";
+import { preparedNumber } from "@/lib/doc-requests";
 import { billingInclude, DEAL_LEVEL, deliveryAmount, partialOf, readinessOf, REQ_KEYS, reqLabel, type ReqKey } from "@/lib/billing";
 
 const dayOf = (s: FormDataEntryValue | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${String(s)}T00:00:00Z`) : null);
@@ -106,10 +107,12 @@ export async function issueFromReadiness(dealId: string, deliveryId: string) {
   const amount = deliveryAmount(deal, d!);
   if (amount <= 0) back(dealId, "err=monto");
   const eg = esagra(deal);
-  const issuedAt = today();
   const quote = await db.quote.findFirst({ where: { dealId, status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, select: { id: true, lang: true } });
   const inv = await db.$transaction(async (tx) => {
-    const number = await nextDocNumber(tx);
+    // The invoice that travelled with the goods already has its number and its date: the record uses the same ones.
+    const made = await preparedNumber(tx, d!.id);
+    const number = made?.number ?? (await nextDocNumber(tx));
+    const issuedAt = made?.date ?? today();
     return tx.invoice.create({
       data: {
         number, dealId, deliveryId: d!.id, accountId: deal.accountId, issuedAt,

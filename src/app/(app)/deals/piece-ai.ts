@@ -1,14 +1,14 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
-import { AiError, aiGate, aiJson } from "@/lib/ai";
+import { aiGate, aiJson } from "@/lib/ai";
 
 // "Precio por pieza" (owner, 2026-11-27): the description of a piece can be typed by hand and tidied by the AI
 // before it goes to the quote's PDF. The AI only rewrites what the person typed: it never adds a specification,
 // and the part number, the brand and every value stay as they are. Nothing is saved here: the text goes back to
 // the row, and the person saves the sheet.
 
-export type PieceTextOut = { ok: true; text: string } | { ok: false; reason: "OFF" | "CAP" | "EMPTY" | "FAIL" };
+export type PieceTextOut = { ok: true; text: string } | { ok: false; reason: "OFF" | "EMPTY" | "FAIL" };
 
 export async function improvePieceText(code: string, description: string): Promise<PieceTextOut> {
   const user = await requireUser();
@@ -33,8 +33,7 @@ export async function improvePieceText(code: string, description: string): Promi
     });
     const text = String(out?.description ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
     return text ? { ok: true, text } : { ok: false, reason: "FAIL" };
-  } catch (e) {
-    if (e instanceof AiError && e.code === "CAP") return { ok: false, reason: "CAP" };
+  } catch {
     return { ok: false, reason: "FAIL" };
   }
 }

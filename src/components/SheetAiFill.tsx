@@ -30,7 +30,6 @@ export function SheetAiFill({ lang, dealId, saveLabel }: { lang: "ES" | "EN"; de
 
   const failText = (reason: string, note?: string) => ({
     OFF: t("La inteligencia artificial todavía no está conectada: pídele a Gerencia que la active en ADMINISTRACIÓN → Inteligencia artificial. Mientras tanto llena la hoja a mano.", "The AI is not connected yet: ask Management to turn it on under ADMINISTRATION → Artificial intelligence. Meanwhile fill the sheet by hand."),
-    CAP: t("Se alcanzó el tope mensual de la inteligencia artificial.", "The AI's monthly cap was reached."),
     EMPTY: t("Adjunta el documento o pega el texto del correo del proveedor antes de leer.", "Attach the document or paste the text of the supplier's email before reading."),
     TYPE: t("Ese tipo de archivo no se puede leer. Sirven PDF, JPG, PNG y WEBP. Si es un Excel o un Word, guárdalo como PDF o pega su texto.", "That kind of file cannot be read. PDF, JPG, PNG and WEBP work. If it is an Excel or Word file, save it as PDF or paste its text."),
     BIG: t("El archivo pesa más de 10 MB. Usa uno más liviano o pega el texto.", "The file is over 10 MB. Use a lighter one or paste the text."),

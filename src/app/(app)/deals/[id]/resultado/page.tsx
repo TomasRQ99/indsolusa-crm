@@ -8,10 +8,11 @@ import { makeI18n } from "@/lib/i18n";
 import { today } from "@/lib/domain";
 import { basisOf, closureChecks, kindLabel, optionsOf, optionTemplates, resultInclude, resultTimeline, stanceLabel, stateLabel, whatHappened } from "@/lib/result";
 import { Popovers } from "@/components/Popovers";
+import { OrderClosing } from "@/components/OrderClosing";
 import { CAUSE_KEYS, causeLabel, causeOf } from "@/lib/causes";
 import { addEvidence, chooseRecoveryOption, closeJourney, confirmResult, createContinuity, openRecovery, reopenJourney, resolveRecovery } from "./actions";
 
-export default async function ResultClosurePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; recovery?: string }> }) {
+export default async function ResultClosurePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string; recovery?: string; orden?: string }> }) {
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
@@ -28,7 +29,7 @@ export default async function ResultClosurePage({ params, searchParams }: { para
   const openRec = deal.recoveries.find((r) => !r.resolvedAt) ?? null;
   const pastRec = deal.recoveries.filter((r) => r.resolvedAt);
   const checks = closureChecks(deal, i, now);
-  const blocking = checks.filter((c) => c.key !== "learning" && !c.ok);
+  const blocking = checks.filter((c) => !c.optional && !c.ok);
   const timeline = resultTimeline(deal, i);
   const lastDelivery = deal.deliveries[deal.deliveries.length - 1] ?? null;
   const contradicts = deal.resultState === "ACHIEVED" && deal.resultEvidence.some((e) => e.stance === "CONTRADICTS" && deal.resultConfirmedAt && e.createdAt > deal.resultConfirmedAt);
@@ -202,6 +203,9 @@ export default async function ResultClosurePage({ params, searchParams }: { para
 
       <div className="jbody">
         <div className="jmain">
+          {/* The order closes first (delivered, documented, invoiced); the Need closes later, with the customer's result. */}
+          <OrderClosing dealId={deal.id} user={user} flash={sp.orden} />
+
           {/* Evidence timeline */}
           <section className="jblock">
             <div className="jbh"><b>{t("EVIDENCIA Y LÍNEA DEL RESULTADO", "RESULT EVIDENCE & TIMELINE")}</b></div>
@@ -225,9 +229,9 @@ export default async function ResultClosurePage({ params, searchParams }: { para
               <div className="jbh"><b>{t("PREPARACIÓN PARA EL CIERRE", "CLOSURE READINESS")}</b><span className="grow" /><span className={`sig ${blocking.length ? "attn" : "ok"}`}>{blocking.length ? t(`Faltan ${blocking.length}`, `${blocking.length} missing`) : t("Listo para cerrar", "Ready to close")}</span></div>
               <ul className="qv-checks">
                 {checks.map((c) => (
-                  <li key={c.key} className={c.ok ? "ok" : c.key === "learning" ? "no info" : "no"}>
-                    <span className="ic" aria-hidden>{c.ok ? "✓" : c.key === "learning" ? "…" : "!"}</span>
-                    <span><b>{c.label}</b><span className="src block">{c.detail}</span></span>
+                  <li key={c.key} className={c.ok ? "ok" : c.optional ? "no info" : "no"}>
+                    <span className="ic" aria-hidden>{c.ok ? "✓" : c.optional ? "…" : "!"}</span>
+                    <span><b>{c.label}</b><span className="src block">{c.detail}{c.href && !c.ok ? <> <a href={c.href}>{t("Ir", "Go")}</a></> : null}</span></span>
                   </li>
                 ))}
               </ul>

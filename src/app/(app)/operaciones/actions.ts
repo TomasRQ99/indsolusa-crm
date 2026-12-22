@@ -10,6 +10,7 @@ import { EXC_KINDS, IMPACT_AREAS } from "@/lib/ops-rules";
 import { optionalDate, optionalText, parseForm, requiredText } from "@/lib/forms";
 import { refreshApp } from "@/lib/revalidate";
 import { nextCode, today } from "@/lib/domain";
+import { linkToDelivery } from "@/lib/doc-requests";
 
 const money = z.coerce.number().min(0).max(1e12);
 const currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "3-letter currency code").default("USD");
@@ -39,8 +40,9 @@ export async function createSupplierPo(dealId: string, formData: FormData) {
 const spoStep = z.enum(["confirmedAt", "shippedAt", "receivedAt"]);
 
 export async function markSupplierPo(spoId: string, step: z.infer<typeof spoStep>, formData: FormData) {
-  const spo = await db.supplierPO.findUniqueOrThrow({ where: { id: spoId }, select: { dealId: true } });
+  const spo = await db.supplierPO.findUniqueOrThrow({ where: { id: spoId }, select: { dealId: true, cancelledAt: true } });
   await dealOwnerCheck(spo.dealId);
+  if (spo.cancelledAt) redirect(`/compras/${spoId}?err=cancelada#cancelada`);
   // O3 (AC12): "confirmed" is not a click. What the supplier confirmed is recorded and compared with our order.
   if (step === "confirmedAt") redirect(`/compras/${spoId}#confirmacion`);
   const { eta } = parseForm(z.object({ eta: optionalDate }), formData);
@@ -84,7 +86,9 @@ export async function createDelivery(dealId: string, formData: FormData) {
 
   const created = await db.$transaction(async (tx) => {
     const code = await nextCode("REM", "delivery", tx);
-    return tx.delivery.create({ data: { ...base, podReceived, code, dealId, lines: { create: lines } } });
+    const made = await tx.delivery.create({ data: { ...base, podReceived, code, dealId, lines: { create: lines } } });
+    await linkToDelivery(tx, dealId, made.id, lines);
+    return made;
   });
   refreshApp();
   redirect(`/operaciones/remisiones/${created.id}`);

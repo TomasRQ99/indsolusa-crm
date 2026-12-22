@@ -53,7 +53,7 @@ export async function buildCaseCalendar(user: SessionUser, i: I18n, o: { month?:
         nextMove: true, nextMoveDate: true, waitingFor: true, waitingUntil: true, offerValidUntil: true, resultAchievedAt: true, closedAt: true,
         owner: { select: { name: true } }, account: { select: { name: true } },
         quotes: { where: { status: { not: "SUPERSEDED" } }, orderBy: { createdAt: "asc" }, select: { id: true, number: true, status: true, presentedAt: true, decisionAt: true } },
-        supplierPos: { select: { id: true, code: true, releasedAt: true, shippedAt: true, receivedAt: true, eta: true, carrierEta: true } },
+        supplierPos: { where: { cancelledAt: null }, select: { id: true, code: true, releasedAt: true, shippedAt: true, receivedAt: true, eta: true, carrierEta: true } },
         deliveries: { orderBy: { deliveredAt: "asc" }, select: { id: true, code: true, deliveredAt: true } },
         invoices: { select: { id: true, number: true, issuedAt: true, dueAt: true, amount: true, promises: { where: { replacedAt: null }, select: { id: true, promisedFor: true, promisedBy: true } }, applications: { select: { amount: true, payment: { select: { receivedAt: true } } } } } },
         activities: { where: { occurredAt: { gte: ts(first), lt: ts(next) } }, orderBy: { occurredAt: "asc" }, take: 40, select: { id: true, subject: true, occurredAt: true, type: true, source: true } },

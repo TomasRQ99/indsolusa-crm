@@ -22,7 +22,7 @@ export default async function UnshippedPage() {
         items: { include: { deliveryLines: { select: { qty: true } } } },
         deliveries: { select: { id: true } },
         invoices: { select: { amount: true } },
-        supplierPos: { include: { supplier: true, payments: { include: { executions: true } } } },
+        supplierPos: { where: { cancelledAt: null }, include: { supplier: true, payments: { include: { executions: true } } } },
       },
       orderBy: { promisedDate: { sort: "asc", nulls: "last" } },
     }),

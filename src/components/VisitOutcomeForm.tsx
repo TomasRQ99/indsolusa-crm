@@ -9,7 +9,7 @@ import { addVisitFiles, draftVisitOutcome, recordOutcome } from "@/app/(app)/vis
 //  - Read a photo: the browser reads printed text from a photo (free, stays on this device).
 //  - AI draft: proposes learnings, commitments, a new need and the next step from the notes (only when AI is on).
 
-type AiState = "ON" | "OFF" | "CAP";
+type AiState = "ON" | "OFF";
 type Kind = { key: string; label: string };
 const OCR_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 type Tess = { recognize: (img: Blob, lang: string, opts?: { logger?: (m: { status: string; progress: number }) => void }) => Promise<{ data: { text: string } }> };
@@ -96,7 +96,7 @@ export function VisitOutcomeForm({ visitId, lang, aiState, objectives, kinds, de
       if (!r.ok) {
         const e: Record<string, string> = {
           CORTO: t("Escribe o dicta primero unas notas (o adjunta una foto) para que la IA tenga de dónde partir.", "Write or dictate some notes first (or attach a photo) so the AI has something to work from."),
-          OFF: t("La IA está apagada.", "The AI is off."), CAP: t("Se alcanzó el límite mensual de IA. Vuelve el próximo mes o completa a mano.", "The monthly AI limit was reached. It's back next month, or fill it in by hand."),
+          OFF: t("La IA está apagada.", "The AI is off."),
           RATE: t("La IA está ocupada. Intenta en un minuto.", "The AI is busy. Try again in a minute."), REFUSED: t("La IA no quiso procesar estas notas. Complétalo a mano.", "The AI declined to process these notes. Fill it in by hand."),
           AUTH: t("La clave de IA no es válida. Avísale al administrador.", "The AI key isn't valid. Tell the admin."),
         };
@@ -130,7 +130,7 @@ export function VisitOutcomeForm({ visitId, lang, aiState, objectives, kinds, de
       </div>
       <span className="src block">
         {t("Dictar y leer fotos son gratis y ocurren en tu navegador; el audio no se guarda.", "Dictating and reading photos are free and happen in your browser; audio isn't saved.")}{" "}
-        {aiState === "ON" ? t("El borrador con IA solo llena el formulario: tú lo revisas antes de guardar.", "The AI draft only fills the form: you review it before saving.") : aiState === "CAP" ? t("El borrador con IA está en pausa: se usó el límite mensual.", "The AI draft is paused: the monthly limit is used up.") : t("El borrador con IA está apagado hasta que la empresa active una clave de IA.", "The AI draft is off until the company turns on an AI key.")}
+        {aiState === "ON" ? t("El borrador con IA solo llena el formulario: tú lo revisas antes de guardar.", "The AI draft only fills the form: you review it before saving.") : t("El borrador con IA está apagado hasta que la empresa active una clave de IA.", "The AI draft is off until the company turns on an AI key.")}
       </span>
       {msg && <p className={`note ${msg.tone}`} role="status">{msg.text}</p>}
       {unsure.length > 0 && <div className="note attn"><b>{t("La IA no está segura de:", "The AI isn't sure about:")}</b><ul className="mk-ul small">{unsure.map((u, k) => <li key={k}>{u}</li>)}</ul></div>}

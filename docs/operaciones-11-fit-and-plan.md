@@ -132,3 +132,162 @@ Open: whether SOLU's freight quote should carry this breakdown (tariff, discount
 
 `FreightQuote.breakdown` (Json) and `freightBreakdown` in `src/lib/freight-rules.ts`: cost = tariff − discount % + piece surcharge + fuel surcharge + insurance + extra charges (export declaration, remote pickup, lithium regulation, non-stackable, other). SOLU does the sum; a total typed as well must agree; parts without a tariff are refused; a plain total without breakdown still works. The option row shows the formula. The form also shows the expected billable weight (larger of physical and volumetric by the DEFAULT weight rule).
 **Limits:** typed by hand from Importsoluciones' calculator (no connection to it or to DHL); the carrier-invoice audit still compares totals, not each part of the breakdown; the billable-weight hint was not verified on screen.
+
+## Documents from accounting on the dispatch (Cierre de órdenes, part 1), 2026-12-17
+
+`WAITING_DOCUMENTS` now also means "accounting was asked for documents and they are not ready" (`docsStateOf`). It warns
+and does not block: `leavesWithoutDocs` makes the departure ask for a one-line reason, kept in
+`DispatchOrder.noDocsReason` and on the Need's timeline. A cancelled dispatch frees its request for the next one with
+the same units; after a failed attempt the documents stay with the dispatch. Details in `administracion-14-fit-and-plan.md`.
+
+## Closing the order (Cierre de órdenes, part 2), 2026-12-21
+
+A block «Cierre de la orden» sits first on the Result page (`/deals/[id]/resultado`, `components/OrderClosing.tsx`):
+one card per delivery, every value read from its record (`lib/order-closings.ts`) and linked to it. The rules are pure
+and tested (`lib/order-closing.ts`, `npm run test:closing`). A closing is a row of `OrderClosing` (who, when, the
+closing date, the summary as reviewed); reopening needs a reason and keeps the row as history.
+
+Owner decisions (2026-12-17): closing the order is separate from closing the Need; the closing date is the day of the
+last delivery; the three DIAN confirmations are required for the Colombian company, or the order closes by writing why.
+
+Defaults chosen while building, not yet confirmed by the owner:
+- Hard (cannot close): nothing delivered, units still to deliver (unless the Need is "no longer relevant"), a delivery
+  without its invoice, an invoice the customer rejected and that was not submitted again.
+- Soft (close by writing one reason): a DIAN confirmation, an outbound tracking number with a carrier or a direct
+  shipment, an inbound tracking number on an import, who received the delivery.
+- A soft detail is typed in the block and saved in its own record (delivery, dispatch order, shipment, supplier order,
+  invoice step). It stays fillable after the order is closed, so confirmations that arrive later can be recorded.
+- "Local purchase" = the supplier's country is the selling company's country. With no country on the supplier, the
+  shipment's own "international" mark decides.
+- A delivery typed without a dispatch order has no type of dispatch and no outbound number is asked. A delivery born
+  from a supplier's shipment to the customer is "direct": that shipment's number is the outbound one.
+- The purchases behind a delivery are the supplier orders that name one of its products (code, else description); an
+  order with no lines, or a delivery nothing matches, takes them all.
+- Who closes and reopens: the Need's owner, management or a Negociador Operativo (`canCloseOrder`). The DIAN
+  confirmations: also Finanzas and Administración (`canEditMoney`).
+- The Need's closing list shows «Orden cerrada» as information; it does not hold «Cerrar Necesidad».
+- `InvoiceStep` gained the kind `GOODS_RECEIVED`, ranked between "received" and "accepted" (`cash-rules.ts`); an
+  invoice at that step still counts as "not accepted yet" for the collection alerts (`awaitsAcceptance`).
+- The dispatch page lets the carrier's tracking number be typed or corrected after the goods left («Guardar guía»).
+  A shipment's tracking number still cannot be corrected on the shipment page once it has one.
+
+### Follow-up, 2026-12-21: correct a shipment's tracking number
+
+- The owner asked that a wrong inbound tracking number can be corrected in its own record. The shipment page
+  (`/logistica/[id]`) has a block «GUÍA DEL TRANSPORTISTA» with «Corregir guía» («Agregar guía» when there is none)
+  and «Guardar guía». It is there at every stage, also after the goods were received, for whoever runs the
+  delivery (canEditOps). The Need's timeline says who changed it, from what to what; `Shipment.tracking` is audited.
+- In «CIERRE DE LA ORDEN» each inbound number links to where it is corrected: a shipment's to its page (`#guia`),
+  a supplier order's to the Need's Execute tab (carrier ETA form).
+- Video `operaciones-10-llegadas` shows this page: the owner chose to remake it at the end with the others.
+
+## Every supplier order and its status (Cierre de órdenes, part 3), 2026-12-21
+
+The list `OPERACIONES → Comprar → Compras` (`/compras`) was improved rather than adding a new screen: it already was
+the list of supplier orders, the training videos enter there, and `/operaciones` and `/operaciones/sin-despachar`
+look at a Need, not at a purchase. Each row: supplier and order, Need and customer, value, status, what comes next
+(a link to the place where it is done) and «Abrir». Chips with a count per status, filters by person, customer and
+supplier, and a search box (order, Need, customer, supplier, customer's PO, product; any order of words, accents
+ignored). The status is never chosen by hand: `lib/order-status.ts` works it out from the records (pure, tested with
+`npm run test:status`); `lib/order-statuses.ts` reads the records.
+
+The statuses, in the order an order moves: Borrador, Liberada, Enviada, Pagada, En tránsito, En bodega, Documentos
+pedidos, Documentos listos, Despachada, Entregada, Cerrada, Cancelada. The current SOLU's numbered icons were not
+copied (they were read from a small picture; to confirm with Dayanna).
+
+Defaults chosen while building, not yet confirmed by the owner:
+- «Liberada» was added (released to the supplier but not sent yet), so a released order is not called «Enviada».
+- «Pagada» = at least one payment confirmed by the bank before the goods ship. Approved or sent to the bank is not paid.
+- A payment milestone due after the ship-by day is credit: it does not hold the shipment, and the next step goes on to
+  the shipment. Due on the ship-by day counts as before (the hour is ignored).
+- A stopped payment (the bank's answer to verify, or uncertain) or an unpaid milestone past its date shows in red
+  under the next step, with a link to the order's payment plan. Closed and cancelled orders show no alert.
+- Part of the goods in the warehouse and the rest on the way: the order shows its least advanced part, marked
+  "en parte". The same with a partial delivery to the customer.
+- Documents asked to accounting before the goods arrive do not change the status; they count once the goods are in.
+- A purchase for stock (an internal Need) ends at «En bodega»: there is no dispatch, closing or next step.
+- An order counts as delivered when every product of its Need was delivered, or when the Need is "no longer relevant"
+  and something was delivered. Delivered and invoiced → «Cerrar la orden»; closed = the Need's order closing (part 2).
+- The list opens on «Abiertas» (everything but closed orders, and cancelled ones with nothing left to settle; see
+  part 4). Within a status, the order that has been there longest comes first.
+- Everyone who can open `/compras` sees every order (as before); «Mis órdenes» narrows it to the Need's owner.
+
+## Cancelling a supplier order (Cierre de órdenes, part 4), 2026-12-22
+
+«Cancelar orden» sits on the order (`/compras/[id]`), in the right column under «Liberada por», for an order already
+released (a draft is discarded, as before). Before confirming it shows what the order already has: payments confirmed
+by the bank, payments sent to the bank, payment requests, shipments not received and units in the warehouse, each with
+what will have to be settled. A reason is required: «Se creó por error», «El proveedor no tiene existencias», «El
+cliente desistió de la compra», «El cliente devolvió el producto» or «Otro motivo» (with a note). The order is never
+deleted: it keeps its history, shows «Cancelada» in the list and on the Need («Órdenes canceladas»), and a line goes
+on the Need's timeline. A block «ORDEN CANCELADA» on the order lists what is left to settle; each thing is settled
+with «Guardar cómo se resolvió». Rules in `lib/order-cancel.ts` (pure, `npm run test:cancel`); reading in
+`lib/order-cancels.ts`; actions in `compras/cancel-actions.ts`. New fields on SupplierPO (cancelledAt, by, reason,
+note, what was seen, how each thing was settled), migration `20270222142000_cancel_supplier_po` (adds only).
+
+Who: the same people who release an order (its owner, Gerencia, Director Comercial, Negociador Operativo). Money paid
+is settled by Finanzas, Administración, Gerencia or Director Comercial; a shipment or goods also by those who cancel.
+The owner chose both (2026-12-22).
+
+Defaults chosen while building, not yet confirmed by the owner:
+- Five reasons: «desistió» and «devolvió» are separate.
+- What is left to settle is worked out from the records every time; only the decisions are stored. Something settled
+  opens again if more money is paid or more units arrive than when it was settled.
+- No money moves: a payment confirmed by the bank is settled by recording «El proveedor devolvió el dinero», «Queda
+  como crédito a favor con el proveedor» or another solution with a note.
+- A payment already at the bank is not settled on the order: Treasury records the bank's answer as always; if it is
+  confirmed, it becomes money paid to settle.
+- Payment requests not yet at the bank stop: they leave Treasury's queues, the alerts and the forecasts, and Treasury
+  lists them apart as «Detenidos: la orden se canceló». Verifying, approving and asking for a payment are refused by the
+  server. A transfer that had already left the bank can still be recorded («Ya había salido del banco: registrarlo»).
+- Goods: «Queda en el inventario» turns this order's units kept for the Need into available stock; «Vuelve al
+  proveedor» marks them «Por devolver al proveedor»; units already delivered never change. Units received after the
+  cancel come in as available stock, and a lot released from quarantine goes to available stock too.
+- A shipment the carrier already delivered, or one going straight to the customer, is worded as such.
+- If the person's page is stale (a payment, shipment or receipt appeared while deciding), the cancel is refused and the
+  page shows what the order has now. Two people at once: the second is told it was already cancelled.
+- An order whose Need's order closing is in force cannot be cancelled until the closing is reopened on «Resultado».
+- The order's purchase requirement is cancelled with it. «Preparar Supplier PO» makes a new order; the cancelled one is
+  not reused.
+- A cancelled order no longer counts in the Need's steps, alerts, cash forecast, exposure, the supplier's open and late
+  orders, costs and last cost. A cancelled order that never shipped does not count as late for the supplier.
+- A cancelled order stays in «Abiertas» while something is left to settle; its «Lo que sigue» says what (the bank's
+  answer first, then the money, the shipment, the goods).
+- Not built: refunds or credits as money records (only the decision is written), and returning goods physically (the
+  inventory's «Sacar» does it, as before).
+
+## Several mailboxes (Cierre de órdenes, part 5), 2026-12-22
+
+MI DÍA → Comunicación → Correos del buzón now ticks several of the person's mailboxes at once and shows their emails
+together, newest first, each labelled with its mailbox. A received email can be answered from the mailbox that received
+it («Responder»): the reply page shows «Sale desde <address>» and the button says «Enviar respuesta desde <address>».
+If a mailbox fails, a notice names it and why; the others still show. Who opens what lives in `src/lib/mailbox.ts`.
+
+Owner's decisions (2026-12-22):
+- A team mailbox of the company's Microsoft 365 (e.g. ventas@) opens for the people Gerencia names. A person's own
+  mailbox (their login email) opens for that person only, always.
+- Only Gerencia adds Microsoft 365 mailboxes, in EQUIPO → Configuración → Buzones compartidos (`/admin/buzones`,
+  `canManageMailboxes`). Only the address is typed, never a password; Gerencia ticks who opens each one.
+- Mailboxes outside Microsoft 365 stay in Render → Environment: MAILBOX2_ … MAILBOX9_, each with its OWNER. SOLU only
+  shows them, what is missing and «Probar conexión»; there is no password box in SOLU.
+- A Microsoft 365 limit on which mailboxes SOLU can reach (RBAC for Applications): steps written for whoever manages the
+  company's Microsoft 365, in the document «SOLU: limitar qué buzones de Microsoft 365 puede leer».
+
+What I decided (not confirmed):
+- A mailbox is always named by a key (mio, empresa, t:<id>, x2…x9), never by an address from the URL or a form; the old
+  «externo» means x2. A key the person may not open is refused and named, never read.
+- The company mailbox (MAIL_FROM) still opens for everyone, as before.
+- A team mailbox whose address is (or later becomes) a SOLU person's login email is refused when added, and from then on
+  opens for nobody but that person. The company address and Render mailboxes are refused as team mailboxes too.
+- Removing a team mailbox takes it out of SOLU for everyone (kept for the history); adding the same address brings it
+  back with the people ticked then. Nothing changes in Microsoft 365.
+- Buzones compartidos tests each team mailbox with Microsoft when the page opens and says: works, blocked (the limit or
+  the permission), not found, or try later.
+- Only received emails get «Responder». Microsoft mailboxes answer through Microsoft's own reply (same conversation,
+  original quoted, copy in that mailbox's Sent Items); outside mailboxes through their own outgoing server with the
+  thread headers, original quoted, copy in their sent folder. The text is never stored: `MailboxReply` keeps who, from
+  which mailbox, to whom, the subject and the outcome; one key per reply screen, so a double click never sends twice.
+  A connection cut mid-send is shown as «No sabemos si la respuesta salió».
+- The list shows the 30 most recent emails of each ticked mailbox; «Mi buzón» alone is ticked at first.
+- `/correo/nuevo` «Enviar desde» offers every ready outside mailbox of its owner.
+- Not built: replying to sent emails, reply-all, attachments in a reply, and changing a team mailbox's name.

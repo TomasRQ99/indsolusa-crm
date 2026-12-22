@@ -9,7 +9,7 @@ import type { SessionUser } from "./auth";
 import { canManageAll } from "./permissions";
 import { getPurchasePolicy } from "./pr-auth";
 import { canApprovePurchase, mayApproveOwn } from "./purchase-auth";
-import { loadSupplierPayments } from "./queries";
+import { loadPaymentWork } from "./queries";
 import { neededItems } from "./gerencia-store";
 import { ipAuthority } from "./internal-purchase";
 import { approverIdsOf } from "./sales-budget";
@@ -28,7 +28,7 @@ export async function pendingFor(user: SessionUser): Promise<{ mine: PendingRow[
     db.purchaseApproval.findMany({ where: { status: "REQUESTED" }, orderBy: { requestedAt: "asc" }, select: { id: true, prId: true, level: true, amount: true, requestedById: true, requestedByName: true, requestedAt: true, pr: { select: { code: true, currency: true, supplier: { select: { name: true } }, deal: { select: { code: true, account: { select: { name: true } } } } } } } }),
     db.supplierPO.findMany({ where: { releasedAt: null, ...dealScope }, orderBy: { createdAt: "asc" }, select: { id: true, code: true, amount: true, currency: true, createdAt: true, supplier: { select: { name: true } }, deal: { select: { code: true, account: { select: { name: true } } } } } }),
     db.customerPO.findMany({ where: { rejectedAt: null, acceptance: null, ...dealScope }, orderBy: { receivedAt: "asc" }, select: { id: true, number: true, receivedAt: true, deal: { select: { code: true, account: { select: { name: true } } } } } }),
-    loadSupplierPayments({ executedAt: null }),
+    loadPaymentWork({ executedAt: null }),
     neededItems(user),
   ]);
 

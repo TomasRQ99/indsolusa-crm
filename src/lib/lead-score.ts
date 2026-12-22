@@ -7,10 +7,11 @@
 // to ask the seller. A seller the team has already bought from and rated carries that rating into the score.
 import { db } from "./db";
 import { problemsText, ratingSummaries, scoreText } from "./supplier-rating";
+import { repLevel, reputations } from "./supplier-reputation";
 
 export type ScoreKey = "trust" | "price" | "availability" | "place" | "contact" | "kind" | "history";
 export type ScorePart = { key: ScoreKey; es: string; en: string; points: number; max: number; whyEs: string; whyEn: string };
-export type KnownSupplier = { id: string; name: string; avg: number | null; count: number; /** reports that it lied or stopped answering */ serious: number; reportsEs: string | null; reportsEn: string | null };
+export type KnownSupplier = { id: string; name: string; avg: number | null; count: number; /** reports that it lied or stopped answering */ serious: number; reportsEs: string | null; reportsEn: string | null; /** internal reputation 0-100 (supplier-reputation.ts), null without history */ rep: number | null; /** purchases whose arrival SOLU measured */ arrivals: number };
 export type LeadScore = { total: number; parts: ScorePart[]; known: KnownSupplier | null };
 
 /** How much each factor weighs. They add up to 100; the team's own rating then moves the total up or down. */
@@ -34,8 +35,8 @@ const COL = new Set(["colombia", "co", "col"]);
 /** One word for a country written in different ways, so "USA" and "Estados Unidos" are the same place. */
 export const countryKey = (v: string | null | undefined) => { const f = fold(v ?? ""); return !f ? "" : USA.has(f) ? "usa" : COL.has(f) ? "colombia" : f; };
 
-const IN_STOCK = /in stock|en stock|en existencia|disponible|available|ships today|ship today|same day|entrega inmediata|inmediat|ready to ship|listo para despacho|\b\d+\s*(pcs|pieces|units|unidades|piezas|und)\b/i;
-const NO_STOCK = /out of stock|agotad|sin existencia|sin stock|no disponible|not available|unavailable|backorder|back order|discontinu|descontinuad|obsolet|sold out|bajo pedido|on request|lead time|plazo de|semanas|weeks/i;
+export const IN_STOCK = /in stock|en stock|en existencia|disponible|available|ships today|ship today|same day|entrega inmediata|inmediat|ready to ship|listo para despacho|\b\d+\s*(pcs|pieces|units|unidades|piezas|und)\b/i;
+export const NO_STOCK = /out of stock|agotad|sin existencia|sin stock|no disponible|not available|unavailable|backorder|back order|discontinu|descontinuad|obsolet|sold out|bajo pedido|on request|lead time|plazo de|semanas|weeks/i;
 
 /** The score of each seller. Prices are compared only between sellers of the same search and the same currency. */
 export function scoreLeads(leads: Lead[], deliveryCountry: (huntId: string) => string, known: Map<string, KnownSupplier>): Map<string, LeadScore> {
@@ -97,6 +98,13 @@ export function scoreLeads(leads: Lead[], deliveryCountry: (huntId: string) => s
     if (k && k.serious > 0) {
       // A supplier the team reported for lying or going silent loses the whole swing, whatever its average.
       add("history", "Historia con nosotros", "History with us", -HISTORY_SWING, HISTORY_SWING, `ya le compramos y el equipo reportó: ${k.reportsEs}`, `we already bought from them and the team reported: ${k.reportsEn}`);
+    } else if (k && k.rep != null) {
+      // The internal reputation (punctuality SOLU measured + the team's rating + reports) moves the score: 50 is neutral.
+      const swing = Math.round(Math.max(-HISTORY_SWING, Math.min(HISTORY_SWING, ((k.rep - 50) / 50) * HISTORY_SWING)));
+      const lv = repLevel(k.rep);
+      add("history", "Historia con nosotros", "History with us", swing, HISTORY_SWING,
+        `ya le compramos: su reputación interna es ${k.rep} de 100 (${lv.es.toLowerCase()})${k.arrivals ? `, con ${k.arrivals} llegada${k.arrivals === 1 ? "" : "s"} medida${k.arrivals === 1 ? "" : "s"}` : ""}${k.avg != null ? ` y ${scoreText(k.avg, true)} de 5 del equipo` : ""}`,
+        `we already bought from them: its internal reputation is ${k.rep} of 100 (${lv.en.toLowerCase()})${k.arrivals ? `, with ${k.arrivals} measured arrival${k.arrivals === 1 ? "" : "s"}` : ""}${k.avg != null ? ` and ${scoreText(k.avg, false)} of 5 from the team` : ""}`);
     } else if (k && k.avg != null) {
       const swing = Math.max(-HISTORY_SWING, Math.min(HISTORY_SWING, (k.avg - 3) * (HISTORY_SWING / 2)));
       add("history", "Historia con nosotros", "History with us", swing, HISTORY_SWING,
@@ -121,11 +129,12 @@ export async function knownSuppliers(leads: { id: string; host: string; seller: 
   });
   if (!rows.length) return out;
   const ratings = await ratingSummaries(rows.map((r) => r.id));
+  const reps = await reputations(rows.map((r) => r.id));
   for (const l of leads) {
     const s = rows.find((r) => r.id === l.supplierId) ?? rows.find((r) => !!l.host && (r.website ?? "").toLowerCase().includes(l.host)) ?? rows.find((r) => r.name.toLowerCase() === l.seller.toLowerCase());
     if (!s) continue;
     const r = ratings.get(s.id);
-    out.set(l.id, { id: s.id, name: s.name, avg: r?.avg ?? null, count: r?.count ?? 0, serious: r?.serious ?? 0, reportsEs: r && r.problems.length ? problemsText(r, true) : null, reportsEn: r && r.problems.length ? problemsText(r, false) : null });
+    out.set(l.id, { id: s.id, name: s.name, avg: r?.avg ?? null, count: r?.count ?? 0, serious: r?.serious ?? 0, reportsEs: r && r.problems.length ? problemsText(r, true) : null, reportsEn: r && r.problems.length ? problemsText(r, false) : null, rep: reps.get(s.id)?.score ?? null, arrivals: reps.get(s.id)?.arrivals.measured ?? 0 });
   }
   return out;
 }

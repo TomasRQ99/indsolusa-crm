@@ -253,29 +253,29 @@ export function ackMail(o: { lang: MailLang; code: string | null; contactName: s
 }
 
 /** Follow-up of a Need: what we understood, the piece, where we are, what we need from them, when we write again. */
-/** Good news (owner, 2026-12-03): the customer's order reached us earlier than expected. No new delivery date is promised. */
+/** Good news (owner, 2026-12-03): the customer's order reached us earlier than expected, or right on time (days = 0). No new delivery date is promised. */
 export function earlyMail(o: { lang: MailLang; code: string | null; contactName: string | null; customer: string; need: string; items: ItemRow[]; days: number; promised: Date | null; customerPo: string | null; sender: string; from: string }): Mail {
   const en = o.lang === "EN";
   const ref = o.code ?? "";
   const blocks: Block[] = en ? [
     { p: o.contactName ? `Good day ${o.contactName},` : "Good day," },
-    { p: `I am writing with good news about your order${ref ? ` ${ref}` : ""}${o.customerPo ? ` (your P.O. ${o.customerPo})` : ""}: ${o.need}.` },
-    { p: `It has arrived at our warehouse ${o.days} day${o.days === 1 ? "" : "s"} ahead of schedule, complete and checked.`, strong: true },
+    { p: `I am writing with ${o.days > 0 ? "good news" : "an update"} about your order${ref ? ` ${ref}` : ""}${o.customerPo ? ` (your P.O. ${o.customerPo})` : ""}: ${o.need}.` },
+    { p: o.days > 0 ? `It has arrived at our warehouse ${o.days} day${o.days === 1 ? "" : "s"} ahead of schedule, complete and checked.` : "It has arrived at our warehouse on schedule, complete and checked.", strong: true },
     ...(o.items.length ? [{ items: o.items } as Block] : []),
     { p: o.promised ? `Our commitment to you is ${longDay(o.promised, "EN")}. We are now preparing the delivery and will confirm the exact date shortly; if receiving it earlier helps you, just reply to this email and we will coordinate it.` : "We are now preparing the delivery and will confirm the exact date shortly; if receiving it earlier helps you, just reply to this email and we will coordinate it." },
     ...signature("EN", o.sender, o.from),
   ] : [
     { p: o.contactName ? `Buen día ${o.contactName}:` : "Buen día:" },
-    { p: `Le escribo con una buena noticia sobre su pedido${ref ? ` ${ref}` : ""}${o.customerPo ? ` (su orden de compra ${o.customerPo})` : ""}: ${o.need}.` },
-    { p: `Ya llegó a nuestra bodega, ${o.days} día${o.days === 1 ? "" : "s"} antes de lo previsto, completo y revisado.`, strong: true },
+    { p: `Le escribo con ${o.days > 0 ? "una buena noticia" : "una novedad"} sobre su pedido${ref ? ` ${ref}` : ""}${o.customerPo ? ` (su orden de compra ${o.customerPo})` : ""}: ${o.need}.` },
+    { p: o.days > 0 ? `Ya llegó a nuestra bodega, ${o.days} día${o.days === 1 ? "" : "s"} antes de lo previsto, completo y revisado.` : "Ya llegó a nuestra bodega, en la fecha prevista, completo y revisado.", strong: true },
     ...(o.items.length ? [{ items: o.items } as Block] : []),
     { p: o.promised ? `Nuestro compromiso con usted es el ${longDay(o.promised, "ES")}. Ya estamos preparando la entrega y le confirmaremos la fecha exacta en breve; si le sirve recibirlo antes, responda este correo y lo coordinamos.` : "Ya estamos preparando la entrega y le confirmaremos la fecha exacta en breve; si le sirve recibirlo antes, responda este correo y lo coordinamos." },
     ...signature("ES", o.sender, o.from),
   ];
   const what = o.items.length ? `${first(o.items)}${more(o.items)}` : o.need.slice(0, 70);
   const subjects = en
-    ? [`Good news: your order${ref ? ` ${ref}` : ""} arrived ahead of schedule – ${what}`, `Your order${ref ? ` ${ref}` : ""} is already with us – ${co().shortName}`, `${o.customer}: ${what} arrived early`]
-    : [`Buena noticia: su pedido${ref ? ` ${ref}` : ""} llegó antes de lo previsto – ${what}`, `Su pedido${ref ? ` ${ref}` : ""} ya está con nosotros – ${co().shortName}`, `${o.customer}: ${what} llegó antes`];
+    ? (o.days > 0 ? [`Good news: your order${ref ? ` ${ref}` : ""} arrived ahead of schedule – ${what}`, `Your order${ref ? ` ${ref}` : ""} is already with us – ${co().shortName}`, `${o.customer}: ${what} arrived early`] : [`Your order${ref ? ` ${ref}` : ""} is already with us – ${what}`, `Your order${ref ? ` ${ref}` : ""} arrived on schedule – ${co().shortName}`, `${o.customer}: ${what} arrived on schedule`])
+    : (o.days > 0 ? [`Buena noticia: su pedido${ref ? ` ${ref}` : ""} llegó antes de lo previsto – ${what}`, `Su pedido${ref ? ` ${ref}` : ""} ya está con nosotros – ${co().shortName}`, `${o.customer}: ${what} llegó antes`] : [`Su pedido${ref ? ` ${ref}` : ""} ya está con nosotros – ${what}`, `Su pedido${ref ? ` ${ref}` : ""} llegó en la fecha prevista – ${co().shortName}`, `${o.customer}: ${what} llegó a tiempo`]);
   return { subjects, ...sigFix(render(blocks, o.lang)) };
 }
 

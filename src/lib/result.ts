@@ -14,7 +14,7 @@ export const resultInclude = {
   owner: { select: { id: true, name: true } },
   items: { include: { deliveryLines: { select: { qty: true } } } },
   deliveries: { orderBy: { deliveredAt: "asc" }, include: { invoice: { select: { id: true } } } },
-  shipments: { select: { id: true, code: true, receipt: true, toCustomer: true, supplierPo: { select: { receivedAt: true } } } },
+  shipments: { select: { id: true, code: true, receipt: true, toCustomer: true, supplierPo: { select: { receivedAt: true, cancelledAt: true } } } },
   invoices: {
     orderBy: { issuedAt: "asc" },
     include: { applications: { select: { amount: true, payment: { select: { reconciledAt: true, receivedAt: true } } } }, promises: { orderBy: { createdAt: "desc" } } },
@@ -22,6 +22,8 @@ export const resultInclude = {
   resultEvidence: { orderBy: { at: "asc" } },
   recoveries: { orderBy: { openedAt: "asc" } },
   continuity: { orderBy: { createdAt: "asc" } },
+  // The closing of the order in force, if there is one (lib/order-closing.ts).
+  orderClosings: { where: { reopenedAt: null }, take: 1, select: { closingDate: true, closedByName: true } },
 } satisfies Prisma.DealInclude;
 
 export type ResultDeal = Prisma.DealGetPayload<{ include: typeof resultInclude }>;
@@ -89,7 +91,8 @@ export function optionTemplates(i: I, state: ResultState): RecoveryOption[] {
 
 // ---------- Closure readiness ----------
 
-export type Check = { key: string; ok: boolean; label: string; detail: string };
+/** `optional`: shown in the list, but the Need can close without it. */
+export type Check = { key: string; ok: boolean; label: string; detail: string; optional?: true; href?: string };
 
 export function closureChecks(deal: ResultDeal, i: I, now = today()): Check[] {
   const { t } = i;
@@ -114,7 +117,7 @@ export function closureChecks(deal: ResultDeal, i: I, now = today()): Check[] {
   const delivered = deal.items.reduce((x, it) => x + it.deliveryLines.reduce((y, l) => y + l.qty, 0), 0);
   // A shipment from the supplier to our own warehouse is done when the warehouse received the order in full
   // (Compras → Recepción); only a shipment that goes straight to the customer waits for the customer's receipt.
-  const openShips = deal.shipments.filter((sh) => sh.receipt !== "CONFIRMED" && !(!sh.toCustomer && sh.supplierPo?.receivedAt));
+  const openShips = deal.shipments.filter((sh) => sh.receipt !== "CONFIRMED" && !(!sh.toCustomer && sh.supplierPo?.receivedAt) && !sh.supplierPo?.cancelledAt);
   const execOk = nlr ? openShips.length === 0 : (ordered > 0 ? delivered >= ordered : deal.deliveries.length > 0) && openShips.length === 0;
   out.push({
     key: "execution", ok: execOk, label: t("Ejecución completa", "Execution complete"),
@@ -143,8 +146,15 @@ export function closureChecks(deal: ResultDeal, i: I, now = today()): Check[] {
     detail: unknown.length ? unknown.join(" · ") : tails.length ? tails.join(" · ") : deal.invoices.length ? t("Todo cobrado y conciliado.", "Everything collected and reconciled.") : t("Sin facturas.", "No invoices."),
   });
 
+  // Closing the order is its own step (owner, 2026-12-17): it informs here and never holds the Need.
+  const oc = deal.orderClosings[0];
+  if (deal.deliveries.length || oc) out.push({
+    key: "order", ok: !!oc, optional: true, href: "#cierre-orden", label: t("Orden cerrada", "Order closed"),
+    detail: oc ? t(`Fecha de cierre ${i.day(oc.closingDate)} · ${oc.closedByName}`, `Closing date ${i.day(oc.closingDate)} · ${oc.closedByName}`) : t("Aún no se ha cerrado la orden. Se hace arriba, en CIERRE DE LA ORDEN; la Necesidad se puede cerrar sin eso.", "The order has not been closed yet. It is done above, in ORDER CLOSING; the Need can close without it."),
+  });
+
   out.push({
-    key: "learning", ok: !!deal.closedAt, label: t("Aprendizaje y continuidad evaluados", "Learning & continuity evaluated"),
+    key: "learning", optional: true, ok: !!deal.closedAt, label: t("Aprendizaje y continuidad evaluados", "Learning & continuity evaluated"),
     detail: deal.closedAt ? t("Evaluado al cerrar.", "Evaluated at closing.") : t("Se hace en el formulario de cierre: una línea, sin encuesta.", "Done in the closing form: one line, no survey."),
   });
   return out;

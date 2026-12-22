@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { makeI18n } from "@/lib/i18n";
 import { BILLING_BASIS, RESOURCES, STATES, dispatchState, remainingByItem, type Line } from "@/lib/dispatch-rules";
+import { docsStateOf } from "@/lib/doc-request";
 import { createDispatchOrder, setBillingBasis } from "@/app/(app)/operaciones/despachos/actions";
 
 // Operaciones O8 · the physical side of a Journey's delivery: what is still owed, the dispatch orders and the
@@ -18,7 +19,7 @@ export async function DealDispatchOrders({ dealId, lang, canOps, canOwner }: { d
       items: { select: { id: true, qty: true, code: true, description: true } },
       deliveries: { select: { lines: { select: { dealItemId: true, qty: true } } } },
       dispatches: { where: { supersededAt: null }, select: { id: true }, take: 1 },
-      dispatchOrders: { orderBy: { createdAt: "asc" }, include: { delivery: { select: { code: true, receptionCode: true, invoice: { select: { id: true } } } } } },
+      dispatchOrders: { orderBy: { createdAt: "asc" }, include: { delivery: { select: { code: true, receptionCode: true, invoice: { select: { id: true } } } }, docRequests: { select: { state: true } } } },
     },
   });
   if (!d) return null;
@@ -38,7 +39,7 @@ export async function DealDispatchOrders({ dealId, lang, canOps, canOwner }: { d
 
       {d.dispatchOrders.length > 0 && (
         <ul className="plain small" style={{ marginTop: 8 }}>{d.dispatchOrders.map((o) => {
-          const st = dispatchState({ cancelled: !!o.cancelledAt, hasInstruction: d.dispatches.length > 0, reqs: d.account.deliveryRequirements, checks: (o.checks ?? {}) as Record<string, unknown>, customerHold: !!o.customerHoldSince, scheduledFor: o.scheduledFor, dispatchedAt: o.dispatchedAt, deliveredAt: o.deliveredAt, entryRequired: d.account.requiresReceptionCode, entryRef: o.delivery?.receptionCode ?? null, invoiced: !!o.delivery?.invoice });
+          const st = dispatchState({ cancelled: !!o.cancelledAt, hasInstruction: d.dispatches.length > 0, reqs: d.account.deliveryRequirements, checks: (o.checks ?? {}) as Record<string, unknown>, customerHold: !!o.customerHoldSince, scheduledFor: o.scheduledFor, dispatchedAt: o.dispatchedAt, deliveredAt: o.deliveredAt, entryRequired: d.account.requiresReceptionCode, entryRef: o.delivery?.receptionCode ?? null, invoiced: !!o.delivery?.invoice, docs: docsStateOf(o.docRequests) });
           const S = STATES[st.key];
           return <li key={o.id}><Link href={`/operaciones/despachos/${o.id}`}><b className="mono">{o.code}</b></Link> <span className={`sig ${S.tone}`}>{t(S.es, S.en)}</span> {(o.lines as unknown as Line[]).map((l) => `${l.qty} × ${l.code ?? l.description}`).join(" · ")}{o.delivery && <span className="muted"> · {o.delivery.code}</span>}</li>;
         })}</ul>

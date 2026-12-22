@@ -22,7 +22,7 @@ export async function startHunt(fd: FormData) {
   const back = `/localizar?${new URLSearchParams({ ...(q ? { q } : {}), ...(dealId ? { deal: dealId } : {}) })}`;
   if (!q || q.replace(/\s/g, "").length < 3) redirect(`${back}${back.includes("=") ? "&" : ""}err=internet-corto#internet`);
   const gate = await aiGate();
-  if (!gate.ok) redirect(`${back}&err=internet-${gate.reason === "OFF" ? "apagada" : "tope"}#internet`);
+  if (!gate.ok) redirect(`${back}&err=internet-apagada#internet`);
   // The answers to the questions the last search left open travel as extra details.
   const extra = [...fd.entries()].filter(([k, v]) => k.startsWith("qa_") && String(v).trim()).map(([k, v]) => `${String(fd.get(`qq_${k.slice(3)}`) ?? "").trim().slice(0, 200)} ${String(v).trim().slice(0, 200)}`.trim());
   const details = [txt(fd, "details", 600), ...extra].filter(Boolean).join(" · ").slice(0, 900);
@@ -52,7 +52,7 @@ export async function moreLeads(huntId: string) {
   if (h.status === "RUNNING" && Date.now() - huntStart(h).getTime() < HUNT_STALE_MS) redirect(`${here}#mas`);
   if (h._count.leads >= LEADS_MAX) redirect(`${here}?err=mas-lleno#mas`);
   const gate = await aiGate();
-  if (!gate.ok) redirect(`${here}?err=mas-${gate.reason === "OFF" ? "apagada" : "tope"}#mas`);
+  if (!gate.ok) redirect(`${here}?err=mas-apagada#mas`);
   await db.webHunt.update({ where: { id: h.id }, data: { status: "RUNNING", failCode: null, failNote: null, answers: { ...((h.answers ?? {}) as HuntAnswers), moreAt: new Date().toISOString() } } });
   launchHunt(h.id);
   redirect(`${here}#mas`);

@@ -26,11 +26,11 @@ export async function authView(pr: PrFull, policy: PurchasePolicy) {
     pr.supplierId ? db.purchaseRequirement.findMany({ where: { id: { not: pr.id }, cancelledAt: null, supplierId: pr.supplierId, createdAt: { gte: since }, OR: [...(pr.dealId ? [{ dealId: pr.dealId }] : []), ...(codes.length ? [{ lines: { some: { code: { in: codes } } } }] : []), { id: "" }] }, select: { code: true, lines: { select: { qty: true, expectedUnitCost: true, code: true, manufacturer: true, description: true, allocations: { select: { dealId: true, qty: true } } } } } }) : [],
     pr.supplierId ? db.supplier.findUnique({ where: { id: pr.supplierId }, select: { name: true, advancePct: true, paymentTerms: true } }) : null,
     pr.supplierId ? db.supplierPO.count({ where: { supplierId: pr.supplierId, receivedAt: { not: null } } }) : 0,
-    pr.supplierId ? db.supplierPO.findMany({ where: { supplierId: pr.supplierId, releasedAt: { not: null }, receivedAt: null }, select: { amount: true, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true } } } }) : [],
+    pr.supplierId ? db.supplierPO.findMany({ where: { supplierId: pr.supplierId, releasedAt: { not: null }, receivedAt: null, cancelledAt: null }, select: { amount: true, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true } } } }) : [],
     pr.deal ? db.deal.aggregate({ where: { accountId: pr.deal.accountId, stage: "WON", invoices: { none: {} } }, _sum: { amount: true } }) : null,
     pr.dealId ? db.quote.findFirst({ where: { dealId: pr.dealId, status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, select: { protSale: true, protEsagra: true } }) : null,
     pr.deal ? db.invoice.findMany({ where: { accountId: pr.deal.accountId, dueAt: { lt: T } }, select: { amount: true, applications: { select: { amount: true } } } }) : [],
-    db.supplierPayment.aggregate({ where: { executedAt: null, dueBy: { lte: in14 } }, _sum: { amountUsd: true } }),
+    db.supplierPayment.aggregate({ where: { executedAt: null, dueBy: { lte: in14 }, OR: [{ supplierPo: { cancelledAt: null } }, { executions: { some: { state: { in: ["SENT", "UNCERTAIN"] } } } }] }, _sum: { amountUsd: true } }),
     db.invoice.findMany({ where: { dueAt: { gte: T, lte: in14 } }, select: { amount: true, applications: { select: { amount: true } } } }),
   ]);
   // Related Commitment Total (§5.3): same supplier within the policy window, for the same Journey or the same product.

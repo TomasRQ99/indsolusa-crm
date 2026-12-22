@@ -10,7 +10,7 @@ import { computeCommissions } from "./commission";
 import { invoiceFacts, toPayInvoice } from "./pay-rules";
 import { carryCost, getFinanceRate } from "./financing";
 import {
-  agingBucket, causeClass, cleanCashPolicy, confirmationOf, delayAttribution, median, pct, promiseStatus, workingDaysBetween,
+  agingBucket, awaitsAcceptance, causeClass, cleanCashPolicy, confirmationOf, delayAttribution, median, pct, promiseStatus, workingDaysBetween,
   DEFAULT_CASH_POLICY, type CashPolicy, type CauseClass, type PromiseStatus, type RootCause,
 } from "./cash-rules";
 
@@ -28,7 +28,7 @@ const journeyInclude = {
   ...billingInclude,
   owner: { select: { id: true, name: true } },
   shipments: { include: { lines: true } },
-  supplierPos: { select: { id: true, code: true, receivedAt: true, shipments: { select: { id: true } } } },
+  supplierPos: { where: { cancelledAt: null }, select: { id: true, code: true, receivedAt: true, shipments: { select: { id: true } } } },
   cashBlockers: { orderBy: { blockedSince: "asc" }, include: { responsible: { select: { id: true, name: true } } } },
   invoices: {
     orderBy: { issuedAt: "asc" },
@@ -132,7 +132,7 @@ export async function loadCashJourney(i: I, scope: Scope = {}) {
     else if (latest && (latest.status === "MISSED" || latest.status === "PARTIALLY_KEPT")) leak = "PROMISE_MISSED";
     else if (aging.late > 0 && c.pendingReconcile < 0.005 && !(latest && latest.status === "OPEN")) leak = "DUE_UNPAID";
     else if (conf.stage === "ISSUED" && issuedWd > P.deliveredAlertWorkingDays) leak = "NOT_SUBMITTED";
-    else if ((conf.stage === "SUBMITTED" || conf.stage === "RECEIVED") && sinceConf > P.acceptAlertWorkingDays) leak = "NOT_ACCEPTED";
+    else if (awaitsAcceptance(conf.stage) && sinceConf > P.acceptAlertWorkingDays) leak = "NOT_ACCEPTED";
     const promiseToday = latest?.status === "OPEN" && daysBetween(latest.p.promisedFor, now) === 0;
     const waiting = !!inv.collectWaitingFor && !!inv.collectNextAt && inv.collectNextAt >= now;
     const needs = leak === "REJECTED" || leak === "PROMISE_MISSED" || promiseToday || (leak === "DUE_UNPAID" && !waiting) || (leak != null && !inv.collectNext && !waiting);

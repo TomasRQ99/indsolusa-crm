@@ -10,7 +10,7 @@ import { cancelVisit, closeCommitment, removeVisitFile } from "../actions";
 import { VisitFilesAdd, VisitOutcomeForm } from "@/components/VisitOutcomeForm";
 import { VALUE_KINDS } from "@/lib/goal-rules";
 import { MAX_VISIT_FILES } from "@/lib/visit-draft";
-import { aiConfigured, aiSpentThisMonth, monthlyCap } from "@/lib/ai";
+import { aiConfigured } from "@/lib/ai";
 
 // Comercial C8a · one visit: the brief (derived, nothing re-typed), the objectives, and the outcome the person confirms.
 
@@ -26,7 +26,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
   const b = await visitBrief(v.accountId, v.id);
   const objs = readObjectives(v.objectives);
   const files = await db.visitAttachment.findMany({ where: { visitId: v.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, mime: true, size: true, uploadedByName: true } });
-  const aiState = !aiConfigured() ? "OFF" : (await aiSpentThisMonth()).usd + 0.1 > monthlyCap() ? "CAP" : "ON";
+  const aiState = aiConfigured() ? "ON" : "OFF";
   const met = Array.isArray(v.objectivesMet) ? (v.objectivesMet as boolean[]) : [];
   const money = (x: unknown) => i.money(x);
   const now = today();

@@ -130,7 +130,7 @@ export async function buildBoardExtras(user: SessionUser, i: I18n, o: { team?: b
       where: { ...dealScope, stage: { not: "LOST" }, closedAt: null, resultAchievedAt: null },
       select: {
         createdAt: true, stage: true, desiredResult: true, locatedAt: true, supplierCost: true, sourcingNote: true, quoteSentAt: true, poAcceptedAt: true,
-        supplierPos: { select: { confirmedAt: true, receivedAt: true } },
+        supplierPos: { where: { cancelledAt: null }, select: { confirmedAt: true, receivedAt: true } },
         deliveries: { select: { invoice: { select: { id: true } } } },
         invoices: { select: { amount: true, applications: { select: { amount: true } } } },
       },

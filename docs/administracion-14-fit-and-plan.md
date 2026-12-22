@@ -164,3 +164,31 @@ the new records; bank movements can be classified as expense, payroll, tax, fina
 - **Events** start on the day this module is deployed; `cash.allocated` for applications created together with a
   payment carries a summary, not one event per invoice.
 - **No sample data** was added for this module.
+
+## Documents for a delivery (Cierre de órdenes, part 1), 2026-12-17
+
+From the meeting of 2026-12-17: the negotiator asks accounting for the delivery note (remisión) and the invoice, and
+accounting leaves them ready before the goods go out.
+
+- **Records:** `DocRequest` (DOC-YYMM-0001: units, what is asked, who asked, who took it, state, numbers, question and
+  answer) and `DocRequestFile` (files in the database, up to 5 MB each). `BillingRequest` is untouched: that one is for
+  evidence asked of the customer.
+- **Rules:** `src/lib/doc-request.ts` (no database; `npm run test:docs`). Links to the dispatch and the delivery:
+  `src/lib/doc-requests.ts`. Screens: `/administracion/documentos` and the block `DocRequests` on the Need (Ejecución),
+  on Despacho and on each dispatch.
+- **Who:** the Need owner, Operations and managers ask; only `canPrepareDocs` (Finanzas, Administración, Gerencia) takes
+  a request, attaches files and marks it ready. The server checks both.
+- **Owner's decisions (2026-12-17):** the invoice may be prepared before the delivery in both companies, and counts for
+  collection and commission only after the signed delivery; with documents requested but not ready the goods may leave,
+  writing why; requests go to everybody in accounting and the first to take one is in charge; extra files are optional.
+- **Invoice number:** Colombia types the DIAN number. The United States company uses SOLU's own sequence: the number is
+  set aside when accounting takes the request, and `invoice-prepare.ts` prints the PDF. When the invoice is recorded
+  after the delivery, `preparedNumber` gives it that same number and date, only if the units are the same.
+- **My defaults, to confirm:** Gerencia's bell rings only when nobody in accounting is active; someone else in
+  accounting can take a request over; "ready" needs number and file of each document asked; a replaced file is kept but
+  not shown; documents can be corrected until the invoice is recorded; a request can't be cancelled once the goods left;
+  cancelling a request of the United States company leaves a gap in the numbering.
+- **Other units than the ones that went:** the request is tied to a dispatch or delivery only when the units are the same.
+  When they are not (`noLongerFits`), the Need, the bell and Facturación say so, and its number is not used.
+- **Limits:** no email is sent to anyone; the number
+  of the accounting delivery note lives next to SOLU's own REM code, it does not replace it.

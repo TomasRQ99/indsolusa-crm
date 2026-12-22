@@ -5,6 +5,7 @@ import { getPurchasePolicy } from "@/lib/pr-auth";
 import type { Role } from "@prisma/client";
 import { actWith } from "@/lib/admin-store";
 import { sellerOf } from "@/lib/sellers";
+import { preparedNumber } from "@/lib/doc-requests";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -74,12 +75,13 @@ export async function issueInvoice(deliveryId: string) {
     : Math.max(0, subMoney(d.deal.amount, invoiced));
   if (amount <= 0) throw new Error("Nada por facturar / Nothing to invoice.");
   const eg = esagra(d.deal);
-  const issuedAt = today();
   // The invoice is born from the accepted quote: it references its Nº and inherits its language.
   const quote = await db.quote.findFirst({ where: { dealId: d.dealId, status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, select: { id: true, lang: true } });
 
   await db.$transaction(async (tx) => {
-    const number = await nextDocNumber(tx);
+    const made = await preparedNumber(tx, d.id);
+    const number = made?.number ?? (await nextDocNumber(tx));
+    const issuedAt = made?.date ?? today();
     await tx.invoice.create({
       data: {
         number,
@@ -222,6 +224,7 @@ export async function requestSupplierPayment(spoId: string, formData: FormData) 
   const user = await requireUser();
   const spo = await db.supplierPO.findUniqueOrThrow({ where: { id: spoId }, include: { deal: { select: { ownerId: true } } } });
   assertCanEditOps(user, spo.deal.ownerId);
+  if (spo.cancelledAt) throw new Error("Esta orden está cancelada: no se piden pagos. / This order is cancelled: no payments are requested.");
   const data = parseForm(
     z.object({
       amount: money.refine((v) => v > 0, "Amount"),
@@ -262,6 +265,8 @@ async function loadPayment(id: string) {
 export async function verifySupplierPayment(id: string, formData: FormData) {
   const user = await requireFinance(); // Treasury only (least privilege); never the requester
   const { p, state } = await loadPayment(id);
+  // «Cancelar orden»: the payments of a cancelled order stop. Nothing is verified, approved or sent for it.
+  if (p.supplierPo.cancelledAt) payBack(id, "err=cancelada");
   if (state !== "VERIFY") throw new Error("Este pago no requiere verificación / This payment needs no verification.");
   // Never the requester, except Gerencia (owner's decision 2026-11-18: one manager must be able to pay).
   if (p.requestedById === user.id && user.role !== "GERENCIA") throw new Error("Quien solicita el pago no puede verificarlo / The requester cannot verify.");
@@ -306,6 +311,7 @@ export async function approveSupplierPayment(id: string, formData: FormData) {
   const p = await db.supplierPayment.findUniqueOrThrow({ where: { id }, include: { executions: true, supplierPo: { include: { supplier: true } } } });
   const disc = bankDiscrepancies(p.supplierPo.supplier, p);
   const state = paymentState({ ...p, discrepancies: disc.length, executions: p.executions });
+  if (p.supplierPo.cancelledAt) payBack(id, "err=cancelada");
   if (state !== "APPROVE") payBack(id, "err=estado");
   const i = makeI18n(user.lang);
   const { dup, usd } = await treasuryChecks(p, p.supplierPo, i);
@@ -351,6 +357,8 @@ export async function recordExecution(id: string, formData: FormData) {
   const p = await db.supplierPayment.findUniqueOrThrow({ where: { id }, include: { executions: true, supplierPo: { include: { supplier: true } } } });
   const state = paymentState({ ...p, discrepancies: bankDiscrepancies(p.supplierPo.supplier, p).length, executions: p.executions });
   if (state !== "EXECUTE") payBack(id, "err=estado");
+  // A cancelled order's payment is not sent. If it had already left the bank, Treasury records it, saying so.
+  if (p.supplierPo.cancelledAt && formData.get("afterCancel") !== "1") payBack(id, "err=cancelada-envio");
   const bankRef = String(formData.get("bankRef") ?? "").trim().slice(0, 80) || null;
   const confirmed = formData.get("confirmed") === "yes";
   if (confirmed && !bankRef) payBack(id, "err=referencia");

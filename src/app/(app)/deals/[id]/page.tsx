@@ -1,5 +1,7 @@
 import { MarkNeed } from "@/components/WorkingNeed";
 import Link from "next/link";
+import { CANCEL_REASON, isCancelReason } from "@/lib/order-cancel";
+import { DocRequests } from "@/components/DocRequests";
 import { GuideWhy } from "@/components/GuideWhy";
 import { SellerLine } from "@/components/SellerLine";
 import { ValueKindSelect } from "@/components/ValueKindSelect";
@@ -53,6 +55,10 @@ import { ProductRows } from "@/components/ProductRows";
 import { DutyCheck } from "@/components/DutyCheck";
 import { SheetAiFill } from "@/components/SheetAiFill";
 import { dutyBlock } from "@/lib/duty-check";
+import { TariffCheck } from "@/components/TariffCheck";
+import { tariffBlock } from "@/lib/tariff-check";
+import { studyGlance } from "@/lib/purchase-study";
+import { SagrilaftNote } from "@/components/Sagrilaft";
 import { DhlCalc } from "@/components/DhlCalc";
 import { dhlBlock } from "@/lib/dhl-store";
 import { quoteAdjustPending } from "@/lib/quote-reminder";
@@ -74,7 +80,7 @@ export default async function JourneyPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; ok?: string; err?: string; cal?: string; t?: string; d?: string; prov?: string; n?: string }>;
+  searchParams: Promise<{ tab?: string; ok?: string; err?: string; cal?: string; t?: string; d?: string; prov?: string; n?: string; docs?: string }>;
 }) {
   const user = await requireUser();
   const i = makeI18n(user.lang);
@@ -102,7 +108,10 @@ export default async function JourneyPage({
     db.dispatchOrder.findMany({ where: { dealId: id }, select: { id: true, deliveredAt: true, cancelledAt: true } }),
     db.dispatchInstruction.findFirst({ where: { dealId: id, supersededAt: null }, select: { id: true } }),
   ]);
-  const stepOpenConfs = (await db.supplierConfirmation.findMany({ where: { resolvedAt: null, supplierPo: { dealId: id } }, select: { supplierPoId: true } })).map((c) => c.supplierPoId);
+  // «Cancelar orden»: cancelled orders are not purchases in progress (journeyInclude leaves them out), but the Need
+  // still shows them, each with its link, so their history and what they left to settle are one click away.
+  const cancelledPos = tab === "execute" ? await db.supplierPO.findMany({ where: { dealId: id, cancelledAt: { not: null } }, orderBy: { cancelledAt: "asc" }, select: { id: true, code: true, cancelledAt: true, cancelReason: true, supplier: { select: { name: true } } } }) : [];
+  const stepOpenConfs = (await db.supplierConfirmation.findMany({ where: { resolvedAt: null, supplierPo: { dealId: id, cancelledAt: null } }, select: { supplierPoId: true } })).map((c) => c.supplierPoId);
   // What the quote says about where to buy: SOLU only suggests a supplier from it; the person chooses. With several
   // options in front of the customer, the one they accepted.
   const spoBasis = tab === "execute" ? needQuote(stepQuotes.filter((x) => x.status === "ACCEPTED" || x.status === "PRESENTED"))?.supplyPrimary ?? null : null;
@@ -124,6 +133,8 @@ export default async function JourneyPage({
   // "Calcular impuestos con IA" on the cost sheet: today's saved values and the last check of this Need.
   const duty = tab === "source" && editable ? await dutyBlock(deal.id) : null;
   const dhl = tab === "source" && editable ? await dhlBlock(deal.id) : null;
+  // Localizar (owner, 2026-12-07): the purchase market study in one line, and the tariff heading and restrictions check.
+  const [study, tariff] = tab === "locate" ? await Promise.all([studyGlance(deal.id), tariffBlock(deal.id)]) : [null, null];
   const self = `/deals/${deal.id}`;
   const backUrl = tab === "resumen" ? self : `${self}?tab=${tab}`;
 
@@ -152,7 +163,7 @@ export default async function JourneyPage({
     permiso: t("No tienes permiso para cambiar esta Necesidad.", "You don't have permission to change this Need."),
   };
   const okMsg: Record<string, string> = {
-    anticipada: t("Listo: el aviso de llegada anticipada quedó cerrado y anotado en esta Necesidad.", "Done: the early-arrival notice is closed and noted on this Need."),
+    anticipada: t("Listo: el aviso de llegada quedó cerrado y anotado en esta Necesidad.", "Done: the arrival notice is closed and noted on this Need."),
     localizada: t("Pieza localizada. Lo que sigue es la Fuente: de dónde sale y cuánto cuesta.", "Piece located. Next is the Source: where it comes from and what it costs."),
     pieza: t("Guardado.", "Saved."),
     "sin-pieza": t("Para marcarla localizada hace falta el producto, y su número de parte o una foto.", "To mark it located it needs the product, and its part number or a photo."),
@@ -770,6 +781,24 @@ export default async function JourneyPage({
           </p>
         </section>
 
+        {study && (
+          <section className="jblock" id="estudio">
+            <div className="jbh"><b>{t("ESTUDIO DE MERCADO DE COMPRA", "PURCHASE MARKET STUDY")}</b><span className="grow" />{study.last ? <span className="sig ok">{t(`Decisión guardada · ${i.date(study.last.createdAt)}`, `Decision saved · ${i.date(study.last.createdAt)}`)}</span> : study.priced >= 2 ? <span className="sig info">{t(`${study.priced} precios para comparar`, `${study.priced} prices to compare`)}</span> : <span className="sig wait">{t("Faltan precios para comparar", "Prices to compare are missing")}</span>}</div>
+            <p className="small muted">{t("Todos los precios y la disponibilidad que SOLU ya tiene de esta pieza, lado a lado y en dólares: lo que nos cotizaron los proveedores, lo que pagamos antes y lo que publican los vendedores en internet. Sirve para decidir a quién comprarle y dejar escrito por qué.", "Every price and availability SOLU already holds for this piece, side by side and in dollars: what suppliers quoted us, what we paid before and what sellers publish on the internet. It helps decide who to buy from and leave written why.")}</p>
+            <p className="small">
+              {study.total === 0
+                ? t("Todavía no hay opciones: busca la pieza en internet (arriba) o pide cotización a varios proveedores (bloque 3) y aparecerán aquí.", "There are no options yet: search the internet for the piece (above) or ask several suppliers for a quote (block 3) and they will appear here.")
+                : <>{t(`Hoy hay ${study.total} opción(es), ${study.priced} con precio`, `Today there are ${study.total} option(s), ${study.priced} with a price`)}{study.minUsd != null && study.maxUsd != null && study.priced >= 2 ? t(`: de USD ${i.n2(study.minUsd)} a USD ${i.n2(study.maxUsd)} por unidad.`, `: from USD ${i.n2(study.minUsd)} to USD ${i.n2(study.maxUsd)} per unit.`) : "."}</>}
+              {study.last?.chosenLabel ? <> {t("Se eligió", "Chosen")}: <b>{study.last.chosenLabel}</b> ({study.last.decidedByName}).</> : null}
+            </p>
+            <p className="small" style={{ marginTop: 8 }}><Link className="btn" href={`${self}/estudio`}>{t("Abrir el estudio de mercado", "Open the market study")}</Link></p>
+          </section>
+        )}
+
+        {tariff && <TariffCheck lang={user.lang === "EN" ? "EN" : "ES"} dealId={deal.id} pieces={tariff.pieces} last={tariff.last} defaults={tariff.defaults} editable={canEditOps(user, deal.ownerId)} />}
+
+        {deal.locatedSupplierId && <SagrilaftNote supplierId={deal.locatedSupplierId} t={t} />}
+
         <section className={`jblock${deal.locatedAt ? "" : " loc-pending"}`} id="localizada">
           <div className="jbh"><b>{t("4 · ¿YA ESTÁ LOCALIZADA?", "4 · IS IT LOCATED?")}</b><span className="grow" />{deal.locatedAt ? <span className="sig ok">{t(`Localizada · ${i.day(deal.locatedAt)}`, `Located · ${i.day(deal.locatedAt)}`)}</span> : <span className="sig attn">{t("Sin localizar", "Not located")}</span>}</div>
           {deal.locatedAt ? (
@@ -1007,6 +1036,7 @@ export default async function JourneyPage({
         <div className="jbh"><b>{t("INSTRUCCIÓN DE DESPACHO", "DISPATCH INSTRUCTION")}</b><span className="grow" /><Link className="btn secondary sm" href={`${self}/despacho`}>{t("Abrir", "Open")}</Link></div>
         <p className="quiet-p">{t("Lo que prometimos al cliente sobre la entrega (qué, dónde, cuándo, documentos y recepción). Comercial la emite al aceptar la PO; Operaciones la ejecuta.", "What we promised the customer about delivery (what, where, when, documents and reception). Commercial issues it after accepting the PO; Operations executes it.")}</p>
       </section>
+      <DocRequests dealId={deal.id} user={user} back={`${self}?tab=execute`} flash={sp.docs} />
       <ThreeTruths />
       {editable && !deal.customerPo && !J.lost && (
         <section className="jblock">
@@ -1047,6 +1077,12 @@ export default async function JourneyPage({
               );
             })}
           </div>
+        )}
+        {cancelledPos.length > 0 && (
+          <p className="small" id="canceladas" style={{ marginTop: 8 }}>
+            <b>{t("Órdenes canceladas", "Cancelled orders")}:</b>{" "}
+            {cancelledPos.map((c, k) => <span key={c.id}>{k > 0 && " · "}<Link href={`/compras/${c.id}#cancelada`}>{c.code}</Link> {c.supplier.name}, {i.day(c.cancelledAt)}{isCancelReason(c.cancelReason) ? ` (${t(CANCEL_REASON[c.cancelReason].es, CANCEL_REASON[c.cancelReason].en).toLowerCase()})` : ""}</span>)}
+          </p>
         )}
         {editable && (
           <div className="qa-bar land" id="comprar" style={{ marginTop: 10 }}>

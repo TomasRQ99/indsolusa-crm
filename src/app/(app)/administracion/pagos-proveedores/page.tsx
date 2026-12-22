@@ -12,7 +12,10 @@ export default async function SupplierPaymentsPage() {
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
-  const rows = await loadSupplierPayments();
+  const all = await loadSupplierPayments();
+  // «Cancelar orden»: payments of a cancelled order that never reached the bank stop. They leave their groups and
+  // are listed apart, so nobody approves or sends them by mistake.
+  const rows = all.filter((r) => !r.stopped), stopped = all.filter((r) => r.stopped);
 
   return (
     <>
@@ -53,7 +56,20 @@ export default async function SupplierPaymentsPage() {
                 }),
               ];
             })}
-            {rows.length === 0 && <tr><td colSpan={6} className="empty"><b>{t("No hay pagos a proveedores", "No supplier payments")}</b>{t("Se preparan desde la Supplier PO de una Necesidad.", "They are prepared from a Need's supplier PO.")}</td></tr>}
+            {stopped.length > 0 && [
+              <tr className="grpr" key="stopped" id="detenidos"><td colSpan={6}>{t("Detenidos: la orden se canceló", "Stopped: the order was cancelled")} <span>· {stopped.length}</span></td></tr>,
+              ...stopped.map((p) => (
+                <tr key={p.id}>
+                  <td><b>{p.supplierPo.supplier.name}</b><span className="src">{p.supplierPo.code} · <Link href={`/deals/${p.supplierPo.deal.id}`}>{p.supplierPo.deal.code}</Link> · {p.supplierPo.deal.account.name}</span></td>
+                  <td className="small">{p.reason}</td>
+                  <td className="n val">{p.currency} {i.n2(p.amount)}</td>
+                  <td>{i.dateShort(p.dueBy)}</td>
+                  <td><span className="sig risk">{t("Detenido · orden cancelada", "Stopped · order cancelled")}</span></td>
+                  <td className="n"><Link className="btn secondary sm" href={`/administracion/pagos-proveedores/${p.id}`}>{t("Abrir", "Open")}</Link></td>
+                </tr>
+              )),
+            ]}
+            {all.length === 0 && <tr><td colSpan={6} className="empty"><b>{t("No hay pagos a proveedores", "No supplier payments")}</b>{t("Se preparan desde la Supplier PO de una Necesidad.", "They are prepared from a Need's supplier PO.")}</td></tr>}
           </tbody>
         </table>
       </div>

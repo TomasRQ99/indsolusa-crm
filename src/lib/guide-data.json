@@ -205,6 +205,70 @@
    "expect": "El recibo en bodega se recomienda 4 días hábiles antes de la entrega prometida, el despacho del proveedor esos días menos los días de transporte, y el seguimiento de una cotización 7 días después del último contacto. Son guías: no reemplazan la fecha que confirme el proveedor. Gerencia y Dirección Comercial pueden cambiar entre «Mío» y «Equipo»."
   },
   {
+   "id": "reuniones-pedir",
+   "m": "midia",
+   "t": "Reuniones: pedir al asistente de notas que entre a una reunión de Teams",
+   "path": "MI DÍA → Reuniones",
+   "why": "Que el asistente de notas entre por ti a una reunión de Teams y escriba quién dijo qué, para que tú te concentres en conversar. Al terminar te deja el resumen, los dolores del cliente, los compromisos, tu feedback y un documento para el cliente.",
+   "steps": [
+    "Abre [[MI DÍA]] y haz clic en la pestaña [[Reuniones]]. Arriba, un aviso dice si «El asistente está encendido» o «El asistente está apagado».",
+    "En «Pedir al asistente que entre a una reunión», pega en «Invitación o enlace de Teams» la invitación completa o el enlace «Unirse a la reunión». Es lo único obligatorio, junto con la casilla del final.",
+    "Si la reunión es más tarde, elige el «Día» y escribe la «Hora (de Colombia)». Si ya empezó o está por empezar, deja la hora vacía.",
+    "Si quieres, elige el «Cliente» o la «Necesidad», escribe «¿Para qué es la reunión?» y en «Quiénes vienen» un nombre y su correo por línea. El texto del correo de seguimiento solo usa los correos que escribas ahí.",
+    "Marca la casilla «Voy a avisar a las personas al empezar.» y haz clic en [[Pedir al asistente]]. La reunión queda en «PRÓXIMAS Y EN CURSO» como «Agendada».",
+    "Al empezar la reunión di: «Los acompaña un asistente que toma notas de la reunión y guarda lo que se comparte en pantalla. ¿Están de acuerdo?». Si queda «En la sala de espera», alguien de la reunión debe admitirlo.",
+    "Si alguien no está de acuerdo, haz clic en [[Abrir]] en esa reunión y luego en [[Sacar al asistente de la reunión]]: sale en el próximo minuto y no se escribe ningún informe."
+   ],
+   "expect": "El asistente entra con un nombre que todos ven, por ejemplo «Asistente de notas de Tomás Rodríguez». Solo entra mientras su computador esté encendido: si el aviso dice «El asistente está apagado», puedes agendar igual, pero no entrará hasta que vuelva. SOLU guarda el enlace solo hasta que la reunión termina, nunca lo muestra y después lo borra. Una reunión que nadie tomó dos horas después de su hora queda como «No se tomó»."
+  },
+  {
+   "id": "reuniones-resultado",
+   "m": "midia",
+   "t": "Reuniones: leer lo que escribió el asistente y enviar el documento al cliente",
+   "path": "MI DÍA → Reuniones",
+   "why": "Usar lo que quedó de la reunión: revisar lo dudoso, enviar al cliente un documento que muestra que lo entendimos, y guardar para nosotros los dolores, los compromisos y tu feedback.",
+   "steps": [
+    "Abre [[MI DÍA]] → [[Reuniones]]. En «Mis reuniones anteriores», la reunión dice «Lista» unos minutos después de terminar. Haz clic en [[Ver lo que escribió]].",
+    "Lee primero «Revisa esto antes de compartir nada»: nombres, cifras o fechas que el asistente pudo oír mal.",
+    "En «PARA EL CLIENTE», haz clic en [[Revisar y corregir]]. Lee cada casilla, corrige lo que no sea exacto, borra lo que no quieras decir y haz clic en [[Guardar como revisado]]. Lo que dejes vacío no aparece.",
+    "Haz clic en [[Abrir el documento]]. Se abre en otra pestaña, página por página. Pulsa [[Imprimir / guardar PDF]], elige «Guardar como PDF» y adjunta ese archivo a tu correo.",
+    "En «Texto para el correo de seguimiento», haz clic en [[Copiar el asunto]] y [[Copiar el texto]], pégalos en un correo tuyo y léelo antes de enviarlo.",
+    "En «SOLO PARA NOSOTROS» lee «Dolores detectados» y «Compromisos». Más abajo están «Lo que se mostró en pantalla», «Informe interno completo», «Tu feedback personal» y «Transcripción»: haz clic en cada título para abrirlo.",
+    "Si la reunión fue con un cliente y no quedó anotada en su historial, en «SOLO PARA NOSOTROS» elige el cliente en «¿Fue con un cliente? Anótala en su historial» y haz clic en [[Anotar en el cliente]]."
+   ],
+   "expect": "SOLU no envía nada: el documento y el correo salen cuando tú los envías. El documento para el cliente no lleva precios ni nada interno; si contiene una palabra interna o el nombre de un proveedor nuestro, la página dice cuál y no deja abrirlo hasta corregirlo. «Tu feedback personal» solo lo ves tú: ni Gerencia lo lee. Si la reunión tenía cliente, queda anotada en su historial con el resumen, los dolores y los compromisos; nunca con la calificación ni el feedback. También aparece en la página del cliente, en «REUNIONES». Cómo leer la calificación: guía «Reuniones: la calificación de la reunión»."
+  },
+  {
+   "id": "reuniones-calificacion",
+   "m": "midia",
+   "t": "Reuniones: la calificación de la reunión (Sandler, Carnegie y eficiencia)",
+   "path": "MI DÍA → Reuniones",
+   "why": "Ver qué tan bien salió una reunión según Sandler, Carnegie y su eficiencia, y qué hacer distinto en la próxima. Califica la conversación, no a la persona.",
+   "steps": [
+    "Abre [[MI DÍA]] → [[Reuniones]]. En «Mis reuniones anteriores», la columna «Calificación» muestra el total de cada reunión, de 0 a 100.",
+    "Haz clic en [[Ver lo que escribió]] y baja hasta «Calificación de la reunión». Arriba está el total y, al lado, una barra por bloque: Sandler (solo con un cliente o prospecto), Carnegie y Eficiencia.",
+    "Lee «Lo que funcionó» y «Recomendaciones para la próxima»: cada recomendación dice qué hacer y una frase para decir.",
+    "Abre «Punto por punto» para ver cada uno de los 19 puntos con su nivel (0 Faltó, 1 Débil, 2 A medias, 3 Logrado), lo que se dijo con su minuto, y qué decir la próxima vez.",
+    "De vuelta en [[Reuniones]], la tarjeta «Cómo van mis reuniones» promedia tus últimas 10 reuniones calificadas y muestra en «Lo que se repite y conviene trabajar» los puntos que salen bajos una y otra vez, con un ejercicio para cada uno."
+   ],
+   "expect": "El asistente propone un nivel por punto con las palabras que lo prueban; SOLU suma con reglas fijas: cada bloque es lo obtenido sobre lo posible, y el total pesa Sandler 40 %, Carnegie 30 % y Eficiencia 30 % con un cliente (Carnegie 40 % y Eficiencia 60 % en las demás). Bandas: Excelente desde 85, Buena desde 70, A medias desde 50 y Por mejorar por debajo. Un punto sin evidencia no cuenta, y con menos de 5 puntos no hay total. Ves la calificación tú, Gerencia y Dirección Comercial; el feedback personal solo tú. «Cómo van mis reuniones» muestra solo las tuyas: SOLU no compara personas."
+  },
+  {
+   "id": "reuniones-conectar",
+   "m": "midia",
+   "t": "Reuniones: conectar el asistente de notas con SOLU (Gerencia)",
+   "path": "MI DÍA → Reuniones → Conexión del asistente",
+   "why": "El asistente es un programa que vive en un computador de la empresa. Para que SOLU le entregue las reuniones necesita una clave. Se hace una sola vez, o cuando se cambia la clave.",
+   "steps": [
+    "En el computador del asistente abre la carpeta «agente-reuniones», luego «herramientas», y haz doble clic en «Conectar con SOLU». Se abre una ventana negra que pide la dirección de SOLU.",
+    "En SOLU abre [[MI DÍA]] → [[Reuniones]] y baja hasta «Conexión del asistente (solo Gerencia)». Copia la dirección que aparece en el paso 3 de esa lista y pégala en la ventana negra. Presiona Enter.",
+    "En SOLU haz clic en [[Crear la clave del asistente]] y luego en [[Copiar]]. La clave se muestra una sola vez.",
+    "En la ventana negra, pega la clave (no se ve al pegarla) y presiona Enter. Debe decir «Conectado a SOLU».",
+    "Espera unos 5 minutos y vuelve a abrir [[Reuniones]]: el aviso de arriba debe decir «El asistente está encendido»."
+   ],
+   "expect": "Solo Gerencia ve este bloque. La clave no se guarda a la vista: después solo se ven sus últimas 4 letras. No la pegues en chats ni correos. Si creas una clave nueva, la anterior deja de funcionar y el asistente no entra a ninguna reunión hasta que pegues la nueva en su computador. Desde entonces, las reuniones a las que el asistente entra desde el calendario de su computador también llegan a «Reuniones», a nombre de la persona de ese calendario, cuando había alguien de fuera de la empresa (se marcan «Del calendario»); si el correo de un invitado es de un contacto o de la página web de un cliente, quedan anotadas en ese cliente. Las reuniones internas se quedan en ese computador."
+  },
+  {
    "id": "comparar-equipo",
    "m": "midia",
    "t": "Comparar equipo: clientes, actividad y resultados de cada persona",
@@ -414,17 +478,17 @@
   {
    "id": "buzon-necesidad",
    "m": "midia",
-   "t": "Correos del buzón: crear una Necesidad desde un correo enviado o recibido",
+   "t": "Correos del buzón: ver varios buzones juntos, responder un correo o crear una Necesidad desde él",
    "path": "MI DÍA → Comunicación · Correos del buzón",
-   "why": "Tomar un correo que ya está en tu buzón o en el de la empresa, enviado o recibido, y que la IA arme la Necesidad con su texto, sin copiar ni pegar.",
+   "why": "Ver en una sola lista los correos de tus buzones (el tuyo, el de la empresa y los compartidos que Gerencia te abrió), contestar un correo desde el mismo buzón que lo recibió, o que la IA arme la Necesidad con su texto, sin copiar ni pegar.",
    "steps": [
     "Abre [[MI DÍA]], la pestaña [[Comunicación]] y haz clic en [[Correos del buzón]].",
-    "En «1 · QUÉ BUZÓN» elige [[Mi buzón]] o [[Buzón de la empresa]], y [[Enviados]] o [[Recibidos]].",
-    "En «2 · ELIGE EL CORREO», busca el correo y haz clic en [[Crear Necesidad con IA]] en su fila.",
-    "Se abre «Nueva Necesidad» con el texto del correo. Agrega lo que sepas del caso y haz clic en [[Armar la Necesidad]].",
+    "En «1 · QUÉ BUZONES» marca uno o varios buzones (por ejemplo [[Mi buzón]] y [[Buzón de la empresa]]), elige [[Enviados]] o [[Recibidos]] y haz clic en [[Ver correos]].",
+    "En «2 · ELIGE EL CORREO» cada correo lleva el nombre de su buzón. Para contestar uno recibido, haz clic en [[Responder]]: «Sale desde» muestra el buzón que lo recibió; escribe la respuesta y haz clic en [[Enviar respuesta desde]].",
+    "Para armar una Necesidad, haz clic en [[Crear Necesidad con IA]] en la fila del correo. Se abre «Nueva Necesidad» con el texto del correo; agrega lo que sepas del caso y haz clic en [[Armar la Necesidad]].",
     "Revisa lo que entendió SOLU y haz clic en [[Pasar al formulario]]. Si el cliente no estaba en la lista, revisa los datos del cliente y del contacto nuevos que SOLU tomó del correo; revisa cada casilla y crea la Necesidad."
    ],
-   "expect": "Se ven los 30 correos más recientes de la carpeta. Aquí solo se lee: no se mueve, no se marca y no se guarda ningún correo. «Mi buzón» es el correo con el que entras a SOLU; nadie abre el buzón de otra persona. Si Microsoft no encuentra el buzón, la página lo dice: SOLU solo lee buzones de la misma cuenta de Microsoft 365 que el correo de la empresa. Si Gerencia conectó además un buzón que no es de Microsoft, su dueño ve un tercer botón con esa dirección; solo esa persona lo ve y lo abre."
+   "expect": "Se ven los 30 correos más recientes de cada buzón marcado, juntos y del más nuevo al más antiguo. Aquí no se mueve, no se marca ni se borra ningún correo; la respuesta sale en la misma conversación y su copia queda en los Enviados de ese buzón. «Mi buzón» es el correo con el que entras a SOLU y nadie más lo abre; un buzón compartido (como ventas@) solo lo ven las personas que Gerencia nombra, y un buzón conectado en Render solo lo ve su dueño. Si un buzón falla, un aviso dice cuál y por qué, y los demás se siguen viendo."
   },
   {
    "id": "email",
@@ -581,7 +645,36 @@
     "Abre un proveedor: revisa los tiempos reales hasta despacho y lo cotizado frente a lo comprado.",
     "Inicia una necesidad para uno de sus productos con [[Crear y abrir]]."
    ],
-   "expect": "Los hechos los mide SOLU; la calificación la pone el equipo. La lista de Proveedores tiene la columna «Calificación» (el promedio que le dio el equipo, sobre 5, y en cuántas compras) y el enlace «Bien calificados», que deja solo los de 4 o más. En la página de cada proveedor, el bloque «CALIFICACIÓN DEL EQUIPO» muestra cada punto y cada compra calificada."
+   "expect": "Los hechos los mide SOLU; la calificación la pone el equipo. La lista de Proveedores tiene la columna «Calificación» (el promedio que le dio el equipo, sobre 5, y en cuántas compras) y el enlace «Bien calificados», que deja solo los de 4 o más. En la página de cada proveedor, el bloque «CALIFICACIÓN DEL EQUIPO» muestra cada punto y cada compra calificada. La columna «Reputación» y el bloque «REPUTACIÓN INTERNA» resumen en un número, de 0 a 100, la puntualidad que midió SOLU, la calificación del equipo y los reportes. La columna «SAGRILAFT» y el primer bloque de la página del proveedor, «SAGRILAFT · ESTUDIO DEL PROVEEDOR», dicen si su estudio anual está vigente, por vencer, vencido o sin hacer; el enlace «SAGRILAFT pendiente» deja solo los proveedores a los que les compramos sin estudio vigente."
+  },
+  {
+   "id": "reputacion-proveedor",
+   "m": "mercado",
+   "t": "Reputación interna de un proveedor",
+   "path": "MERCADO → Clientes y proveedores → Proveedores → un proveedor → REPUTACIÓN INTERNA",
+   "why": "Un solo número, de 0 a 100, que dice qué tan confiable ha sido cada proveedor con nosotros. SOLU lo calcula solo con lo que pasó en cada compra.",
+   "steps": [
+    "Abre [[Proveedores]]. La columna «Reputación» muestra el número y el nivel de cada uno: «Muy confiable», «Confiable», «Con reservas» o «Poco confiable». «sin historia» quiere decir que todavía no ha llegado ninguna compra suya.",
+    "Abre un proveedor y mira el bloque «REPUTACIÓN INTERNA»: cuántas compras llegaron antes, justo a tiempo y tarde, y la cuenta completa, renglón por renglón.",
+    "No hay nada que llenar: la reputación cambia sola cada vez que se registra la llegada completa de una compra, y cuando alguien califica o reporta al proveedor en la orden de compra."
+   ],
+   "expect": "La mitad de la reputación es la puntualidad y la otra mitad la calificación del equipo; si solo hay una de las dos, vale esa. Puntualidad: cada compra recibida completa vale 100 si llegó a tiempo o antes, 60 si llegó hasta 3 días tarde, 30 hasta 7 días tarde y 0 con más de 7 días. Cada reporte resta: 25 si mintió sobre el producto o dejó de responder, 8 los demás (un «Entregó tarde» que SOLU ya midió no se cuenta dos veces). Con un reporte de que mintió o dejó de responder, la reputación no pasa de 45. Niveles: Muy confiable desde 80, Confiable desde 60, Con reservas desde 40, Poco confiable por debajo. Un proveedor nuevo no tiene mala reputación: no tiene ninguna. La reputación ordena a los proveedores al pedir cotización, se ve al elegir proveedor y le suma o le resta hasta 10 puntos al «Puntaje» de un vendedor encontrado en internet que ya es proveedor nuestro."
+  },
+  {
+   "id": "sagrilaft-proveedor",
+   "m": "mercado",
+   "t": "SAGRILAFT: estudio anual del proveedor",
+   "path": "MERCADO → Clientes y proveedores → Proveedores → un proveedor → SAGRILAFT · ESTUDIO DEL PROVEEDOR",
+   "why": "Con cada proveedor nuevo, y después una vez al año, hay que revisar que la empresa y sus socios no aparezcan en listas de lavado de activos, financiación del terrorismo o armas, y confirmar en Google Maps que la empresa existe. SOLU guarda el registro y su PDF en el archivo del proveedor, cuenta el año y avisa cuando falta.",
+   "steps": [
+    "Abre [[Proveedores]]. La columna «SAGRILAFT» dice cómo está cada uno: «Sin estudio», «Vigente hasta…», «Vence en … d», «Vencido…» o «No pasa». El enlace «SAGRILAFT pendiente» deja solo los proveedores a los que les estamos comprando y que no tienen estudio vigente.",
+    "Abre el proveedor. El primer bloque es «SAGRILAFT · ESTUDIO DEL PROVEEDOR». Abre «Registrar el estudio SAGRILAFT» (si ya hay uno dice «Registrar la revisión de este año»).",
+    "Haz clic en [[Buscar la empresa en Google Maps]]: se abre Google Maps en otra pestaña con el nombre del proveedor. Confirma que la empresa existe y copia la dirección y el enlace del lugar. Al lado están las listas para consultar a mano: «OFAC (lista Clinton)», «Naciones Unidas» y «Unión Europea».",
+    "Llena «Fecha del estudio» y «Resultado» (son lo único obligatorio). Marca en «Qué se revisó» lo que se hizo, escribe los socios y el representante legal que se consultaron, pega la dirección y el enlace de Google Maps, y sube el «PDF del estudio».",
+    "Haz clic en [[Guardar estudio]].",
+    "Si el PDF llega después, en ese mismo registro abre «Agregar el PDF», elige el archivo y haz clic en [[Subir archivo]]."
+   ],
+   "expect": "El estudio vale un año desde su fecha. El encabezado del bloque queda en «SAGRILAFT vigente hasta…»; 30 días antes cambia a «vence en … días», y al cumplirse el año a «vencido». Un registro sin PDF queda marcado «Falta: el PDF del estudio» hasta que se suba. Cada estudio queda en el archivo del proveedor con su fecha, su resultado, lo que se revisó, quién lo registró y sus archivos; no se edita: la revisión del año siguiente es un registro nuevo (solo Gerencia puede quitar uno registrado por error). Cuando un proveedor no tiene estudio vigente, SOLU lo dice en la Necesidad (pestaña Localizar, si ya se eligió ese proveedor), en la orden de compra, en el estudio de mercado y en la campana de Gerencia, Dirección, Finanzas y el Negociador operativo. Es un aviso: no bloquea la compra. Con resultado «No pasa», el aviso sale en rojo y dice que no se le debe comprar hasta que Gerencia lo revise. SOLU no hace el estudio ni consulta las listas: guarda lo que la persona o la firma contratada encontró."
   },
   {
    "id": "localizar",
@@ -613,7 +706,7 @@
     "SOLU entrega los 5 mejores vendedores. Si necesitas más, baja hasta el final de la lista y haz clic en [[Buscar 5 vendedores más]]: busca otros distintos y los agrega a esta misma lista.",
     "Si SOLU dejó «PREGUNTAS QUE AFINARÍAN LA BÚSQUEDA», responde las que sepas y haz clic en [[Buscar otra vez con estas respuestas]]."
    ],
-   "expect": "Confianza alta: el número de parte exacto se vio en la página del vendedor. Media: todo indica que la tienen, pero falta comprobarlo en la página. Baja: vale la pena preguntarles; la pieza no se vio publicada. La confianza no califica al vendedor ni su precio. Lo que muestra una página es una referencia, no una oferta. «Guardar y usar como fuente» registra al vendedor como proveedor y escribe la fuente en la Necesidad; el costo lo escribes tú cuando el vendedor lo confirme. Cada búsqueda usa la inteligencia artificial (unos centavos de dólar) y queda guardada para todo el equipo. El correo al vendedor sale desde el correo de la empresa con la plantilla de solicitud de cotización, nunca nombra al cliente y tiene las mismas opciones que los correos al cliente: varios destinatarios, CC y CCO, «Reescribir con IA», firma, adjuntos y «Guardar solo interno, sin enviar». Al enviarlo, el vendedor queda marcado «Correo enviado» y su respuesta llega a MI DÍA → Respuestas. Si no se vio su correo, el texto sale listo para copiarlo en su formulario de contacto. «TRANSPORTE E IMPORTACIÓN» es una orientación de la IA para una unidad de la pieza y SOLU no la comprueba: confírmala con el transportador y el agente de aduana antes de cotizar. Las restricciones de ingreso son para el país de entrega de la búsqueda. Si a un vendedor le falta el correo o el teléfono, abre «Buscar o escribir el contacto» en su tarjeta: «Buscar en el sitio del vendedor» lee su página de contacto y su página principal, y «Guardar contacto» guarda lo que escribas tú. Cada vendedor trae además un «Puntaje … de 100», que sí compara a los vendedores entre sí: confianza 30, precio 20, disponibilidad 15, ubicación 15, contacto 10 y tipo de vendedor 10. Dentro de cada nivel de confianza sale primero el de mejor puntaje, y arriba de la lista «Mejor puntaje» lleva al primero de todos. En la tarjeta, «Por qué este puntaje» muestra la cuenta, punto por punto. Lo calcula SOLU con reglas fijas a partir de lo que se vio en internet, no la IA; lo que no se sabe (por ejemplo, un precio que no está publicado) no suma, así que una opción puede mejorar al confirmarla con el vendedor. El precio solo se compara entre vendedores de la misma búsqueda y la misma moneda. Si el vendedor ya es proveedor nuestro, la tarjeta dice «Ya es proveedor nuestro» y la calificación que le dio el equipo le suma o le resta hasta 10 puntos («Historia con nosotros»)."
+   "expect": "Confianza alta: el número de parte exacto se vio en la página del vendedor. Media: todo indica que la tienen, pero falta comprobarlo en la página. Baja: vale la pena preguntarles; la pieza no se vio publicada. La confianza no califica al vendedor ni su precio. Lo que muestra una página es una referencia, no una oferta. «Guardar y usar como fuente» registra al vendedor como proveedor y escribe la fuente en la Necesidad; el costo lo escribes tú cuando el vendedor lo confirme. Cada búsqueda usa la inteligencia artificial (unos centavos de dólar) y queda guardada para todo el equipo. El correo al vendedor sale desde el correo de la empresa con la plantilla de solicitud de cotización, nunca nombra al cliente y tiene las mismas opciones que los correos al cliente: varios destinatarios, CC y CCO, «Reescribir con IA», firma, adjuntos y «Guardar solo interno, sin enviar». Al enviarlo, el vendedor queda marcado «Correo enviado» y su respuesta llega a MI DÍA → Respuestas. Si no se vio su correo, el texto sale listo para copiarlo en su formulario de contacto. «TRANSPORTE E IMPORTACIÓN» es una orientación de la IA para una unidad de la pieza y SOLU no la comprueba: confírmala con el transportador y el agente de aduana antes de cotizar. Las restricciones de ingreso son para el país de entrega de la búsqueda. Si a un vendedor le falta el correo o el teléfono, abre «Buscar o escribir el contacto» en su tarjeta: «Buscar en el sitio del vendedor» lee su página de contacto y su página principal, y «Guardar contacto» guarda lo que escribas tú. Cada vendedor trae además un «Puntaje … de 100», que sí compara a los vendedores entre sí: confianza 30, precio 20, disponibilidad 15, ubicación 15, contacto 10 y tipo de vendedor 10. Dentro de cada nivel de confianza sale primero el de mejor puntaje, y arriba de la lista «Mejor puntaje» lleva al primero de todos. En la tarjeta, «Por qué este puntaje» muestra la cuenta, punto por punto. Lo calcula SOLU con reglas fijas a partir de lo que se vio en internet, no la IA; lo que no se sabe (por ejemplo, un precio que no está publicado) no suma, así que una opción puede mejorar al confirmarla con el vendedor. El precio solo se compara entre vendedores de la misma búsqueda y la misma moneda. Si el vendedor ya es proveedor nuestro, la tarjeta dice «Ya es proveedor nuestro» y su reputación interna (la puntualidad de sus entregas, la calificación del equipo y los reportes) le suma o le resta hasta 10 puntos («Historia con nosotros»): 50 de 100 no mueve nada, 100 suma 10 y 0 resta 10. En la página del resultado, «Buscar otra vez cambiando las respuestas» trae también «Llenar desde una foto»: SOLU lee la foto de la pieza o de su placa y escribe el número de parte, la marca y los datos en el formulario para que los revises antes de buscar."
   },
   {
    "id": "rfq",
@@ -627,7 +720,7 @@
     "Revisa los cuatro bloques: «QUÉ PEDIMOS», «A QUIÉN» (marca los proveedores), «QUÉ LE PREGUNTAMOS» y «DETALLES».",
     "Haz clic en [[Enviar solicitud]]. Sigue las respuestas en MI DÍA → Respuestas."
    ],
-   "expect": "Sale un correo por proveedor desde sales@. La solicitud queda registrada y las respuestas llegan solas a Respuestas. Si lo vas a pedir por teléfono o WhatsApp, usa «Solo crear pendiente» en lugar del correo. La descripción de cada pieza sale completa y en el idioma del correo de cada proveedor: si no hay una descripción en inglés escrita en el repuesto, SOLU la traduce. En «A QUIÉN», el orden es: primero quienes ya nos vendieron o cotizaron esa pieza, luego los de la misma marca y luego los marcados «alternativa bien calificada» (el equipo los calificó con 4 o más sobre 5 en compras anteriores). Bajo cada nombre se ve su calificación."
+   "expect": "Sale un correo por proveedor desde sales@. La solicitud queda registrada y las respuestas llegan solas a Respuestas. Si lo vas a pedir por teléfono o WhatsApp, usa «Solo crear pendiente» en lugar del correo. La descripción de cada pieza sale completa y en el idioma del correo de cada proveedor: si no hay una descripción en inglés escrita en el repuesto, SOLU la traduce. En «A QUIÉN», el orden es: primero quienes ya nos vendieron o cotizaron esa pieza, luego los de la misma marca y luego los marcados «alternativa bien calificada» (el equipo los calificó con 4 o más sobre 5 en compras anteriores). Dentro de cada grupo sale primero el de mejor reputación interna. Bajo cada nombre se ven su reputación y su calificación."
   },
   {
    "id": "productos",
@@ -715,13 +808,46 @@
    "steps": [
     "En la Necesidad, abre la pestaña [[Localizar]]. Es el paso 2 de la ruta, entre Necesidad y Fuente.",
     "En «1 · LA PIEZA», escribe el número de parte de cada producto y haz clic en [[Guardar]]. Si falta un producto, abre «Agregar producto» y haz clic en [[Agregar]].",
-    "En «BUSCAR LA PIEZA EN INTERNET», justo debajo de la pieza, abre [[Buscar esta pieza en internet]] (si ya hay búsquedas dice «Buscar más opciones en internet»), revisa lo que se va a buscar y haz clic en [[Buscar en internet]]: no hay que ir a Mercado. Cuando termine, guarda los vendedores que sirvan: quedan aquí, en «OPCIONES GUARDADAS EN ESTA NECESIDAD», con su enlace directo, su contacto y el botón «Enviar un correo con la solicitud». Para seguir con uno, haz clic en [[Usar como fuente]]: queda como proveedor y como la fuente de la Necesidad.",
+    "En «BUSCAR LA PIEZA EN INTERNET», justo debajo de la pieza, abre [[Buscar esta pieza en internet]] (si ya hay búsquedas dice «Buscar más opciones en internet»), revisa lo que se va a buscar y haz clic en [[Buscar en internet]]. Si tienes una foto de la pieza o de su placa, haz clic primero en [[Llenar desde una foto]]: SOLU la lee y escribe el número de parte, la marca y los datos en el formulario: no hay que ir a Mercado. Cuando termine, guarda los vendedores que sirvan: quedan aquí, en «OPCIONES GUARDADAS EN ESTA NECESIDAD», con su enlace directo, su contacto y el botón «Enviar un correo con la solicitud». Para seguir con uno, haz clic en [[Usar como fuente]]: queda como proveedor y como la fuente de la Necesidad.",
     "En «2 · FOTOS», sube la foto de la placa o de la pieza y haz clic en [[Subir fotos]]. Con el número de parte o una foto basta; las dos es mejor.",
     "En «3 · DÓNDE BUSCARLA», lee la lista: son los proveedores con los que ya trabajamos, ordenados para esta pieza, cada uno con su razón (ya nos la vendió, nos la cotizó, maneja la marca, compras recibidas).",
+    "Antes de decidir, mira los dos bloques que siguen. En «ESTUDIO DE MERCADO DE COMPRA», [[Abrir el estudio de mercado]] muestra lado a lado todos los precios y la disponibilidad que SOLU ya tiene de la pieza. En «POSICIÓN ARANCELARIA Y RESTRICCIONES», [[Revisar con IA]] dice bajo qué posición entra al país de destino y si algo restringe su transporte o su importación.",
     "En «4 · ¿YA ESTÁ LOCALIZADA?», escribe cuál es exactamente la pieza, elige el proveedor si ya lo sabes y haz clic en [[La pieza está localizada]].",
     "Para avisarle al cliente cómo va, haz clic en [[Escribir al cliente: avance de su solicitud]]: el correo ya viene escrito con lo que SOLU sabe de la Necesidad."
    ],
-   "expect": "Al marcarla localizada, el paso «Localizar» queda en verde y sigue «Fuente». Sin número de parte, la lista de proveedores solo puede ordenarse por su historia general. Las fotos quedan en la Necesidad y se pueden adjuntar a los correos del cliente. Si la pieza no era esa, «No era esa pieza» la devuelve a sin localizar."
+   "expect": "Al marcarla localizada, el paso «Localizar» queda en verde y sigue «Fuente». Sin número de parte, la lista de proveedores solo puede ordenarse por su historia general. Las fotos quedan en la Necesidad y se pueden adjuntar a los correos del cliente. Si la pieza no era esa, «No era esa pieza» la devuelve a sin localizar. Si el proveedor elegido no tiene el estudio SAGRILAFT vigente, encima de «4 · ¿YA ESTÁ LOCALIZADA?» sale un aviso con el enlace «Registrar el estudio»: no bloquea, pero hay que hacerlo antes de comprarle. «Llenar desde una foto» está en el formulario de la búsqueda en internet: eliges la foto (o la arrastras, o la pegas con Ctrl+V) y SOLU muestra «Lo que SOLU leyó en la foto» y llena «Pieza que buscas» con el número de parte, «Marca» y «Datos que ayuden». No busca nada todavía: compara cada dígito con la foto, corrige lo que haga falta y haz clic en «Buscar en internet». La foto no se guarda. Si la inteligencia artificial no está conectada, la foto se lee gratis en tu navegador, que solo lee texto impreso."
+  },
+  {
+   "id": "estudio-mercado",
+   "m": "comercial",
+   "t": "Estudio de mercado de compra",
+   "path": "COMERCIAL → Necesidades → una tarjeta → Localizar → ESTUDIO DE MERCADO DE COMPRA",
+   "why": "Antes de elegir a quién comprarle, ver lado a lado todos los precios y la disponibilidad que SOLU ya tiene de la pieza: lo que nos cotizaron los proveedores, lo que pagamos antes y lo que publican los vendedores en internet. SOLU compara; la decisión es del negociador y queda escrita.",
+   "steps": [
+    "En la Necesidad, abre la pestaña [[Localizar]] y baja al bloque «ESTUDIO DE MERCADO DE COMPRA». Dice cuántas opciones hay hoy y cuántas tienen precio. Haz clic en [[Abrir el estudio de mercado]].",
+    "Lee la tabla de cada pieza: una fila por vendedor, de la más barata a la más cara. «De dónde sale el dato» dice si es una «Cotización del proveedor a nosotros», «Lo que pagamos la última vez» o un «Precio publicado en internet», con su fecha y qué tan firme es. «≈ USD» es el precio pasado a dólares con la tasa de mercado de hoy, para comparar monedas distintas; «Total» lo multiplica por la cantidad de la Necesidad.",
+    "Mira las marcas: «Precio más bajo» y «Entrega más rápida». En «Qué sabemos del vendedor» están su «Puntaje» (si salió de la búsqueda en internet), su «Reputación» (si ya le compramos), «SAGRILAFT vigente» y las alertas con ⚠: cotización vencida, compra antigua, precio muy por debajo de los demás, sin estudio SAGRILAFT.",
+    "Si faltan precios, el bloque «LO QUE FALTA PARA DECIDIR MEJOR» dice qué hacer y lleva allá con el enlace «Ir»: buscar la pieza en internet, pedir cotización a varios proveedores o escribirles a los vendedores que no publican el precio.",
+    "Marca en la tabla el círculo de la opción con la que vas a seguir, escribe en «Por qué esta opción» qué pesó más y haz clic en [[Guardar estudio y decisión]].",
+    "Para imprimirlo o dejarlo en PDF, haz clic en [[Imprimir / guardar PDF]]."
+   ],
+   "expect": "Arriba salen el número de opciones, el precio más bajo, la mediana (el precio del medio) y el más alto. SOLU no inventa precios ni elige: muestra lo que ya está guardado. Un precio muy por debajo de los demás (40 % o más bajo la mediana) no recibe la marca «Precio más bajo»: recibe una alerta para confirmar que es original, nueva y la misma referencia. Al guardar, el estudio queda en «ESTUDIOS GUARDADOS» tal como estaba ese día, con tu nombre, la opción elegida y el porqué; aunque después lleguen precios nuevos, el guardado no cambia. Elegir aquí no cambia la fuente de la Necesidad: eso se hace en Localizar («Usar como fuente») o en Fuente. Sin número de parte, SOLU no puede traer cotizaciones ni compras anteriores de esa referencia."
+  },
+  {
+   "id": "posicion-arancelaria",
+   "m": "comercial",
+   "t": "Posición arancelaria y restricciones",
+   "path": "COMERCIAL → Necesidades → una tarjeta → Localizar → POSICIÓN ARANCELARIA Y RESTRICCIONES",
+   "why": "Saber, antes de elegir proveedor y prometer fecha, bajo qué posición arancelaria entra la pieza al país de destino y si algo restringe su transporte, su entrada al país o su salida del país de origen. Una restricción descubierta tarde es mercancía detenida en aduana.",
+   "steps": [
+    "En la Necesidad, abre la pestaña [[Localizar]] y baja al bloque «POSICIÓN ARANCELARIA Y RESTRICCIONES». Se revisa con las piezas guardadas en «1 · LA PIEZA».",
+    "Elige el «País de destino»: viene el país de entrega del cliente y, si no lo tiene, Estados Unidos. Si ya sabes de dónde sale la pieza, elige «Sale de (país del proveedor)» y «Fabricado en»; si no, déjalos en «Todavía no sé» y «No sé: que la IA lo busque».",
+    "Haz clic en [[Revisar con IA]]. Tarda de 1 a 3 minutos y puedes seguir trabajando en la Necesidad.",
+    "Lee la tabla de piezas: la «Posición arancelaria» sale completa (la línea del país de destino) solo cuando la IA la vio en el arancel; si no, salen 6 dígitos y los demás los confirma la agencia de aduana. Al lado está qué cubre esa posición y, si hay duda entre dos, qué lo decide.",
+    "Lee los cuatro grupos: «TRANSPORTE», «ENTRADA AL PAÍS DE DESTINO», «SALIDA DEL PAÍS DE ORIGEN» y «OTROS». Cada dato trae su nivel («Sin restricción encontrada», «Por confirmar», «Requiere permiso o trámite» o «Prohibido»), «Qué hacer» y la fuente con su enlace.",
+    "Cuando lo confirmes con la agencia de aduana o el transportador, anótalo en el cuadro de abajo y haz clic en [[Marcar como revisada]]."
+   ],
+   "expect": "El encabezado del bloque muestra el nivel más fuerte que se encontró, y «Revisada» cuando alguien la marcó, con su nombre y la fecha. La etiqueta de confianza de cada dato la pone SOLU por regla: alta si sale de una página oficial que la búsqueda sí encontró, media si la página no es oficial, baja si no se pudo comprobar la fuente. Es una indicación para confirmar con la agencia de aduana y el transportador, no un concepto oficial. El resultado queda guardado en la Necesidad y también aparece arriba en el estudio de mercado; «Revisar otra vez con IA» hace una revisión nueva. Si la IA no está conectada o falla, SOLU lo dice y no cambia nada. Para calcular cuánto se paga de arancel e impuestos, usa «Calcular impuestos con IA» en la Liquidación de costos."
   },
   {
    "id": "journey-catchup",
@@ -981,7 +1107,7 @@
     "Termínala en [[Resolver Recovery]]: exitosa, no se recuperó o ya no aplica.",
     "Cuando la lista PREPARACIÓN PARA EL CIERRE esté completa, cierra con [[Cerrar Necesidad]]. Anota cualquier señal de una necesidad futura (continuidad), con una fecha de seguimiento."
    ],
-   "expect": "Una señal de continuidad crea una tarea de seguimiento. No crea una oportunidad de venta por sí sola."
+   "expect": "Una señal de continuidad crea una tarea de seguimiento. No crea una oportunidad de venta por sí sola. La lista PREPARACIÓN PARA EL CIERRE también muestra «Orden cerrada»: informa, y la Necesidad se puede cerrar sin eso. La orden se cierra en el bloque CIERRE DE LA ORDEN, arriba en la misma pantalla."
   },
   {
    "id": "aviso-retraso",
@@ -1387,6 +1513,22 @@
    "expect": "Sale del compromiso aceptado (la OC congelada), no de la cotización editable. Sin la instrucción, la entrega no puede salir: por eso, cuando la Necesidad llega al paso de entrega, el recuadro rojo la pide primero, con el botón «Emitir la instrucción» que lleva directo al formulario. Si hay que cambiarla después, se emite una nueva versión con el porqué."
   },
   {
+   "id": "pedir-documentos",
+   "m": "operaciones",
+   "t": "Pedir la remisión y la factura a contabilidad",
+   "path": "Necesidad → Ejecución → DOCUMENTOS DE CONTABILIDAD · también en Necesidad → Despacho y en la entrega",
+   "why": "La remisión y la factura quedan listas antes de que salga la mercancía, sin perseguir a nadie por correo.",
+   "steps": [
+    "En la Necesidad, pestaña Ejecución, busca DOCUMENTOS DE CONTABILIDAD y abre [[Solicitar documentos a contabilidad]]. Aparece cuando ya aceptaste la OC del cliente.",
+    "Elige qué necesitas: remisión y factura, o solo una de las dos. Si es una entrega parcial, cambia las unidades. La nota es opcional.",
+    "Haz clic en [[Enviar a contabilidad]].",
+    "Si contabilidad pregunta algo, la campana te avisa: escribe la respuesta y haz clic en [[Responder a contabilidad]].",
+    "Cuando diga «Documentos listos», abre la remisión y la factura desde ahí mismo y despacha.",
+    "Si primero pediste solo la remisión, la factura se pide después en la misma solicitud con [[Pedir también la factura]]."
+   ],
+   "expect": "La solicitud tiene su propio número (DOC) y queda en la historia de la Necesidad. Si la mercancía tiene que salir antes de que estén los documentos, SOLU pide escribir por qué. Una solicitud que ya no sirve se quita con [[Cancelar solicitud]], escribiendo el motivo; después de que sale la mercancía ya no se cancela."
+  },
+  {
    "id": "compras",
    "m": "operaciones",
    "t": "Órdenes de compra a proveedores",
@@ -1398,7 +1540,35 @@
     "En la columna derecha, LISTA PARA LIBERAR muestra cada punto con «✓» o «!». Cada punto es un enlace: haz clic y SOLU te lleva a donde se resuelve. Cuando no tenga pendientes, haz clic en [[Liberar Supplier PO]].",
     "En PLAN DE PAGO, haz clic en [[Solicitar este pago]] en cada hito. Si después hay que cambiar la orden: [[Crear nueva versión]]."
    ],
-   "expect": "Las solicitudes de pago van a Administración → Pagos a proveedores para verificación. Si la lista dice «Falta: pedir la autorización de esta compra» (por ejemplo, primera compra a un proveedor nuevo), haz clic en esa línea y pídela en el requerimiento. Si dice «Falta: que se autorice esta compra», la lista nombra quién puede hacerlo: esa persona entra con su usuario, abre el enlace y hace clic en «Autorizar». Quien la pide no la autoriza, salvo Gerencia: si la pidió Gerencia, ella misma puede autorizarla y queda registrado así. Si una Necesidad quedó con una orden de más en borrador (un duplicado), ábrela y, debajo del botón de liberar, usa «Descartar este borrador»: mientras exista, el paso «Compra» la espera. Preparar otra vez la misma orden ya no crea un duplicado: SOLU abre la que existe. Si subes el costo de la orden después de que la compra fue autorizada, esa autorización ya no la cubre: arriba, junto al requerimiento, SOLU avisa «La autorización anterior ya no cubre esta compra» y hay que pedirla otra vez. Al liberar la orden, la nota «Colocar la compra al proveedor…» que SOLU dejó como siguiente movimiento de la Necesidad al aceptar la OC se quita sola; un siguiente movimiento escrito por una persona no se toca."
+   "expect": "Las solicitudes de pago van a Administración → Pagos a proveedores para verificación. Si la lista dice «Falta: pedir la autorización de esta compra» (por ejemplo, primera compra a un proveedor nuevo), haz clic en esa línea y pídela en el requerimiento. Si dice «Falta: que se autorice esta compra», la lista nombra quién puede hacerlo: esa persona entra con su usuario, abre el enlace y hace clic en «Autorizar». Quien la pide no la autoriza, salvo Gerencia: si la pidió Gerencia, ella misma puede autorizarla y queda registrado así. Si una Necesidad quedó con una orden de más en borrador (un duplicado), ábrela y, debajo del botón de liberar, usa «Descartar este borrador»: mientras exista, el paso «Compra» la espera. Preparar otra vez la misma orden ya no crea un duplicado: SOLU abre la que existe. Si subes el costo de la orden después de que la compra fue autorizada, esa autorización ya no la cubre: arriba, junto al requerimiento, SOLU avisa «La autorización anterior ya no cubre esta compra» y hay que pedirla otra vez. Al liberar la orden, la nota «Colocar la compra al proveedor…» que SOLU dejó como siguiente movimiento de la Necesidad al aceptar la OC se quita sola; un siguiente movimiento escrito por una persona no se toca. Si el proveedor de la orden no tiene el estudio SAGRILAFT vigente, arriba de la orden sale un aviso con el enlace «Registrar el estudio». Es un aviso: no bloquea la orden."
+  },
+  {
+   "id": "ops-estado-ordenes",
+   "m": "operaciones",
+   "t": "Todas las órdenes a proveedores y su estado",
+   "path": "OPERACIONES → Comprar → Compras",
+   "why": "Todas las órdenes en un solo lugar, con lo que le falta a cada una, sin abrirlas una por una. El estado sale de los registros: nadie lo elige a mano.",
+   "steps": [
+    "Abre OPERACIONES → Comprar → Compras. Cada orden muestra el proveedor, la Necesidad, el cliente, el valor, la fecha, su estado con un color y «Lo que sigue».",
+    "Haz clic en un estado para ver solo esas órdenes; cada uno dice cuántas hay. [[Abiertas]] muestra todas menos las cerradas y las canceladas que ya no tienen nada por resolver; [[Todas]] las muestra todas.",
+    "Para ver menos, elige una persona, un cliente o un proveedor, o escribe en «Buscar» (orden, Necesidad, cliente, proveedor, OC o producto), y haz clic en [[Filtrar]]. [[Limpiar]] quita los filtros.",
+    "Haz clic en el texto de «Lo que sigue» para ir directo al lugar donde se hace. [[Abrir]] abre la orden."
+   ],
+   "expect": "Los estados van en este orden: Borrador, Liberada, Enviada, Pagada, En tránsito, En bodega, Documentos pedidos, Documentos listos, Despachada, Entregada, Cerrada y Cancelada. Cuando una parte ya se entregó y el resto va más atrás, la orden muestra dónde está el resto y dice «en parte». Un pago detenido o vencido aparece en rojo debajo de «Lo que sigue», aunque la mercancía siga su camino. Una compra para stock termina en bodega. Una orden cancelada dice en «Lo que sigue» qué le falta por resolver (ver «Cancelar una orden al proveedor ya liberada»)."
+  },
+  {
+   "id": "cancelar-orden",
+   "m": "operaciones",
+   "t": "Cancelar una orden al proveedor ya liberada",
+   "path": "OPERACIONES → Comprar → Compras → una orden → Cancelar orden",
+   "why": "Cuando una compra ya liberada no sigue (se creó por error, el proveedor no tiene existencias, el cliente desistió o devolvió el producto), la OC al proveedor se cancela con su motivo. Nunca se borra: queda en la lista como «Cancelada», con su historia, y nada mueve dinero por sí solo.",
+   "steps": [
+    "Abre la orden. En la columna derecha, debajo de «Liberada por», haz clic en [[Cancelar orden]].",
+    "Lee lo que ya tiene la orden: pagos confirmados, pagos enviados al banco, solicitudes de pago, envíos en camino y mercancía recibida. Cada línea dice qué habrá que resolver.",
+    "Elige «¿Por qué se cancela?»: «Se creó por error», «El proveedor no tiene existencias», «El cliente desistió de la compra», «El cliente devolvió el producto» u «Otro motivo» (con «Otro motivo», escribe cuál en la nota). Haz clic en [[Cancelar la orden]].",
+    "Arriba de la orden aparece el bloque «ORDEN CANCELADA» con lo que queda por resolver. Cuando se resuelva cada cosa, elige cómo y haz clic en [[Guardar cómo se resolvió]]."
+   ],
+   "expect": "La orden queda en el estado «Cancelada»; «Lo que sigue» dice qué falta resolver, y la orden sigue en «Abiertas» hasta que no quede nada. Las solicitudes de pago que no llegaron al banco quedan detenidas: Tesorería ya no las verifica, no las aprueba ni las envía (salen de sus listas y aparecen aparte como «Detenidos: la orden se canceló»). Un pago ya enviado al banco se concilia como siempre. Lo pagado lo resuelven Finanzas, Administración o Gerencia: «El proveedor devolvió el dinero» o «Queda como crédito a favor con el proveedor». La mercancía en bodega: «Vuelve al proveedor» o «Queda en el inventario»; al guardarlo, las unidades de esta orden que siguen en bodega pasan a «Por devolver al proveedor» o a «Disponible» en el inventario. Lo que llegue después de cancelar entra como disponible, no apartado para la Necesidad. SOLU no mueve dinero ni inventario por sí solo: solo cuando alguien guarda cómo se resolvió. Si la orden de la Necesidad ya está cerrada, primero se reabre el cierre en Resultado. Para volver a comprar, prepara una orden nueva desde la Necesidad: la cancelada no se reutiliza."
   },
   {
    "id": "calificar-proveedor",
@@ -1412,20 +1582,21 @@
     "Si hubo un problema, márcalo en «¿Hubo algún problema? Repórtalo»: «Mintió sobre el producto», «Dejó de responder después de entregar», «Entregó tarde», «Llegó incompleto», «Llegó dañado o mal empacado», «Cambió el precio después de confirmar» o «Documentos faltantes o con errores». Si SOLU midió un atraso, lo dice ahí mismo y deja marcado «Entregó tarde».",
     "Si quieres, escribe en «Comentario» qué hizo bien o mal, y haz clic en [[Guardar calificación]]."
    ],
-   "expect": "La orden queda con «Calificado: … de 5». Es una calificación por compra y es opcional; se puede corregir después con «Guardar cambios de la calificación». El promedio aparece en la página del proveedor (bloque «CALIFICACIÓN DEL EQUIPO», con cada punto y cada compra), en la lista de Proveedores (columna «Calificación») y al elegir proveedor en una solicitud de cotización. Un proveedor con promedio de 4 o más queda como «Bien calificado»: en Proveedores, el enlace «Bien calificados» muestra solo esos, y al pedir cotización SOLU lo propone como «alternativa bien calificada» aunque nunca nos haya vendido ese repuesto. La califica quien maneja la compra, el responsable de la Necesidad o Dirección. Un reporte se puede guardar solo, sin calificar ningún punto, y se puede agregar después: si el proveedor deja de responder semanas más tarde, vuelve a la orden y márcalo. Los reportes salen en la página del proveedor («REPORTES DEL EQUIPO»), en la lista de Proveedores y al elegir proveedor. Con un reporte de que mintió o dejó de responder, el proveedor deja de ser «Bien calificado» y SOLU ya no lo propone como alternativa, aunque su promedio sea alto."
+   "expect": "La orden queda con «Calificado: … de 5». Es una calificación por compra y es opcional; se puede corregir después con «Guardar cambios de la calificación». El promedio aparece en la página del proveedor (bloque «CALIFICACIÓN DEL EQUIPO», con cada punto y cada compra), en la lista de Proveedores (columna «Calificación») y al elegir proveedor en una solicitud de cotización. Un proveedor con promedio de 4 o más queda como «Bien calificado»: en Proveedores, el enlace «Bien calificados» muestra solo esos, y al pedir cotización SOLU lo propone como «alternativa bien calificada» aunque nunca nos haya vendido ese repuesto. La califica quien maneja la compra, el responsable de la Necesidad o Dirección. Un reporte se puede guardar solo, sin calificar ningún punto, y se puede agregar después: si el proveedor deja de responder semanas más tarde, vuelve a la orden y márcalo. Los reportes salen en la página del proveedor («REPORTES DEL EQUIPO»), en la lista de Proveedores y al elegir proveedor. Con un reporte de que mintió o dejó de responder, el proveedor deja de ser «Bien calificado» y SOLU ya no lo propone como alternativa, aunque su promedio sea alto. La calificación y los reportes cuentan en la «REPUTACIÓN INTERNA» del proveedor, junto con la puntualidad que SOLU mide sola en cada llegada."
   },
   {
    "id": "llegada-anticipada",
    "m": "operaciones",
-   "t": "Llegó antes de lo esperado: avisar al cliente",
+   "t": "Aviso de llegada: antes, justo a tiempo o tarde",
    "path": "OPERACIONES → Comprar → Compras → una orden",
-   "why": "Cuando una compra llega antes de la fecha esperada, es una buena noticia que el cliente debe oír de nosotros. SOLU la muestra para que nadie la deje pasar.",
+   "why": "Cuando una compra llega completa, SOLU compara el día con la fecha en que se esperaba y lo dice a la vista: llegó antes, justo a tiempo o tarde. Así el cliente se entera por nosotros, y cada llegada cuenta sola en la reputación del proveedor.",
    "steps": [
-    "Registra la llegada completa de la compra en el bloque «RECEPCIÓN» de la orden. Si llegó antes de la fecha esperada, arriba de la orden aparece el recuadro verde «LLEGÓ … DÍAS ANTES DE LO ESPERADO». El mismo recuadro sale arriba de la Necesidad y en la campana de Alertas.",
-    "Haz clic en [[Avisar al cliente por correo]]: el correo ya viene escrito, en el idioma del cliente. Revísalo, agrega la fecha de entrega si ya la tienes, y envíalo.",
+    "Registra la llegada completa de la compra en el bloque «RECEPCIÓN» de la orden. Arriba de la orden aparece un recuadro: verde «LLEGÓ … DÍAS ANTES DE LO ESPERADO», verde «LLEGÓ JUSTO A TIEMPO» o rojo «LLEGÓ … DÍAS TARDE». El mismo recuadro sale arriba de la Necesidad y en la campana de Alertas.",
+    "Si llegó antes o justo a tiempo, haz clic en [[Avisar al cliente por correo]]: el correo ya viene escrito, en el idioma del cliente. Revísalo, agrega la fecha de entrega si ya la tienes, y envíalo.",
+    "Si llegó tarde, mira en el recuadro la promesa al cliente. Si el atraso mueve su entrega, haz clic en [[Avisar al cliente del retraso]]: se abre el aviso de retraso de la Necesidad, con la causa, la fecha nueva y el correo.",
     "Si ya le avisaste por teléfono o WhatsApp, haz clic en [[Ya le avisé]]. Si en este caso no hace falta, haz clic en [[No hace falta avisar]]."
    ],
-   "expect": "El recuadro desaparece cuando se envía el correo desde SOLU o se hace clic en uno de los dos botones, y queda una nota en la Necesidad. En la orden queda una línea que dice cuántos días antes llegó y quién le avisó al cliente. SOLU compara el día de la recepción completa con la fecha esperada de la orden; si no la tiene, con la fecha que dio el transportista; y si tampoco, con la fecha para la que se necesitaba. El correo no promete una fecha nueva de entrega: esa la confirmas tú. El aviso lo ven el responsable de la Necesidad, quien maneja las compras y Dirección."
+   "expect": "El recuadro desaparece cuando se envía el correo desde SOLU o se hace clic en uno de los dos botones, y queda una nota en la Necesidad. En la orden queda una línea que dice cómo llegó y quién le avisó al cliente. SOLU compara el día de la recepción completa con la fecha esperada de la orden; si no la tiene, con la fecha que dio el transportista; y si tampoco, con la fecha para la que se necesitaba. Si la orden no tiene ninguna de esas fechas, no hay aviso. El correo no promete una fecha nueva de entrega: esa la confirmas tú. El aviso lo ven el responsable de la Necesidad, quien maneja las compras y Dirección. Nadie tiene que calificar la puntualidad a mano: cada llegada queda anotada sola en la «REPUTACIÓN INTERNA» del proveedor, y el recuadro trae el enlace «ver su reputación». Cuando llegó tarde, el recuadro también trae «reportar algo más de este proveedor»."
   },
   {
    "id": "ops-compras-internas",
@@ -1452,7 +1623,8 @@
    "steps": [
     "Abre un envío. Actualiza la fecha en [[Nueva ETA del transportista]].",
     "Si la aduana lo retiene: [[Retenido en aduana]], y luego [[✓ Liberado por la aduana]] cuando se libere.",
-    "Al llegar: [[El transportista entregó]]. Si algo no cuadra: [[Registrar discrepancia]]."
+    "Al llegar: [[El transportista entregó]]. Si algo no cuadra: [[Registrar discrepancia]].",
+    "Si la guía del transportista está mal, haz clic en [[Corregir guía]] (si aún no hay, en [[Agregar guía]]), escríbela y haz clic en [[Guardar guía]]. Se puede corregir en cualquier momento, también después de recibir."
    ],
    "expect": "Si el envío llega a nuestra bodega, se recibe en la orden de compra (bloque RECEPCIÓN) y el envío queda recibido solo; la entrega al cliente se hace después, desde «Entregas al cliente». Si va directo al cliente, confirmar su recibo crea la remisión. Las fechas de la Necesidad se actualizan desde el envío."
   },
@@ -1608,11 +1780,26 @@
    "steps": [
     "En la Necesidad, abre Despacho, haz clic en [[+ Nuevo despacho]], elige las unidades y [[Crear despacho]]. Ábrelo desde la lista.",
     "Registra lo que exige el cliente con [[+ Agregar requisito del cliente]] y márcalo cumplido.",
-    "Haz clic en [[Salió hacia el cliente]].",
+    "Haz clic en [[Salió hacia el cliente]]. Si contabilidad todavía no entrega los documentos que pediste, la entrega dice «Esperando documentos» y, para salir así, hay que escribir por qué.",
     "Al entregar: quién recibió y [[Entregado: crear remisión]]. Si no se pudo: [[No se pudo entregar]].",
     "Si el cliente da número de entrada (MIGO u otro), guárdalo."
    ],
-   "expect": "No sale sin la instrucción de Comercial ni con requisitos pendientes. Un intento fallido queda en la historia, devuelve la mercancía al inventario y el despacho vuelve a programarse. Si falta la instrucción, el despacho lo dice y trae el enlace «Emitir la instrucción ahora →»."
+   "expect": "No sale sin la instrucción de Comercial ni con requisitos pendientes. Un intento fallido queda en la historia, devuelve la mercancía al inventario y el despacho vuelve a programarse. Si falta la instrucción, el despacho lo dice y trae el enlace «Emitir la instrucción ahora →». Con una transportadora, la guía de salida se escribe o se corrige después de que salió, con [[Guardar guía]]. Cuando el despacho está entregado y facturado, trae el enlace «revisar el cierre de la orden»."
+  },
+  {
+   "id": "cierre-orden",
+   "m": "operaciones",
+   "t": "Cerrar la orden: entregada, documentada y facturada",
+   "path": "Necesidad → Resultado → CIERRE DE LA ORDEN",
+   "why": "Cuando la OC ya está entregada y facturada, el resumen del cierre sale de los registros: factura, tipo de despacho, fechas, quién recibió y guías. Nadie lo escribe dos veces.",
+   "steps": [
+    "En la Necesidad, abre la pestaña Resultado y haz clic en [[Abrir resultado y cierre]]. El primer bloque es CIERRE DE LA ORDEN, con una tarjeta por cada entrega.",
+    "Revisa cada tarjeta: «Factura», «Tipo de despacho», «Instrucción de despacho», «Fecha de despacho», «Fecha de entrega», «Recibió», «Guía de entrada» y «Guía de salida». Si un dato está mal, haz clic en el enlace que tiene al lado y corrígelo en su registro.",
+    "Lo que falta aparece debajo de su entrega, con «!». En rojo está lo que impide cerrar: unidades sin entregar o una entrega sin factura, con el enlace a donde se resuelve. Los demás datos se escriben ahí mismo y se guardan con [[Guardar]].",
+    "En las ventas de la empresa en Colombia aparece «Acuses DIAN». Registra cada uno («Factura recibida», «Mercancía recibida» y «Factura aceptada») con la fecha en que el cliente lo dio y [[Registrar]].",
+    "Haz clic en [[Guardar y cerrar]]. Si quedó algún dato sin llenar, SOLU pide escribir por qué antes de cerrar."
+   ],
+   "expect": "La orden queda «Cerrada», con la fecha de cierre (la de la última entrega) y con quién la cerró y cuándo. Con logística propia, o cuando el cliente recoge, no se pide guía de salida; en una compra local no se pide guía de entrada. Para corregir algo después, usa [[Reabrir la orden]] y escribe el motivo: el cierre anterior queda en «Cierres anteriores». Una guía de entrada mal escrita se corrige en su envío, con [[Corregir guía]]. Cerrar la orden no cierra la Necesidad: esa se cierra después, con el resultado del cliente."
   },
   {
    "id": "ops-auditoria",
@@ -1713,7 +1900,7 @@
    "steps": [
     "Revisa la lista REQUISITOS PARA FACTURAR, construida con el perfil de facturación del cliente.",
     "Agrega lo que falte en cada requisito: [[Pedir al cliente]] o [[Llegó: registrar]].",
-    "Cuando la entrega diga «Listo para facturar», haz clic en [[Emitir factura]]. Descarga el PDF.",
+    "Cuando la entrega diga «Listo para facturar», haz clic en [[Emitir factura]]. Descarga el PDF. Si contabilidad ya hizo la factura antes de la entrega, su número, su fecha y su total ya vienen escritos.",
     "Registra su estado en contabilidad en [[Puente contable]]: ID confirmado, enviada esperando su ID, o no sabemos si se creó."
    ],
    "expect": "El PDF de la factura todavía no lleva datos bancarios: falta verificar el perfil bancario de la empresa."
@@ -1834,6 +2021,22 @@
     "Haz clic en la acción de la derecha para ir a donde se resuelve."
    ],
    "expect": "Lo que está bien aparece en una sola línea verde. Quien no es de Administración, Finanzas, Dirección o Gerencia ve lo suyo: su ficha, sus activos y sus compras."
+  },
+  {
+   "id": "adm-documentos",
+   "m": "administracion",
+   "t": "Documentos por elaborar (remisiones y facturas)",
+   "path": "ADMINISTRACIÓN → Hoy → Documentos por elaborar",
+   "why": "Una sola lista con las remisiones y facturas que los negociadores necesitan para entregar, la más antigua primero.",
+   "steps": [
+    "Abre la solicitud, o haz clic en [[Tomar esta solicitud]]: quien la toma queda a cargo y deja de sonar en la campana de los demás.",
+    "Revisa QUÉ SE ENTREGA y DATOS PARA LOS DOCUMENTOS: productos, precios, NIT, dirección, OC del cliente y plazo.",
+    "Si falta información, usa [[Devolver con una pregunta]]. La solicitud espera la respuesta de quien la pidió.",
+    "Escribe el número de la remisión y adjunta su archivo (PDF o foto, hasta 5 MB).",
+    "Factura: si vende la empresa de Colombia, escribe el número y la fecha de la factura electrónica y adjunta su PDF. Si vende la de Estados Unidos, SOLU aparta el número y la crea con [[Crear la factura en PDF con SOLU]].",
+    "Haz clic en [[Documentos listos]]. Para guardar lo que llevas sin avisar todavía: [[Guardar sin avisar]]."
+   ],
+   "expect": "Quien pidió los documentos recibe el aviso y los abre desde la Necesidad. Solo Finanzas, Administración y Gerencia pueden marcarlos listos. Cuando la mercancía se entrega, Facturación ya trae el número, la fecha y el total de esa factura. Se pueden corregir hasta que la factura queda registrada."
   },
   {
    "id": "adm-exposicion",
@@ -2021,6 +2224,21 @@
     "Mira la última ronda y si algo falló."
    ],
    "expect": "Aparece una ronda nueva cada 15 minutos."
+  },
+  {
+   "id": "buzones-compartidos",
+   "m": "equipo",
+   "t": "Buzones compartidos: agregar un buzón de equipo y decidir quién lo abre",
+   "path": "EQUIPO → Configuración → Buzones compartidos",
+   "why": "Que varias personas vean y respondan desde SOLU los correos de un buzón de equipo de Microsoft 365 (como ventas@), sin dar contraseñas: Gerencia escribe solo la dirección y nombra quién lo abre.",
+   "steps": [
+    "Abre [[EQUIPO]] y haz clic en [[Buzones compartidos]] (solo Gerencia la ve).",
+    "En «2 · AGREGAR UN BUZÓN DE EQUIPO» escribe la dirección del buzón y, si quieres, el nombre que verá el equipo.",
+    "Marca a las personas que lo abren y haz clic en [[Agregar buzón]].",
+    "En la tarjeta del buzón, mira que diga «SOLU lo lee: funciona.». Para cambiar quién lo abre, marca o desmarca personas y haz clic en [[Guardar quién lo abre]]; para sacarlo de SOLU, haz clic en [[Quitar de SOLU]].",
+    "En «3 · BUZONES FUERA DE MICROSOFT 365 (EN RENDER)» están los buzones conectados en Render; haz clic en [[Probar conexión]] para saber si funcionan."
+   ],
+   "expect": "Las personas marcadas ven el buzón en MI DÍA → Comunicación → Correos del buzón y pueden responder desde él; nadie más lo ve. Aquí no se acepta la dirección con la que alguien entra a SOLU (es su buzón propio) y nunca se pide una contraseña: un buzón de otro proveedor se conecta en Render, con los pasos de «Cómo conectar otro buzón en Render». Si Microsoft no deja leer el buzón, la tarjeta lo dice: puede faltar agregarlo al grupo permitido de Microsoft 365 (tarda hasta 2 horas)."
   },
   {
    "id": "profile",
@@ -2725,11 +2943,11 @@
    "why": "Saber si la llave de IA de la empresa está conectada y funciona, cuánto ha gastado este mes y qué opciones enciende.",
    "steps": [
     "Abre [[ADMINISTRACIÓN]], luego [[Configuración]] y [[Inteligencia artificial]].",
-    "Arriba, «Llave de IA» dice «Conectada», «Sin conectar» o «En pausa». Si dice «Sin conectar», sigue los tres pasos de «CÓMO CONECTAR LA LLAVE», al final de la página.",
+    "Arriba, «Llave de IA» dice «Conectada» o «Sin conectar». Si dice «Sin conectar», sigue los tres pasos de «CÓMO CONECTAR LA LLAVE», al final de la página. «Tope del mes» dice «Sin tope»: SOLU no pausa la IA por gasto.",
     "Con la llave conectada, haz clic en [[Probar la conexión]]. Cuesta menos de un centavo de dólar.",
     "En «QUÉ ENCIENDE LA LLAVE» revisa cada opción, dónde está, cuántas veces se usó y cuánto costó este mes."
    ],
-   "expect": "Si la prueba sale bien, dice «La prueba salió bien: la llave funciona y las opciones de IA están encendidas.» Si falla, un recuadro rojo dice por qué: llave no aceptada, cuenta sin saldo o tope del mes gastado. Al llegar al tope del mes, la IA se pausa sola hasta el mes siguiente. La llave nunca se escribe en SOLU: vive en Render. La prueba la hacen Gerencia, Dirección Comercial o Administración."
+   "expect": "Si la prueba sale bien, dice «La prueba salió bien: la llave funciona y las opciones de IA están encendidas.» Si falla, un recuadro rojo dice por qué: llave no aceptada o cuenta sin saldo. El único límite de gasto es el saldo de la cuenta de Anthropic: para limitarlo, pon un límite o apaga la recarga automática en «Billing» de la consola de Anthropic. La llave nunca se escribe en SOLU: vive en Render. La prueba la hacen Gerencia, Dirección Comercial o Administración."
   },
   {
    "id": "auth-rangos",

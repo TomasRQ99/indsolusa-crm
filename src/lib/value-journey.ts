@@ -42,7 +42,7 @@ export async function loadValueJourney(viewer: { id: string }, mine: boolean, no
         items: { select: { qty: true, deliveryLines: { select: { qty: true } } } },
         quotes: { select: { status: true, presentedAt: true, decidedAt: true, createdAt: true, supplierCost: true, lines: { select: { unitPrice: true, unitCost: true } } } },
         customerPos: { select: { receivedAt: true } },
-        supplierPos: { select: { createdAt: true, confirmedAt: true, receivedAt: true } },
+        supplierPos: { where: { cancelledAt: null }, select: { createdAt: true, confirmedAt: true, receivedAt: true } }, // a cancelled supplier order is kept for the record, never counted as bought
         stockLots: { where: { state: "COMMITTED" }, select: { id: true }, take: 1 },
         dispatchOrders: { where: { cancelledAt: null }, select: { dispatchedAt: true } },
         deliveries: { select: { deliveredAt: true, receptionCode: true, receptionAt: true } },

@@ -9,6 +9,7 @@ import { SpoFreight } from "@/components/SpoFreight";
 import { SpoReceipt } from "@/components/SpoReceipt";
 import { SpoRating } from "@/components/SpoRating";
 import { EarlyArrivalNote } from "@/components/EarlyArrivalNote";
+import { SagrilaftNote } from "@/components/Sagrilaft";
 import { fullReadiness } from "@/lib/pr-auth";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -20,6 +21,10 @@ import { paymentStateLabel } from "@/lib/labels";
 import { buildSpo, spoInclude } from "@/lib/purchasing";
 import { Popovers } from "@/components/Popovers";
 import { newVersion, releaseSpo, requestPayment, saveDraft, discardDraftSpo } from "../actions";
+import { cancelSpo, settleCancel } from "../cancel-actions";
+import { loadCancel } from "@/lib/order-cancels";
+import { CANCEL_REASON, CANCEL_REASONS, HOW, howText, isCancelReason, openItems, type Item } from "@/lib/order-cancel";
+import { canCancelOrder, canSettleCancel } from "@/lib/permissions";
 import { lineAmount } from "@/lib/money";
 
 export default async function SupplierPoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
@@ -48,6 +53,26 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
   const m = (v: number | string | { toString(): string }) => `${cur} ${i.n2(v)}`;
   const acct = d.account.name.replace(/ \(ejemplo\)$/, "");
   const history = (spo.history as { version: number; amount: number; reason: string; releasedAt: string }[] | null) ?? [];
+  // «Cancelar orden» (part 4): what the order already has, and what a cancelled order still leaves to settle.
+  const C = await loadCancel(spo.id);
+  const cancelled = !!spo.cancelledAt;
+  const canCancel = B.released && !cancelled && canCancelOrder(user, d.ownerId);
+  const toSettle = openItems(C.items);
+  const why = isCancelReason(spo.cancelReason) ? t(CANCEL_REASON[spo.cancelReason].es, CANCEL_REASON[spo.cancelReason].en) : spo.cancelReason ?? "";
+  const names = (it: Item) => (it.pays ?? []).map((p) => `«${p.label}»`).join(", ");
+  const itemLine = (it: Item) => {
+    switch (it.kind) {
+      case "PAID": return <>{t(`Se pagaron ${m(it.amount!)} al proveedor (confirmado por el banco). Pide el reembolso o déjalo como crédito a favor con el proveedor.`, `${m(it.amount!)} was paid to the supplier (confirmed by the bank). Ask for a refund or keep it as a credit with the supplier.`)}</>;
+      case "BANK": return <>{t(`Pago enviado al banco y sin confirmar: ${names(it)} (${m(it.amount!)}). Tesorería registra la respuesta del banco; si se confirma, se suma a lo pagado.`, `Payment sent to the bank, not confirmed: ${names(it)} (${m(it.amount!)}). Treasury records the bank's answer; if it is confirmed, it adds to what was paid.`)} <Link href={`/administracion/pagos-proveedores/${it.ref!.id}`}>{t("Abrir en Tesorería", "Open in Treasury")}</Link></>;
+      case "STOPPED": return <>{t(`Solicitudes de pago que quedan detenidas: ${names(it)} (${m(it.amount!)}). Tesorería ya no las verifica, no las aprueba ni las envía.`, `Payment requests that stop: ${names(it)} (${m(it.amount!)}). Treasury no longer verifies, approves or sends them.`)}</>;
+      case "SHIPMENT": return <>{it.toCustomer
+        ? t(`El envío ${it.ref!.code} va directo al cliente${it.delivered ? " y el transportista ya lo entregó" : ""}. Avisa al proveedor, al transportista y al cliente, y anota cómo se resolvió.`, `Shipment ${it.ref!.code} goes straight to the customer${it.delivered ? " and the carrier already delivered it" : ""}. Tell the supplier, the carrier and the customer, and record how it was settled.`)
+        : it.delivered ? t(`El transportista ya entregó el envío ${it.ref!.code}. Recíbelo en bodega o acuerda con el proveedor que vuelva.`, `The carrier already delivered shipment ${it.ref!.code}. Receive it at the warehouse or agree its return with the supplier.`)
+        : t(`El envío ${it.ref!.code} va en camino. Avisa al proveedor y al transportista. Si llega, se recibe en bodega.`, `Shipment ${it.ref!.code} is on its way. Tell the supplier and the carrier. If it arrives, it is received at the warehouse.`)} <Link href={`/logistica/${it.ref!.id}`}>{t("Abrir el envío", "Open the shipment")}</Link></>;
+      case "GOODS": return <>{t(`Llegaron ${it.units} unidades a bodega. Decide si vuelven al proveedor o quedan en el inventario.`, `${it.units} units arrived at the warehouse. Decide whether they go back to the supplier or stay in stock.`)}</>;
+    }
+  };
+  const anchor = (key: string) => `resolver-${key.replace(/[^\w-]/g, "-")}`;
 
   const okMsg: Record<string, string> = {
     "ya-existe": t("Esta Necesidad ya tenía esta orden al proveedor: SOLU la abrió en lugar de crear otra.", "This Need already had this supplier order: SOLU opened it instead of creating another one."),
@@ -73,7 +98,9 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
     "flete-elegida": t("Opción de transporte elegida.", "Transport option chosen."),
     recibido: t("Recepción registrada. Las unidades ya están en el inventario de esa bodega.", "Receipt recorded. The units are now in that warehouse's stock."),
     lote: t("Lote guardado.", "Lot saved."),
-    anticipada: t("Listo: el aviso de llegada anticipada quedó cerrado y anotado en la Necesidad.", "Done: the early-arrival notice is closed and noted on the Need."),
+    anticipada: t("Listo: el aviso de llegada quedó cerrado y anotado en la Necesidad.", "Done: the arrival notice is closed and noted on the Need."),
+    cancelada: t("Orden cancelada. No se borró: sigue en la lista de Compras como «Cancelada», con su historia. Lo que queda por resolver está abajo.", "Order cancelled. It was not deleted: it stays in the Purchasing list as “Cancelled”, with its history. What is left to settle is below."),
+    resuelto: t("Guardado cómo se resolvió.", "How it was settled is saved."),
   };
   const errMsg: Record<string, string> = {
     precondicion: t("No se liberó: hay condiciones sin cumplir.", "Not released: conditions are not met."),
@@ -97,6 +124,20 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
     "descartar-usada": t("No se puede descartar: esta orden ya tiene un pago, un envío o una recepción.", "It cannot be discarded: this order already has a payment, a shipment or a receipt."),
     "no-liberada": t("Primero se libera la Supplier PO; después se pide el pago.", "Release the supplier PO first; then request payment."),
     motivo: t("Escribe por qué cambia.", "Write why it changes."),
+    cancelada: t("Esta orden está cancelada: ya no se cambia ni se piden pagos.", "This order is cancelled: it is no longer changed and no payments are requested."),
+    "cancelar-ya": t("Esta orden ya estaba cancelada; no se repitió.", "This order was already cancelled; nothing repeated."),
+    "cancelar-borrador": t("Un borrador no se cancela: se descarta con «Descartar este borrador».", "A draft is not cancelled: it is discarded with “Discard this draft”."),
+    "cancelar-cerrada": t("La orden de esta Necesidad ya está cerrada. Para cancelar esta compra, primero reabre el cierre en la pestaña Resultado.", "This Need's order is already closed. To cancel this purchase, first reopen the closing on the Result tab."),
+    "cancelar-motivo": t("Elige por qué se cancela.", "Choose why it is cancelled."),
+    "cancelar-nota": t("Con «Otro motivo», escribe cuál.", "With “Other reason”, write which."),
+    "cancelar-cambio": t("Mientras decidías, algo cambió en esta orden (un pago, un envío o una recepción). Revisa lo que tiene ahora y vuelve a confirmar.", "While you were deciding, something changed on this order (a payment, a shipment or a receipt). Check what it has now and confirm again."),
+    "permiso-cancelar": t("No puedes cancelar esta orden: la cancelan su responsable, Gerencia o un Negociador Operativo.", "You cannot cancel this order: its owner, Management or an Operations Negotiator cancel it."),
+    "permiso-resolver": t("Lo pagado lo resuelven Finanzas, Administración o Gerencia.", "What was paid is settled by Finance, Administration or Management."),
+    "resolver-cual": t("Eso ya no está por resolver: la página se actualizó.", "That is no longer to be settled: the page was updated."),
+    "resolver-como": t("Elige cómo se resolvió.", "Choose how it was settled."),
+    "resolver-nota": t("Con «Otra solución», escribe cuál.", "With “Another solution”, write which."),
+    "resolver-hecho": t("Ya estaba resuelto; no se repitió.", "It was already settled; nothing repeated."),
+    "no-cancelada": t("Esta orden no está cancelada.", "This order is not cancelled."),
   };
 
   const QA = ({ label, children, wide, right }: { label: React.ReactNode; children: React.ReactNode; wide?: boolean; right?: boolean }) => (
@@ -120,6 +161,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
       <OpenOnLand />
       {sp.ok && okMsg[sp.ok] && <div className="note okn">{okMsg[sp.ok]}</div>}
       <EarlyArrivalNote spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
+      <SagrilaftNote supplierId={spo.supplierId} t={t} />
       {sp.err && errMsg[sp.err] && <div className="note risk">{errMsg[sp.err]}</div>}
 
       <header className="jh">
@@ -127,11 +169,11 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
           <p className="crumb k"><MarkNeed id={d.id} label={d.code ?? ""} /><Link href={`/deals/${d.id}?tab=execute`}>{d.code ?? t("Necesidad", "Need")}</Link> · <Link href={`/accounts/${d.account.id}`}>{d.account.name}</Link></p>
           <span className="jid">{spo.code} · v{spo.version}</span>
           <span className="grow" />
-          {B.released && !spo.shippedAt && <Link className="btn secondary" href={`/correo/nuevo?tpl=DELIVERY&id=${spo.id}`}>{t("Pedir fecha de despacho", "Ask for ship date")}</Link>}
+          {B.released && !spo.shippedAt && !cancelled && <Link className="btn secondary" href={`/correo/nuevo?tpl=DELIVERY&id=${spo.id}`}>{t("Pedir fecha de despacho", "Ask for ship date")}</Link>}
         </div>
         <div className="jh-title">
           <h1>Supplier PO · {s.name}</h1>
-          {B.released ? <span className="sig ok">{t(`Liberada v${spo.version} · ${i.day(spo.releasedAt)}`, `Released v${spo.version} · ${i.day(spo.releasedAt)}`)}</span> : <span className="sig dash">{t(`Borrador v${spo.version}`, `Draft v${spo.version}`)}</span>}
+          {cancelled ? <span className="sig risk">{t(`Cancelada · ${i.day(spo.cancelledAt)}`, `Cancelled · ${i.day(spo.cancelledAt)}`)}</span> : B.released ? <span className="sig ok">{t(`Liberada v${spo.version} · ${i.day(spo.releasedAt)}`, `Released v${spo.version} · ${i.day(spo.releasedAt)}`)}</span> : <span className="sig dash">{t(`Borrador v${spo.version}`, `Draft v${spo.version}`)}</span>}
         </div>
         <p className="jh-sub">{m(B.total)} · {spo.terms ?? s.paymentTerms ?? "—"}{spo.proformaRef ? ` · ${spo.proformaRef}` : ""}</p>
         {prRead && <p className="small">{t("Requerimiento", "Requirement")} <Link href={`/compras/requerimientos/${prRead.pr.id}`}>{prRead.pr.code}</Link> · <span className={`sig ${prRead.readiness.result === "NEEDS_RESOLUTION" ? "attn" : "ok"}`}>{prRead.readiness.result === "NEEDS_RESOLUTION" ? t("Falta resolver", "Needs resolution") : prRead.readiness.result === "READY_WITH_APPROVED_EXCEPTION" ? t("Listo, con autorización", "Ready, with authorization") : t("Listo para comprar", "Ready to purchase")}</span>{prRead.readiness.blockers[0] && <span className="muted"> · {t(prRead.readiness.blockers[0].blocker.es, prRead.readiness.blockers[0].blocker.en)}</span>}</p>}
@@ -146,6 +188,34 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
 
       <div className="jbody">
         <div className="jmain">
+          {cancelled && (
+            <section className="jblock" id="cancelada">
+              <div className="jbh"><b>{t("ORDEN CANCELADA", "CANCELLED ORDER")}</b><span className="grow" /><span className={`sig ${toSettle.length ? "attn" : "ok"}`}>{toSettle.length ? t(`${toSettle.length} por resolver`, `${toSettle.length} to settle`) : t("Nada por resolver", "Nothing to settle")}</span></div>
+              <p>{t("Cancelada el", "Cancelled on")} <b>{i.date(spo.cancelledAt)}</b> {t("por", "by")} <b>{spo.cancelledByName ?? "—"}</b> · {why}{spo.cancelNote ? ` · «${spo.cancelNote}»` : ""}</p>
+              <p className="src">{t("La orden no se borró: sigue en la lista de Compras como «Cancelada», con su historia. SOLU no mueve dinero ni mercancía: aquí se anota cómo se resolvió cada cosa.", "The order was not deleted: it stays in the Purchasing list as “Cancelled”, with its history. SOLU moves no money and no goods: how each thing was settled is recorded here.")}</p>
+              {C.items.length === 0 && <p className="small">{t("No tenía pagos, envíos ni mercancía recibida: no queda nada por resolver.", "It had no payments, shipments or goods received: nothing is left to settle.")}</p>}
+              <ul className="qv-checks">
+                {C.items.map((it) => (
+                  <li key={it.key} id={anchor(it.key)} className={it.open ? "no" : it.settle ? "ok" : "no info"}>
+                    <span className="ic" aria-hidden>{it.open ? "!" : it.settle ? "✓" : "i"}</span>
+                    <span>
+                      {itemLine(it)}
+                      {it.resolution && <span className="src block ok-t">✓ {t("Resuelto", "Settled")}: {howText(it.kind, it.resolution.how, i.es)} · {it.resolution.byName} · {i.day(new Date(it.resolution.at))}{it.resolution.note ? ` · «${it.resolution.note}»` : ""}</span>}
+                      {it.open && it.settle && (canSettleCancel(user, d.ownerId, it.kind) ? (
+                        <form action={settleCancel.bind(null, spo.id)} className="qa-form" style={{ marginTop: 6 }}>
+                          <input type="hidden" name="key" value={it.key} />
+                          {HOW[it.kind as keyof typeof HOW].map((h, k) => <label key={h.key} className="chk"><input type="radio" name="how" value={h.key} required={k === 0} /> {t(h.es, h.en)}</label>)}
+                          <label>{t("Nota (obligatoria con «Otra solución»)", "Note (required with “Another solution”)")}<input name="note" maxLength={300} /></label>
+                          {it.kind === "GOODS" && <span className="src block">{t("Al guardar, las unidades de esta orden que siguen en bodega cambian en el inventario: «Queda en el inventario» las deja disponibles (ya no apartadas para esta Necesidad) y «Vuelve al proveedor» las deja «Por devolver al proveedor». Las ya entregadas no cambian.", "When saved, this order's units still in the warehouse change in the inventory: “Stays in stock” makes them available (no longer kept for this Need) and “Goes back to the supplier” marks them “Return pending”. Units already delivered do not change.")}</span>}
+                          <button type="submit" className="secondary">{t("Guardar cómo se resolvió", "Save how it was settled")}</button>
+                        </form>
+                      ) : <span className="src block">{it.kind === "PAID" ? t("Lo resuelven Finanzas, Administración o Gerencia.", "Finance, Administration or Management settle it.") : t("Lo resuelven su responsable, Gerencia, un Negociador Operativo o Finanzas.", "Its owner, Management, an Operations Negotiator or Finance settle it.")}</span>)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {/* Purchase Requirement */}
           <section className="jblock" id="requerimiento">
             <div className="jbh"><b>{t("REQUERIMIENTO DE COMPRA", "PURCHASE REQUIREMENT")}</b><span className="grow" /><span className="src">{t("Derivado de la Necesidad; nadie lo digita", "Derived from the Need; nobody types it")}</span></div>
@@ -160,7 +230,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
           {/* Supplier PO document */}
           <section className="jblock" id="orden">
             <div className="jbh"><b>SUPPLIER PO</b><span>v{spo.version}</span><span className="grow" />
-              {editable && B.released && (
+              {editable && B.released && !cancelled && (
                 <QA label={t("Crear nueva versión", "Create new version")} wide right>
                   <form action={newVersion.bind(null, spo.id)} className="qa-form">
                     <p className="src">{t("Los términos liberados no se editan. La versión actual queda en el historial y la nueva debe liberarse otra vez.", "Released terms are not edited. The current version stays in the history and the new one must be released again.")}</p>
@@ -219,7 +289,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
                     {stage(st)}
                     <div className="qa-bar">
                       {live ? <Link className="qa-btn" href={`/administracion/pagos-proveedores/${live.id}`}>{t("Abrir en Tesorería", "Open in Treasury")}</Link>
-                        : editable && B.released ? (
+                        : editable && B.released && !cancelled ? (
                           <form action={requestPayment.bind(null, r.id)} className="qa-row">
                             {cur !== "USD" && <input name="amountUsd" type="number" step="0.01" min="0" placeholder="≈ USD" aria-label="≈ USD" style={{ width: 110 }} />}
                             <button type="submit" className="qa-btn">{t("Solicitar este pago", "Request this payment")}</button>
@@ -236,7 +306,7 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
                               </div>
                             </details>
                           </form>
-                        ) : <span className="src">{B.released ? "" : t("Se solicita después de liberar", "Requested after release")}</span>}
+                        ) : <span className="src">{cancelled ? t("Orden cancelada: no se piden pagos.", "Order cancelled: no payments are requested.") : B.released ? "" : t("Se solicita después de liberar", "Requested after release")}</span>}
                     </div>
                   </div>
                 );
@@ -244,9 +314,9 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
             </div>
             <p className="src" style={{ marginTop: 8 }}>{t("Aprobado no es pagado y enviado al banco tampoco: solo cuenta como pagado cuando el banco o el proveedor lo confirma.", "Approved isn't paid, and neither is sent to the bank: it only counts as paid once the bank or supplier confirms it.")}</p>
           </section>
-          <SpoBuying spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
-          <SpoCommitments spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
-          <SpoFreight spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
+          <SpoBuying spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable && !cancelled} />
+          <SpoCommitments spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable && !cancelled} />
+          <SpoFreight spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable && !cancelled} />
           <SpoReceipt spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
           <SpoRating spoId={spo.id} lang={i.es ? "ES" : "EN"} editable={editable} />
         </div>
@@ -303,6 +373,25 @@ export default async function SupplierPoPage({ params, searchParams }: { params:
             {!B.released && ["Solicitar este pago", "Crear versión"].map((b) => <GuideWhy key={b} button={b}>{t(`«${b}» aparece después de liberar la orden. Primero deja la lista LISTA PARA LIBERAR sin pendientes y haz clic en «Liberar Supplier PO».`, `“${b}” shows after the order is released. First leave the RELEASE READINESS list with nothing open and click “Release Supplier PO”.`)}</GuideWhy>)}
             {B.released && ["Guardar borrador", "Liberar Supplier PO"].map((b) => <GuideWhy key={b} button={b}>{t(`«${b}» ya no aparece: esta orden ya está liberada. Los cambios se hacen con «Crear nueva versión», y los pagos se piden en PLAN DE PAGO.`, `“${b}” is no longer shown: this order is already released. Changes are made with “Create new version”, and payments are requested under PAYMENT PLAN.`)}</GuideWhy>)}
             {B.released && <p className="small" style={{ marginTop: 10 }}>{t("Liberada por", "Released by")} <b>{spo.releasedByName ?? "—"}</b> · {i.date(spo.releasedAt)}</p>}
+            {cancelled && <p className="small risk-t"><a href="#cancelada">{t("Cancelada por", "Cancelled by")} <b>{spo.cancelledByName ?? "—"}</b> · {i.date(spo.cancelledAt)}</a></p>}
+            {canCancel && !C.closed && (
+              <details className="scp-add" style={{ marginTop: 10 }} id="cancelar">
+                <summary className="link small">{t("Cancelar orden", "Cancel order")}</summary>
+                <form action={cancelSpo.bind(null, spo.id)} className="qa-form" style={{ marginTop: 6 }}>
+                  <input type="hidden" name="seen" value={C.sig} />
+                  <p className="small"><b>{C.items.length ? t("Antes de cancelar, mira lo que ya tiene esta orden:", "Before cancelling, look at what this order already has:") : t("Esta orden no tiene pagos, envíos ni mercancía recibida.", "This order has no payments, shipments or goods received.")}</b></p>
+                  {C.items.length > 0 && <ul className="plain small cancel-has">{C.items.map((it) => <li key={it.key}>{itemLine(it)}</li>)}</ul>}
+                  <fieldset className="plain-set">
+                    <legend className="small">{t("¿Por qué se cancela?", "Why is it cancelled?")}</legend>
+                    {CANCEL_REASONS.map((r, k) => <label key={r} className="chk"><input type="radio" name="reason" value={r} required={k === 0} /> {t(CANCEL_REASON[r].es, CANCEL_REASON[r].en)}</label>)}
+                  </fieldset>
+                  <label>{t("Nota (obligatoria con «Otro motivo»)", "Note (required with “Other reason”)")}<input name="note" maxLength={300} /></label>
+                  <button type="submit" className="secondary">{t("Cancelar la orden", "Cancel the order")}</button>
+                  <span className="src block">{t("La orden no se borra: queda en la lista como cancelada, con su historia. SOLU no mueve dinero ni mercancía; lo que quede por resolver se anota en la orden.", "The order is not deleted: it stays in the list as cancelled, with its history. SOLU moves no money and no goods; whatever is left to settle is recorded on the order.")}</span>
+                </form>
+              </details>
+            )}
+            {canCancel && C.closed && <p className="src" style={{ marginTop: 10 }}>{t("La orden de esta Necesidad está cerrada: para cancelar esta compra, primero reabre el cierre en la pestaña Resultado.", "This Need's order is closed: to cancel this purchase, first reopen the closing on the Result tab.")}</p>}
           </div>
           <div>
             <div className="jbh"><b>{t("PROVEEDOR", "SUPPLIER")}</b></div>

@@ -140,7 +140,6 @@ export function VoicePanel({ es, block, pending, run, onCancel }: { es: boolean;
     <form className="dy-panel dy-voice" onSubmit={(e) => { e.preventDefault(); save(!!R); }}>
       <p className={why ? "note attn" : "dy-ai-note"}>
         {why === "OFF" ? t("La IA está apagada: SOLU tomó el tiempo, el día y lo que pudo leer. Revísalo antes de confirmar.", "The AI is off: SOLU took the time, the day and what it could read. Check it before confirming.")
-          : why === "CAP" ? t("La IA está en pausa por el límite del mes: SOLU tomó el tiempo, el día y lo que pudo leer. Revísalo antes de confirmar.", "The AI is paused for this month's limit: SOLU took the time, the day and what it could read. Check it before confirming.")
           : why === "ERROR" ? t("La IA no respondió: SOLU tomó el tiempo, el día y lo que pudo leer. Revísalo antes de confirmar.", "The AI did not answer: SOLU took the time, the day and what it could read. Check it before confirming.")
           : t("SOLU propone esto. Corrige lo que no sea y confirma.", "SOLU proposes this. Correct what is wrong and confirm.")}
       </p>

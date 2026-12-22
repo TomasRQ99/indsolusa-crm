@@ -8,7 +8,7 @@ import { cleanSaid, readLocally, type Said, type SaidBlock } from "./voice-rules
 // fails, SOLU's own rules read the time, the day, what is missing and what follows, and the screen says so.
 
 export type VoiceBlock = SaidBlock & { start: string | null; family: string | null; activity: string | null };
-export type VoiceRead = { said: Said; via: "AI" | "RULES"; why?: "OFF" | "CAP" | "ERROR" };
+export type VoiceRead = { said: Said; via: "AI" | "RULES"; why?: "OFF" | "ERROR" };
 
 const P = { type: "string" };
 const SCHEMA = {
@@ -76,7 +76,7 @@ export async function readSaid(o: { text: string; lang: "ES" | "EN"; userName: s
     if (!o.block && !said.taskId && !said.title) said.title = readLocally(text, o.today).title;
     return { said, via: "AI" };
   } catch (e) {
-    if (e instanceof AiError && (e.code === "OFF" || e.code === "CAP")) return local(e.code);
+    if (e instanceof AiError && e.code === "OFF") return local("OFF");
     console.error("day voice AI failed", e);
     return local("ERROR");
   }
