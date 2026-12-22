@@ -28,7 +28,7 @@ const journeyInclude = {
   ...billingInclude,
   owner: { select: { id: true, name: true } },
   shipments: { include: { lines: true } },
-  supplierPos: { select: { id: true, code: true, receivedAt: true, shipments: { select: { id: true } } } },
+  supplierPos: { where: { cancelledAt: null }, select: { id: true, code: true, receivedAt: true, shipments: { select: { id: true } } } },
   cashBlockers: { orderBy: { blockedSince: "asc" }, include: { responsible: { select: { id: true, name: true } } } },
   invoices: {
     orderBy: { issuedAt: "asc" },

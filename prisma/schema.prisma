@@ -1053,6 +1053,16 @@ model SupplierPO {
   supplierInvoices SupplierInvoice[]
   /// STOCK | MANUFACTURED | SERVICE | REPAIR: which milestones apply (§23)
   orderKind        String?
+  /// «Cancelar orden» (owner, 2026-12-17, part 4): a released order is cancelled, never deleted. Reason: MISTAKE |
+  /// NO_STOCK | CUSTOMER_WITHDREW | CUSTOMER_RETURNED | OTHER (lib/order-cancel.ts). cancelSeen: what it had when it
+  /// was cancelled (payments, shipments, goods). cancelResolved: how each thing left behind was settled, by whom.
+  cancelledAt      DateTime?
+  cancelledById    String?
+  cancelledByName  String?
+  cancelReason     String?
+  cancelNote       String?
+  cancelSeen       Json?
+  cancelResolved   Json?
 
   @@index([dealId])
 }

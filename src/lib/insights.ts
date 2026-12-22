@@ -18,7 +18,7 @@ export const insightsInclude = {
   recoveries: true,
   continuity: { where: { resolvedAt: null } },
   quotes: { where: { presentedAt: { not: null } }, orderBy: { presentedAt: "desc" as const }, select: { status: true, number: true, rev: true, createdAt: true, supplyPrimary: true, presentedAt: true, decisionAt: true, promiseDecideBy: true, protSale: true, protCost: true, protEsagra: true, supplierCost: true, freightCost: true, otherCosts: true } },
-  supplierPos: { select: { id: true, code: true, shipBy: true, shippedAt: true, receivedAt: true, amount: true, currency: true, supplier: { select: { id: true, name: true } } } },
+  supplierPos: { where: { cancelledAt: null }, select: { id: true, code: true, shipBy: true, shippedAt: true, receivedAt: true, amount: true, currency: true, supplier: { select: { id: true, name: true } } } },
   shipments: { select: { carrierEta: true, deliveredAt: true, receipt: true, customs: true } },
   items: { select: { code: true, description: true } },
 } satisfies Prisma.DealInclude;

@@ -25,6 +25,7 @@ const closingSelect = {
   dispatchOrders: { where: { cancelledAt: null, deliveredAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, code: true, dispatchedAt: true } },
   dispatches: { orderBy: { issuedAt: "asc" }, select: { id: true, issuedAt: true, supersededAt: true } },
   supplierPos: {
+    where: { cancelledAt: null },
     orderBy: { createdAt: "asc" },
     select: {
       id: true, code: true, tracking: true, carrierName: true, supplier: { select: { name: true, country: true } }, lines: { select: { code: true, description: true } },

@@ -36,7 +36,7 @@ const caseSelect = {
   account: { select: { name: true, isDemo: true } },
   quotes: { orderBy: [{ number: "desc" }, { rev: "desc" }], select: { id: true, number: true, rev: true, status: true } },
   customerPos: { orderBy: { createdAt: "desc" }, select: { id: true, number: true, rejectedAt: true, acceptance: { select: { id: true } } } },
-  supplierPos: { orderBy: { createdAt: "asc" }, select: { id: true, code: true, confirmedAt: true, receivedAt: true } },
+  supplierPos: { where: { cancelledAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, code: true, confirmedAt: true, receivedAt: true } },
   shipments: { orderBy: { createdAt: "asc" }, select: { id: true, deliveredAt: true } },
   dispatchOrders: { orderBy: { createdAt: "asc" }, select: { id: true, deliveredAt: true, cancelledAt: true } },
   deliveries: { select: { id: true, invoice: { select: { id: true } } } },

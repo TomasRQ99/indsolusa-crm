@@ -40,7 +40,7 @@ export function arrivalTitle(earlyDays: number, t: T, upper = true): string {
 /** Purchases received in full whose arrival nobody has dealt with yet (the customer told, or marked as not needed). */
 export async function earlyArrivalsOpen(where: { dealId?: string; ownerIds?: string[] | null }) {
   const rows = await db.supplierPO.findMany({
-    where: { earlyDays: { not: null }, earlyAckAt: null, deal: { internal: false, ...(where.dealId ? { id: where.dealId } : {}), ...(where.ownerIds ? { ownerId: { in: where.ownerIds } } : {}) } },
+    where: { earlyDays: { not: null }, earlyAckAt: null, cancelledAt: null, deal: { internal: false, ...(where.dealId ? { id: where.dealId } : {}), ...(where.ownerIds ? { ownerId: { in: where.ownerIds } } : {}) } },
     orderBy: { receivedAt: "desc" }, take: 20,
     select: { id: true, code: true, earlyDays: true, earlyExpected: true, earlyBasis: true, receivedAt: true, supplierId: true, supplier: { select: { name: true } }, deal: { select: { id: true, code: true, title: true, promisedDate: true, ownerId: true, account: { select: { name: true } } } } },
   });

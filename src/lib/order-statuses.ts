@@ -6,6 +6,8 @@ import { bankDiscrepancies, paymentState, today } from "./domain";
 import { money2, sumMoney } from "./money";
 import { spoTotal } from "./purchasing";
 import { itemsOfOrder, orderStatus, type Place, type Ref, type StatusIn, type StatusOut } from "./order-status";
+import { cancelInOf, resolvedOf } from "./order-cancels";
+import { cancelItems, firstOpen } from "./order-cancel";
 
 // Every supplier order and its status (OPERACIONES → Comprar → Compras): reading each order's records into the
 // facts the rule in order-status.ts needs. Nothing is stored: the status is worked out every time.
@@ -14,9 +16,9 @@ const listInclude = {
   supplier: true,
   lines: { orderBy: { position: "asc" }, select: { code: true, description: true, qty: true, unitCost: true } },
   requirements: { orderBy: { position: "asc" }, include: { payments: { orderBy: { createdAt: "asc" }, include: { executions: true } } } },
-  payments: { select: { executedAt: true, amount: true } },
+  payments: { orderBy: { createdAt: "asc" }, include: { executions: true } },
   shipments: { orderBy: { createdAt: "asc" }, select: { id: true, code: true, toCustomer: true, pickedUpAt: true, departedAt: true, deliveredAt: true, receipt: true } },
-  receipts: { orderBy: { receivedAt: "asc" }, select: { receivedAt: true } },
+  receipts: { orderBy: { receivedAt: "asc" }, select: { receivedAt: true, lines: { select: { qtyReceived: true } } } },
   deal: {
     select: {
       id: true, code: true, title: true, ownerId: true, sellerKey: true, internal: true, customerPo: true, resultState: true,
@@ -65,9 +67,12 @@ function factsOf(spo: Spo, home: string | null, now: Date): StatusIn {
   const reqs = d.docRequests.filter((r) => touches(r.lines, ids));
   const req = reqs[0] ?? null;
 
+  const cOpen = spo.cancelledAt ? firstOpen(cancelItems(cancelInOf(spo), resolvedOf(spo.cancelResolved))) : null;
+
   return {
     now,
-    cancelledAt: null,
+    cancelledAt: spo.cancelledAt,
+    cancelOpen: cOpen && cOpen.kind !== "STOPPED" ? { kind: cOpen.kind, ref: cOpen.ref ?? null } : null,
     stock: d.internal,
     local: !!home && cleanCountry(spo.supplier.country) === home,
     createdAt: spo.createdAt,
@@ -143,5 +148,7 @@ export function placeHref(place: Place, r: { id: string; deal: { id: string } },
     case "DISPATCH": return ref ? `/operaciones/despachos/${ref.id}#pasos` : `${need}/despacho`;
     case "BILLING": return `${need}/facturacion`;
     case "CLOSING": return `${need}/resultado#cierre-orden`;
+    case "ORDER_CANCEL": return `${spo}#cancelada`;
+    case "TREASURY": return ref ? `/administracion/pagos-proveedores/${ref.id}` : `${spo}#cancelada`;
   }
 }

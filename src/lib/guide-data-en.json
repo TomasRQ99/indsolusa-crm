@@ -2327,10 +2327,21 @@
   "why": "All the orders in one place, with what each one still needs, without opening them one by one. The status comes from the records: nobody picks it by hand.",
   "steps": [
    "Open OPERACIONES → Comprar → Compras. Each order shows the supplier, the Need, the customer, the value, the date, its status with a colour and “What comes next”.",
-   "Click a status to see only those orders; each one says how many there are. [[Abiertas]] shows all but the closed and cancelled ones; [[Todas]] shows them all.",
+   "Click a status to see only those orders; each one says how many there are. [[Abiertas]] shows all but the closed ones and the cancelled ones with nothing left to settle; [[Todas]] shows them all.",
    "To see fewer, pick a person, a customer or a supplier, or type in “Search” (order, Need, customer, supplier, PO or product), and click [[Filtrar]]. [[Limpiar]] removes the filters.",
    "Click the text under “What comes next” to go straight to where it is done. [[Abrir]] opens the order."
   ],
-  "expect": "The statuses go in this order: Draft, Released, Sent, Paid, In transit, In the warehouse, Documents requested, Documents ready, Dispatched, Delivered, Closed and Cancelled. When part was already delivered and the rest is behind, the order shows where the rest is and says “partly”. A stopped or overdue payment shows in red under “What comes next”, even while the goods keep moving. A stock purchase ends in the warehouse."
+  "expect": "The statuses go in this order: Draft, Released, Sent, Paid, In transit, In the warehouse, Documents requested, Documents ready, Dispatched, Delivered, Closed and Cancelled. When part was already delivered and the rest is behind, the order shows where the rest is and says “partly”. A stopped or overdue payment shows in red under “What comes next”, even while the goods keep moving. A stock purchase ends in the warehouse. A cancelled order says under “What comes next” what it still has to settle (see “Cancel a supplier order already released”)."
+ },
+ "cancelar-orden": {
+  "t": "Cancel a supplier order already released",
+  "why": "When a purchase already released is not going ahead (created by mistake, the supplier has no stock, the customer withdrew or returned the product), the supplier PO is cancelled with its reason. It is never deleted: it stays in the list as “Cancelled”, with its history, and nothing moves money by itself.",
+  "steps": [
+   "Open the order. In the right column, under “Released by”, click [[Cancelar orden]].",
+   "Read what the order already has: confirmed payments, payments sent to the bank, payment requests, shipments on their way and goods received. Each line says what will have to be settled.",
+   "Choose “Why is it cancelled?”: “Created by mistake”, “The supplier has no stock”, “The customer withdrew”, “The customer returned the product” or “Other reason” (with “Other reason”, write which in the note). Click [[Cancelar la orden]].",
+   "At the top of the order the block “CANCELLED ORDER” shows what is left to settle. When each thing is settled, choose how and click [[Guardar cómo se resolvió]]."
+  ],
+  "expect": "The order has the status “Cancelled”; “What comes next” says what is left to settle, and the order stays in “Open” until nothing is. Payment requests that never reached the bank stop: Treasury no longer verifies, approves or sends them (they leave its lists and show apart as “Stopped: the order was cancelled”). A payment already sent to the bank is reconciled as usual. What was paid is settled by Finance, Administration or Management: “The supplier refunded the money” or “It stays as a credit with the supplier”. Goods in the warehouse: “Goes back to the supplier” or “Stays in stock”; when it is saved, this order's units still in the warehouse become “Return pending” or “Available” in the inventory. What arrives after the cancel comes in as available, not kept for the Need. SOLU moves no money and no stock by itself: only when someone saves how it was settled. If the Need's order is already closed, first reopen the closing on Result. To buy again, prepare a new order from the Need: the cancelled one is not reused."
  }
 }

@@ -52,7 +52,8 @@ export async function recordReceipt(spoId: string, fd: FormData) {
       const line = await tx.goodsReceiptLine.create({ data: { receiptId: r.id, position: x.l.position, code: x.l.code, description: x.l.description, qtyExpected: x.remaining, qtyReceived: x.qtyReceived, ...x.checks, serials: x.serials, exceptionKind: x.kind, exceptionNote: x.kind ? x.note : null } });
       // Journeys still waiting for this line: what the requirement assigned, minus what earlier receipts already committed.
       const prLine = pr?.lines.find((p) => p.position === x.l.position);
-      const allocs = prLine ? prLine.allocations : [{ dealId: spo.dealId, qty: x.l.qty }];
+      // A cancelled order's units are no longer kept for its Need: they arrive as available stock (or in doubt).
+      const allocs = spo.cancelledAt ? [] : prLine ? prLine.allocations : [{ dealId: spo.dealId, qty: x.l.qty }];
       const committed = await tx.stockLot.groupBy({ by: ["dealId"], where: { state: "COMMITTED", receiptLine: { position: x.l.position, receipt: { supplierPoId: spoId } } }, _sum: { qty: true } });
       const open = allocs.map((a) => ({ dealId: a.dealId, open: a.qty - (committed.find((c) => c.dealId === a.dealId)?._sum.qty ?? 0) }));
       for (const lot of lotsFor(x.qtyReceived, x.kind, open)) await tx.stockLot.create({ data: { receiptLineId: line.id, locationId: loc!.id, code: x.l.code, description: x.l.description, qty: lot.qty, state: lot.state, dealId: lot.dealId, stateByName: user.name, stateAt: new Date(), stateNote: quarantines(x.kind) ? x.note : null } });
@@ -108,7 +109,7 @@ export async function addReceiptPhotos(receiptId: string, fd: FormData): Promise
 export async function moveLot(lotId: string, fd: FormData) {
   const user = await requireUser();
   const go = (qs: string): never => { refreshApp(); redirect(`/operaciones/inventario?${qs}`); };
-  const lot = await db.stockLot.findUnique({ where: { id: lotId }, select: { id: true, state: true, outAt: true, dealId: true, receiptLine: { select: { receipt: { select: { supplierPo: { select: { dealId: true, deal: { select: { ownerId: true, internal: true } } } } } } } } } });
+  const lot = await db.stockLot.findUnique({ where: { id: lotId }, select: { id: true, state: true, outAt: true, dealId: true, receiptLine: { select: { receipt: { select: { supplierPo: { select: { dealId: true, cancelledAt: true, deal: { select: { ownerId: true, internal: true } } } } } } } } } });
   if (!lot) go("err=lote");
   if (!canEditOps(user, lot!.receiptLine.receipt.supplierPo.deal.ownerId)) go("err=permiso");
   const action = String(fd.get("action") ?? "");
@@ -121,9 +122,9 @@ export async function moveLot(lotId: string, fd: FormData) {
     if (lot!.state === "QUARANTINE" || lot!.state === "DAMAGED") go("err=bloqueado");
     await db.stockLot.update({ where: { id: lotId }, data: { outAt: new Date(), outNote: note } });
   } else if (lot!.state === "QUARANTINE" && action === "RELEASE") {
-    // Released units return to the Journey of their purchase.
+    // Released units return to the Journey of their purchase (to free stock if that order was cancelled).
     const own = lot!.receiptLine.receipt.supplierPo;
-    await db.stockLot.update({ where: { id: lotId }, data: own.deal.internal ? { state: "AVAILABLE", dealId: null, ...stamp } : { state: "COMMITTED", dealId: own.dealId, ...stamp } });
+    await db.stockLot.update({ where: { id: lotId }, data: own.deal.internal || own.cancelledAt ? { state: "AVAILABLE", dealId: null, ...stamp } : { state: "COMMITTED", dealId: own.dealId, ...stamp } });
   } else if (lot!.state === "QUARANTINE" && (action === "DAMAGED" || action === "RETURN_PENDING")) {
     await db.stockLot.update({ where: { id: lotId }, data: { state: action, dealId: null, ...stamp } });
   } else go("err=accion");

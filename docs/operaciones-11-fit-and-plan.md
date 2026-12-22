@@ -208,7 +208,50 @@ Defaults chosen while building, not yet confirmed by the owner:
 - A purchase for stock (an internal Need) ends at «En bodega»: there is no dispatch, closing or next step.
 - An order counts as delivered when every product of its Need was delivered, or when the Need is "no longer relevant"
   and something was delivered. Delivered and invoiced → «Cerrar la orden»; closed = the Need's order closing (part 2).
-- The list opens on «Abiertas» (everything but closed and cancelled). Within a status, the order that has been there
-  longest comes first.
-- «Cancelada» waits for part 4 (the cancel field does not exist yet).
+- The list opens on «Abiertas» (everything but closed orders, and cancelled ones with nothing left to settle; see
+  part 4). Within a status, the order that has been there longest comes first.
 - Everyone who can open `/compras` sees every order (as before); «Mis órdenes» narrows it to the Need's owner.
+
+## Cancelling a supplier order (Cierre de órdenes, part 4), 2026-12-22
+
+«Cancelar orden» sits on the order (`/compras/[id]`), in the right column under «Liberada por», for an order already
+released (a draft is discarded, as before). Before confirming it shows what the order already has: payments confirmed
+by the bank, payments sent to the bank, payment requests, shipments not received and units in the warehouse, each with
+what will have to be settled. A reason is required: «Se creó por error», «El proveedor no tiene existencias», «El
+cliente desistió de la compra», «El cliente devolvió el producto» or «Otro motivo» (with a note). The order is never
+deleted: it keeps its history, shows «Cancelada» in the list and on the Need («Órdenes canceladas»), and a line goes
+on the Need's timeline. A block «ORDEN CANCELADA» on the order lists what is left to settle; each thing is settled
+with «Guardar cómo se resolvió». Rules in `lib/order-cancel.ts` (pure, `npm run test:cancel`); reading in
+`lib/order-cancels.ts`; actions in `compras/cancel-actions.ts`. New fields on SupplierPO (cancelledAt, by, reason,
+note, what was seen, how each thing was settled), migration `20270222142000_cancel_supplier_po` (adds only).
+
+Who: the same people who release an order (its owner, Gerencia, Director Comercial, Negociador Operativo). Money paid
+is settled by Finanzas, Administración, Gerencia or Director Comercial; a shipment or goods also by those who cancel.
+The owner chose both (2026-12-22).
+
+Defaults chosen while building, not yet confirmed by the owner:
+- Five reasons: «desistió» and «devolvió» are separate.
+- What is left to settle is worked out from the records every time; only the decisions are stored. Something settled
+  opens again if more money is paid or more units arrive than when it was settled.
+- No money moves: a payment confirmed by the bank is settled by recording «El proveedor devolvió el dinero», «Queda
+  como crédito a favor con el proveedor» or another solution with a note.
+- A payment already at the bank is not settled on the order: Treasury records the bank's answer as always; if it is
+  confirmed, it becomes money paid to settle.
+- Payment requests not yet at the bank stop: they leave Treasury's queues, the alerts and the forecasts, and Treasury
+  lists them apart as «Detenidos: la orden se canceló». Verifying, approving and asking for a payment are refused by the
+  server. A transfer that had already left the bank can still be recorded («Ya había salido del banco: registrarlo»).
+- Goods: «Queda en el inventario» turns this order's units kept for the Need into available stock; «Vuelve al
+  proveedor» marks them «Por devolver al proveedor»; units already delivered never change. Units received after the
+  cancel come in as available stock, and a lot released from quarantine goes to available stock too.
+- A shipment the carrier already delivered, or one going straight to the customer, is worded as such.
+- If the person's page is stale (a payment, shipment or receipt appeared while deciding), the cancel is refused and the
+  page shows what the order has now. Two people at once: the second is told it was already cancelled.
+- An order whose Need's order closing is in force cannot be cancelled until the closing is reopened on «Resultado».
+- The order's purchase requirement is cancelled with it. «Preparar Supplier PO» makes a new order; the cancelled one is
+  not reused.
+- A cancelled order no longer counts in the Need's steps, alerts, cash forecast, exposure, the supplier's open and late
+  orders, costs and last cost. A cancelled order that never shipped does not count as late for the supplier.
+- A cancelled order stays in «Abiertas» while something is left to settle; its «Lo que sigue» says what (the bank's
+  answer first, then the money, the shipment, the goods).
+- Not built: refunds or credits as money records (only the decision is written), and returning goods physically (the
+  inventory's «Sacar» does it, as before).

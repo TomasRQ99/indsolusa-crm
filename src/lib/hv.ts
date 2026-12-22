@@ -21,7 +21,7 @@ async function highValueCommitmentsRaw() {
       owner: { select: { name: true } }, account: { select: { id: true, name: true, requiresReceptionCode: true } },
       quotes: { where: { status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, take: 1, select: { protSale: true, protEsagra: true } },
       items: { select: { qty: true } },
-      supplierPos: { select: { releasedAt: true, receivedAt: true, eta: true, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true } } } },
+      supplierPos: { where: { cancelledAt: null }, select: { releasedAt: true, receivedAt: true, eta: true, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true } } } },
       stockLots: { where: { state: "COMMITTED", outAt: null }, select: { id: true }, take: 1 },
       dispatchOrders: { where: { cancelledAt: null, deliveredAt: null }, select: { dispatchedAt: true, lines: true } },
       deliveries: { select: { receptionCode: true, invoice: { select: { id: true } }, lines: { select: { qty: true } } } },

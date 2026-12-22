@@ -2,7 +2,7 @@ import type { Prisma, Role } from "@prisma/client";
 import { db } from "./db";
 import { today } from "./domain";
 import { canDecideCredit, canManageAll, isGerencia } from "./permissions";
-import { loadCredit, loadSupplierPayments } from "./queries";
+import { loadCredit, loadPaymentWork } from "./queries";
 import { getPurchasePolicy } from "./pr-auth";
 import { REASON_TEXT, type Reason } from "./purchase-auth";
 import { APPROVER_ROLES } from "./esagara-gate";
@@ -80,7 +80,7 @@ export async function neededItems(u: U): Promise<NeededItem[]> {
     credit && ger ? db.creditReviewRequest.findMany({ where: { status: "OPEN", requestedById: { not: u.id } }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, requestedLimit: true, requestedTerms: true, reason: true, alternatives: true, until: true, account: { select: { name: true, creditLimit: true } }, requestedBy: { select: { name: true } } } }) : [],
     ger ? loadCredit() : [],
     ger ? db.policyChangeRequest.findMany({ where: { status: "PENDING", requestedById: { not: u.id } }, select: { id: true, requestedByName: true, reason: true, effectiveFrom: true } }) : [],
-    l2 ? loadSupplierPayments({ executedAt: null, approvedAt: null }) : [],
+    l2 ? loadPaymentWork({ executedAt: null, approvedAt: null }) : [],
   ]);
   const out: NeededItem[] = [];
   for (const d of requests) out.push({

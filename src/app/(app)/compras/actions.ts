@@ -29,6 +29,8 @@ async function loadSpo(id: string) {
   const user = await requireUser();
   const spo = await db.supplierPO.findUniqueOrThrow({ where: { id }, include: spoInclude });
   assertCanEditOps(user, spo.deal.ownerId);
+  // «Cancelar orden»: a cancelled order keeps its history and is no longer changed (part 4).
+  if (spo.cancelledAt) back(id, "err=cancelada");
   return { user, spo };
 }
 
@@ -45,7 +47,8 @@ export async function prepareSpo(dealId: string, fd?: FormData) {
   if (!supplier) redirect(`/deals/${dealId}?tab=execute&ok=sin-proveedor`);
   // One click too many must not create a second order: an order of this Need to the same supplier that has not been
   // received yet (or any draft) is opened instead. Each extra order would have to be released and confirmed too.
-  const existing = await db.supplierPO.findFirst({ where: { dealId, receivedAt: null, OR: [{ supplierId: supplier!.id }, { releasedAt: null }] }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  // A cancelled order is not reused: buying again (another supplier, or the same one later) makes a new order.
+  const existing = await db.supplierPO.findFirst({ where: { dealId, receivedAt: null, cancelledAt: null, OR: [{ supplierId: supplier!.id }, { releasedAt: null }] }, orderBy: { createdAt: "asc" }, select: { id: true } });
   if (existing) back(existing.id, "ok=ya-existe");
   const pr = purchaseRequirement(deal, isDomestic(supplier));
   const saleTotal = sumMoney(pr.lines.map((l) => l.sale));
@@ -174,6 +177,7 @@ export async function requestPayment(requirementId: string, fd: FormData) {
   const spo = r.supplierPo;
   assertCanEditOps(user, spo.deal.ownerId);
   if (!spo.releasedAt) back(spo.id, "err=no-liberada");
+  if (spo.cancelledAt) back(spo.id, "err=cancelada");
   if (r.payments.length) redirect(`/administracion/pagos-proveedores/${r.payments[r.payments.length - 1].id}`);
   const s = spo.supplier;
   const other = fd.get("otherBank") === "1";

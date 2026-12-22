@@ -86,6 +86,14 @@ export async function loadSupplierPayments(where: Prisma.SupplierPaymentWhereInp
   const rows = await db.supplierPayment.findMany({ where, include: paymentInclude, orderBy: { createdAt: "desc" } });
   return rows.map((p) => {
     const disc = bankDiscrepancies(p.supplierPo.supplier, p);
-    return { ...p, discrepancies: disc, state: paymentState({ ...p, discrepancies: disc.length, executions: p.executions }) };
+    const state = paymentState({ ...p, discrepancies: disc.length, executions: p.executions });
+    // «Cancelar orden»: a payment of a cancelled order that has not reached the bank stops. It is no longer
+    // verified, approved or sent, so it leaves every queue (one already at the bank is still reconciled).
+    const stopped = !!p.supplierPo.cancelledAt && (state === "VERIFY" || state === "APPROVE" || state === "EXECUTE");
+    return { ...p, discrepancies: disc, state, stopped };
   });
+}
+/** Payments that still need a person: the same, without those stopped by a cancelled order. */
+export async function loadPaymentWork(where: Prisma.SupplierPaymentWhereInput = {}) {
+  return (await loadSupplierPayments(where)).filter((p) => !p.stopped);
 }

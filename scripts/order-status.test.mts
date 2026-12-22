@@ -7,7 +7,7 @@ const test = (name: string, f: () => void) => { try { f(); passed++; } catch (e)
 const day = (n: number) => new Date(Date.UTC(2026, 11, n));
 const NONE = { state: "NONE" as const, since: null, ref: null };
 const IN = (more: Partial<StatusIn> = {}): StatusIn => ({
-  now: day(20), cancelledAt: null, stock: false, local: false, createdAt: day(1), releasedAt: null, sentAt: null, confirmedAt: null, shipBy: day(10),
+  now: day(20), cancelledAt: null, cancelOpen: null, stock: false, local: false, createdAt: day(1), releasedAt: null, sentAt: null, confirmedAt: null, shipBy: day(10),
   milestones: [], firstPaidAt: null, shippedAt: null, shipment: null, partReceivedAt: null, receivedAt: null,
   docs: { ...NONE }, dispatch: { ...NONE }, delivered: { state: "NONE", since: null }, invoiced: false, closedAt: null, ...more,
 });
@@ -133,14 +133,36 @@ test("two partial deliveries: the order shows where the rest is", () => {
 
 test("closed and cancelled end it, with nothing next", () => {
   let r = S({ ...received, delivered: { state: "FULL", since: day(14) }, invoiced: true, closedAt: day(16) });
-  assert.equal(r.status, "CLOSED"); assert.equal(r.next, null); assert.deepEqual(r.since, day(16)); assert.equal(isOpen(r.status), false);
+  assert.equal(r.status, "CLOSED"); assert.equal(r.next, null); assert.deepEqual(r.since, day(16)); assert.equal(isOpen(r), false);
   r = S({ ...received, cancelledAt: day(7), closedAt: day(16) });
-  assert.equal(r.status, "CANCELLED"); assert.equal(r.next, null); assert.equal(isOpen(r.status), false);
+  assert.equal(r.status, "CANCELLED"); assert.equal(r.next, null); assert.equal(isOpen(r), false);
+});
+
+test("a cancelled order points to what it left to settle, the bank's answer first", () => {
+  const pay = { id: "p1", code: "Anticipo 50 %" };
+  let r = S({ ...confirmed, firstPaidAt: day(5), cancelledAt: day(9), cancelOpen: { kind: "BANK", ref: pay } });
+  assert.equal(r.status, "CANCELLED"); assert.deepEqual(r.since, day(9)); assert.equal(r.alert, null);
+  assert.equal(r.next?.key, "RESOLVE_BANK"); assert.equal(r.next?.place, "TREASURY"); assert.equal(r.next?.ref?.id, "p1");
+  assert.equal(nextText(r.next!, true), "Tesorería registra la respuesta del banco («Anticipo 50 %»)");
+  r = S({ ...confirmed, cancelledAt: day(9), cancelOpen: { kind: "PAID" } });
+  assert.equal(r.next?.key, "RESOLVE_PAID"); assert.equal(r.next?.place, "ORDER_CANCEL");
+  r = S({ ...confirmed, cancelledAt: day(9), cancelOpen: { kind: "SHIPMENT", ref: { id: "s1", code: "SHP-9" } } });
+  assert.equal(nextText(r.next!, false), "Settle shipment SHP-9");
+  r = S({ ...received, cancelledAt: day(9), cancelOpen: { kind: "GOODS" } });
+  assert.equal(r.status, "CANCELLED"); assert.equal(r.next?.key, "RESOLVE_GOODS");
+  assert.equal(isOpen(r), true, "still something to settle: it stays in «Abiertas»");
+  r = S({ ...received, cancelledAt: day(9), cancelOpen: null });
+  assert.equal(isOpen(r), false, "nothing left to settle: it leaves «Abiertas»");
+});
+
+test("a cancelled order shows no payment alert, even with a payment stopped or late", () => {
+  const r = S({ ...confirmed, cancelledAt: day(9), milestones: [{ ...advance, stopped: true }, { ...balance, dueBy: day(3) }] });
+  assert.equal(r.alert, null); assert.equal(r.next, null);
 });
 
 test("a stock purchase ends in the warehouse", () => {
   const r = S({ ...received, stock: true });
-  assert.equal(r.status, "IN_WAREHOUSE"); assert.equal(r.next, null); assert.equal(isOpen(r.status), true);
+  assert.equal(r.status, "IN_WAREHOUSE"); assert.equal(r.next, null); assert.equal(isOpen(r), true);
 });
 
 test("a stopped or overdue payment is an alert, whatever the goods are doing", () => {

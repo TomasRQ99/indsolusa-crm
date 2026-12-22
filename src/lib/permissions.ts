@@ -83,6 +83,13 @@ export const canPrepareDocs = (u: U) => u.role === "GERENCIA" || isMoneyRole(u.r
  *  management or a Negociador Operativo. Accounting records the invoice's confirmations (canEditMoney), not the closing. */
 export const canCloseOrder = (u: U, ownerId: string) => canEditOps(u, ownerId);
 
+/** «Cancelar orden» for a released supplier order (owner, 2026-12-22): the same people who release and change it.
+ *  The Need's owner, management or a Negociador Operativo. Cancelling moves no money. */
+export const canCancelOrder = (u: U, ownerId: string) => canEditOps(u, ownerId);
+/** What a cancelled order left behind. The money (a refund or a credit with the supplier) is recorded by Finanzas,
+ *  Administración or management; the shipment and the goods also by whoever runs the purchase. */
+export const canSettleCancel = (u: U, ownerId: string, kind: string) => (kind === "PAID" ? canFinance(u) : canFinance(u) || canEditOps(u, ownerId));
+
 /** Credit authority (user decision 2026-11-10): credit limits, terms and credit exceptions are decided by
  *  Finanzas or Gerencia, never by the person who asks. Director Comercial sees and supports requests. */
 export function canDecideCredit(u: U) {

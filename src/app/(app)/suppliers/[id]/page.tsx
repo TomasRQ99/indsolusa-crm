@@ -71,8 +71,8 @@ export default async function Supplier360({ params, searchParams }: { params: Pr
   const products = [...prodMap.values()].sort((a, b) => +b.last - +a.last);
 
   // Active commitments
-  const openPos = s.pos.filter((p) => p.releasedAt && !p.receivedAt);
-  const unpaid = s.pos.flatMap((p) => p.requirements.filter((r) => !r.payments.some((x) => x.executedAt)).map((r) => ({ p, r })));
+  const openPos = s.pos.filter((p) => p.releasedAt && !p.receivedAt && !p.cancelledAt);
+  const unpaid = s.pos.filter((p) => !p.cancelledAt).flatMap((p) => p.requirements.filter((r) => !r.payments.some((x) => x.executedAt)).map((r) => ({ p, r })));
 
   // Recovery & exception history
   type H = { at: Date; title: string; detail: string; tone: string; href?: string };

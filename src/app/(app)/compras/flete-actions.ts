@@ -23,8 +23,9 @@ const tri = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? ""); re
 
 async function load(spoId: string) {
   const user = await requireUser();
-  const spo = await db.supplierPO.findUniqueOrThrow({ where: { id: spoId }, select: { id: true, deal: { select: { ownerId: true, promisedDate: true } }, supplier: { select: { country: true } }, freight: { include: { quotes: true } } } });
+  const spo = await db.supplierPO.findUniqueOrThrow({ where: { id: spoId }, select: { id: true, cancelledAt: true, deal: { select: { ownerId: true, promisedDate: true } }, supplier: { select: { country: true } }, freight: { include: { quotes: true } } } });
   assertCanEditOps(user, spo.deal.ownerId);
+  if (spo.cancelledAt) throw new Error("Esta orden está cancelada: su flete ya no se prepara. / This order is cancelled: its freight is no longer prepared.");
   return { user, spo };
 }
 

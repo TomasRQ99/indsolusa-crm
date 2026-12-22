@@ -1,5 +1,6 @@
 import { MarkNeed } from "@/components/WorkingNeed";
 import Link from "next/link";
+import { CANCEL_REASON, isCancelReason } from "@/lib/order-cancel";
 import { DocRequests } from "@/components/DocRequests";
 import { GuideWhy } from "@/components/GuideWhy";
 import { SellerLine } from "@/components/SellerLine";
@@ -107,7 +108,10 @@ export default async function JourneyPage({
     db.dispatchOrder.findMany({ where: { dealId: id }, select: { id: true, deliveredAt: true, cancelledAt: true } }),
     db.dispatchInstruction.findFirst({ where: { dealId: id, supersededAt: null }, select: { id: true } }),
   ]);
-  const stepOpenConfs = (await db.supplierConfirmation.findMany({ where: { resolvedAt: null, supplierPo: { dealId: id } }, select: { supplierPoId: true } })).map((c) => c.supplierPoId);
+  // «Cancelar orden»: cancelled orders are not purchases in progress (journeyInclude leaves them out), but the Need
+  // still shows them, each with its link, so their history and what they left to settle are one click away.
+  const cancelledPos = tab === "execute" ? await db.supplierPO.findMany({ where: { dealId: id, cancelledAt: { not: null } }, orderBy: { cancelledAt: "asc" }, select: { id: true, code: true, cancelledAt: true, cancelReason: true, supplier: { select: { name: true } } } }) : [];
+  const stepOpenConfs = (await db.supplierConfirmation.findMany({ where: { resolvedAt: null, supplierPo: { dealId: id, cancelledAt: null } }, select: { supplierPoId: true } })).map((c) => c.supplierPoId);
   // What the quote says about where to buy: SOLU only suggests a supplier from it; the person chooses. With several
   // options in front of the customer, the one they accepted.
   const spoBasis = tab === "execute" ? needQuote(stepQuotes.filter((x) => x.status === "ACCEPTED" || x.status === "PRESENTED"))?.supplyPrimary ?? null : null;
@@ -1073,6 +1077,12 @@ export default async function JourneyPage({
               );
             })}
           </div>
+        )}
+        {cancelledPos.length > 0 && (
+          <p className="small" id="canceladas" style={{ marginTop: 8 }}>
+            <b>{t("Órdenes canceladas", "Cancelled orders")}:</b>{" "}
+            {cancelledPos.map((c, k) => <span key={c.id}>{k > 0 && " · "}<Link href={`/compras/${c.id}#cancelada`}>{c.code}</Link> {c.supplier.name}, {i.day(c.cancelledAt)}{isCancelReason(c.cancelReason) ? ` (${t(CANCEL_REASON[c.cancelReason].es, CANCEL_REASON[c.cancelReason].en).toLowerCase()})` : ""}</span>)}
+          </p>
         )}
         {editable && (
           <div className="qa-bar land" id="comprar" style={{ marginTop: 10 }}>

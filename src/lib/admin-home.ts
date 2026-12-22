@@ -2,7 +2,7 @@ import { db } from "./db";
 import { daysBetween, today } from "./domain";
 import { sumMoney } from "./money";
 import { matchState } from "./bank-csv";
-import { loadCredit, loadReceivables, loadSupplierPayments } from "./queries";
+import { loadCredit, loadPaymentWork, loadReceivables } from "./queries";
 import { profitSummary } from "./profit-summary";
 import { assetDue, discountOf, obligationView, yearlyAmount } from "./admin-rules";
 import { getAdminPolicy, loadBudgets, loadSupplierInvoices } from "./admin-store";
@@ -22,7 +22,7 @@ const tx = (es: string, en: string): Txt => ({ es, en });
 async function facts(userId: string) {
   const T = today();
   const [tv, credit, receivables, payments, ap, budgets, ipOpen, assets, obligations, bankTx, unreconciled, profit, reviews, absences, gaps, pol, stock, stockApproved, openPos] = await Promise.all([
-    treasuryView(), loadCredit(), loadReceivables(), loadSupplierPayments({ executedAt: null }), loadSupplierInvoices({ paidAt: null }), loadBudgets({ closedAt: null }),
+    treasuryView(), loadCredit(), loadReceivables(), loadPaymentWork({ executedAt: null }), loadSupplierInvoices({ paidAt: null }), loadBudgets({ closedAt: null }),
     db.internalPurchase.findMany({ where: { status: "REQUESTED" }, select: { id: true, amountUsd: true, createdAt: true } }),
     db.asset.findMany({ where: { status: { not: "DISPOSED" } }, select: { id: true, code: true, name: true, status: true, value: true, currency: true, warrantyUntil: true, insuranceUntil: true, nextMaintenanceOn: true, custodianId: true } }),
     db.obligation.findMany({ where: { status: "ACTIVE" }, select: { id: true, kind: true, party: true, purpose: true, status: true, endsOn: true, renewal: true, noticeDays: true, decision: true, material: true, amount: true, currency: true, frequency: true, moneyDirection: true, nextDueOn: true } }),
@@ -35,7 +35,7 @@ async function facts(userId: string) {
     getAdminPolicy(),
     db.stockLot.groupBy({ by: ["state"], where: { outAt: null }, _sum: { qty: true } }),
     db.purchaseRequirement.aggregate({ where: { stockStatus: "APPROVED", cancelledAt: null }, _sum: { stockAmount: true } }),
-    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null }, select: { id: true, amount: true, currency: true, supplier: { select: { id: true, name: true } }, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true, amount: true, currency: true } } } }),
+    db.supplierPO.findMany({ where: { releasedAt: { not: null }, receivedAt: null, cancelledAt: null }, select: { id: true, amount: true, currency: true, supplier: { select: { id: true, name: true } }, payments: { where: { executedAt: { not: null } }, select: { amountUsd: true, amount: true, currency: true } } } }),
   ]);
   return { T, tv, credit, receivables, payments, ap, budgets, ipOpen, assets, obligations, bankTx, unreconciled, profit, reviews, absences, gaps, pol: pol.value, stock, stockApproved, openPos };
 }

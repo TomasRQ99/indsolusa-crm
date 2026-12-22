@@ -25,7 +25,7 @@ export const AUDITED: Record<string, readonly string[] | "all"> = {
   Meeting: ["title", "startsAt", "status", "accountId", "dealId", "ownerId", "screens", "sellerKey"],
   PoAcceptance: "all",
   PoResolution: "all",
-  SupplierPO: ["sentAt", "sentHow", "ackAt", "confirmedAt", "firstQuoteAmount", "firstQuoteRef", "negotiationNote", "amount", "currency", "releasedAt", "releasedByName", "version", "shipBy", "terms", "costNote"],
+  SupplierPO: ["sentAt", "sentHow", "ackAt", "confirmedAt", "firstQuoteAmount", "firstQuoteRef", "negotiationNote", "amount", "currency", "releasedAt", "releasedByName", "version", "shipBy", "terms", "costNote", "cancelledAt", "cancelledByName", "cancelReason", "cancelNote", "cancelResolved"],
   SupplierPOLine: ["qty", "unitCost", "code", "description"],
   PaymentRequirement: ["amount", "percent", "dueBy", "label"],
   SupplierPayment: "all",

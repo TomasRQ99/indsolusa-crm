@@ -48,7 +48,7 @@ export async function saveShipmentTracking(id: string, fd: FormData) {
 /** Record an external shipment: carrier + tracking + ETA. Contents default to what is still undelivered. */
 export async function recordShipment(dealId: string, fd: FormData) {
   const user = await requireUser();
-  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, include: { items: { include: { deliveryLines: { select: { qty: true } } } }, supplierPos: { include: { supplier: true } }, account: true } });
+  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, include: { items: { include: { deliveryLines: { select: { qty: true } } } }, supplierPos: { where: { cancelledAt: null }, include: { supplier: true } }, account: true } });
   assertCanEditOps(user, deal.ownerId);
   const carrierName = txt(fd, "carrierName", 120);
   if (!carrierName) redirect(`/deals/${dealId}?tab=execute&ok=envio-sin-dato`);

@@ -22,9 +22,9 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
   const estado: OrderStatus | "abiertas" | "todas" = sp.estado === "todas" ? "todas" : (STATUSES as readonly string[]).includes(sp.estado ?? "") ? (sp.estado as OrderStatus) : "abiertas";
   // Every filter but the status: the chips count what is left in each status.
   const scope = rows.filter((r) => (!persona || r.owner.id === persona) && (!sp.cliente || r.account.id === sp.cliente) && (!sp.proveedor || r.supplier.id === sp.proveedor) && matchesSearch(q, r.hay));
-  const shown = scope.filter((r) => (estado === "todas" ? true : estado === "abiertas" ? isOpen(r.st.status) : r.st.status === estado));
+  const shown = scope.filter((r) => (estado === "todas" ? true : estado === "abiertas" ? isOpen(r.st) : r.st.status === estado));
   const n = countByStatus(scope.map((r) => r.st));
-  const open = scope.filter((r) => isOpen(r.st.status)).length;
+  const open = scope.filter((r) => isOpen(r.st)).length;
   const filtered = !!(persona || sp.cliente || sp.proveedor || q);
 
   const href = (patch: Partial<SP>) => {
@@ -50,7 +50,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Prom
           <span className="src">{st.partial ? `${t("en parte", "partly")} · ` : ""}{t("desde", "since")} {i.dateShort(st.since)}</span></td>
         <td className="small ost-next">
           {st.next ? <Link href={placeHref(st.next.place, r, st.next.ref)}>{nextText(st.next, i.es)}</Link>
-            : <span className="muted">{st.status === "IN_WAREHOUSE" ? t("Compra para stock: termina en bodega", "Stock purchase: it ends in the warehouse") : "—"}</span>}
+            : <span className="muted">{st.status === "IN_WAREHOUSE" ? t("Compra para stock: termina en bodega", "Stock purchase: it ends in the warehouse") : st.status === "CANCELLED" ? t("Nada por resolver", "Nothing to settle") : "—"}</span>}
           {st.alert && <Link className="risk-t block" href={`/compras/${r.id}#plan-pago`}>{st.alert.kind === "STOPPED" ? t(`Pago detenido: «${st.alert.label}»`, `Payment stopped: “${st.alert.label}”`) : t(`Pago vencido: «${st.alert.label}»`, `Payment overdue: “${st.alert.label}”`)}</Link>}
         </td>
         <td className="n"><Link className="btn secondary sm" href={`/compras/${r.id}`}>{t("Abrir", "Open")}</Link></td>

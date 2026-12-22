@@ -1362,11 +1362,25 @@
    "why": "Todas las órdenes en un solo lugar, con lo que le falta a cada una, sin abrirlas una por una. El estado sale de los registros: nadie lo elige a mano.",
    "steps": [
     "Abre OPERACIONES → Comprar → Compras. Cada orden muestra el proveedor, la Necesidad, el cliente, el valor, la fecha, su estado con un color y «Lo que sigue».",
-    "Haz clic en un estado para ver solo esas órdenes; cada uno dice cuántas hay. [[Abiertas]] muestra todas menos las cerradas y canceladas; [[Todas]] las muestra todas.",
+    "Haz clic en un estado para ver solo esas órdenes; cada uno dice cuántas hay. [[Abiertas]] muestra todas menos las cerradas y las canceladas que ya no tienen nada por resolver; [[Todas]] las muestra todas.",
     "Para ver menos, elige una persona, un cliente o un proveedor, o escribe en «Buscar» (orden, Necesidad, cliente, proveedor, OC o producto), y haz clic en [[Filtrar]]. [[Limpiar]] quita los filtros.",
     "Haz clic en el texto de «Lo que sigue» para ir directo al lugar donde se hace. [[Abrir]] abre la orden."
    ],
-   "expect": "Los estados van en este orden: Borrador, Liberada, Enviada, Pagada, En tránsito, En bodega, Documentos pedidos, Documentos listos, Despachada, Entregada, Cerrada y Cancelada. Cuando una parte ya se entregó y el resto va más atrás, la orden muestra dónde está el resto y dice «en parte». Un pago detenido o vencido aparece en rojo debajo de «Lo que sigue», aunque la mercancía siga su camino. Una compra para stock termina en bodega."
+   "expect": "Los estados van en este orden: Borrador, Liberada, Enviada, Pagada, En tránsito, En bodega, Documentos pedidos, Documentos listos, Despachada, Entregada, Cerrada y Cancelada. Cuando una parte ya se entregó y el resto va más atrás, la orden muestra dónde está el resto y dice «en parte». Un pago detenido o vencido aparece en rojo debajo de «Lo que sigue», aunque la mercancía siga su camino. Una compra para stock termina en bodega. Una orden cancelada dice en «Lo que sigue» qué le falta por resolver (ver «Cancelar una orden al proveedor ya liberada»)."
+  },
+  {
+   "id": "cancelar-orden",
+   "m": "operaciones",
+   "t": "Cancelar una orden al proveedor ya liberada",
+   "path": "OPERACIONES → Comprar → Compras → una orden → Cancelar orden",
+   "why": "Cuando una compra ya liberada no sigue (se creó por error, el proveedor no tiene existencias, el cliente desistió o devolvió el producto), la OC al proveedor se cancela con su motivo. Nunca se borra: queda en la lista como «Cancelada», con su historia, y nada mueve dinero por sí solo.",
+   "steps": [
+    "Abre la orden. En la columna derecha, debajo de «Liberada por», haz clic en [[Cancelar orden]].",
+    "Lee lo que ya tiene la orden: pagos confirmados, pagos enviados al banco, solicitudes de pago, envíos en camino y mercancía recibida. Cada línea dice qué habrá que resolver.",
+    "Elige «¿Por qué se cancela?»: «Se creó por error», «El proveedor no tiene existencias», «El cliente desistió de la compra», «El cliente devolvió el producto» u «Otro motivo» (con «Otro motivo», escribe cuál en la nota). Haz clic en [[Cancelar la orden]].",
+    "Arriba de la orden aparece el bloque «ORDEN CANCELADA» con lo que queda por resolver. Cuando se resuelva cada cosa, elige cómo y haz clic en [[Guardar cómo se resolvió]]."
+   ],
+   "expect": "La orden queda en el estado «Cancelada»; «Lo que sigue» dice qué falta resolver, y la orden sigue en «Abiertas» hasta que no quede nada. Las solicitudes de pago que no llegaron al banco quedan detenidas: Tesorería ya no las verifica, no las aprueba ni las envía (salen de sus listas y aparecen aparte como «Detenidos: la orden se canceló»). Un pago ya enviado al banco se concilia como siempre. Lo pagado lo resuelven Finanzas, Administración o Gerencia: «El proveedor devolvió el dinero» o «Queda como crédito a favor con el proveedor». La mercancía en bodega: «Vuelve al proveedor» o «Queda en el inventario»; al guardarlo, las unidades de esta orden que siguen en bodega pasan a «Por devolver al proveedor» o a «Disponible» en el inventario. Lo que llegue después de cancelar entra como disponible, no apartado para la Necesidad. SOLU no mueve dinero ni inventario por sí solo: solo cuando alguien guarda cómo se resolvió. Si la orden de la Necesidad ya está cerrada, primero se reabre el cierre en Resultado. Para volver a comprar, prepara una orden nueva desde la Necesidad: la cancelada no se reutiliza."
   },
   {
    "id": "calificar-proveedor",

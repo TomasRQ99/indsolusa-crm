@@ -6,7 +6,7 @@ import { canDecideCredit, canManageAll, isGerencia } from "./permissions";
 import { decisionStage } from "./gerencia-rules";
 import { invoiceBlockers, invoiceCash, today } from "./domain";
 import { confirmationOf } from "./cash-rules";
-import { loadCredit, loadReceivables, loadSupplierPayments } from "./queries";
+import { loadCredit, loadPaymentWork, loadReceivables } from "./queries";
 import { buildMiDia } from "./midia";
 import { forwardOf } from "./logistics";
 import { APPROVER_ROLES } from "./esagara-gate";
@@ -35,7 +35,7 @@ export async function shellAttention(user: SessionUser, i: I18n) {
   const [midia, receivables, payments, ready, credit, ships, excToDecide, excBack, reviews, rejectedRaw, lateBlockers] = await Promise.all([
     buildMiDia(user, i, { agenda: false }), // same number Mi Día shows in its heading
     loadReceivables({ deal: mineDeal }),
-    loadSupplierPayments({ executedAt: null }),
+    loadPaymentWork({ executedAt: null }),
     db.delivery.findMany({ where: { invoice: null, deal: mineDeal }, include: { deal: { include: { account: true } } } }),
     decider ? loadCredit() : Promise.resolve([]),
     db.shipment.findMany({ where: { receipt: { not: "CONFIRMED" }, deal: mineDeal }, include: { deal: { select: { promisedDate: true, account: { select: { name: true } } } } } }),

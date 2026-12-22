@@ -61,8 +61,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
     // C5 §20: the version right before this one, to show what changed (the older one is never rewritten).
     q.rev > 0 ? db.quote.findFirst({ where: { number: q.number, rev: { lt: q.rev } }, orderBy: { rev: "desc" }, include: { lines: { orderBy: { position: "asc" } } } }) : null,
     // C5 §15: Final = real money to the supplier (executed payments), once accepted.
-    q.status === "ACCEPTED" ? db.supplierPayment.findMany({ where: { supplierPo: { dealId: q.dealId }, executedAt: { not: null } }, select: { amount: true, currency: true, amountUsd: true } }) : [],
-    q.status === "ACCEPTED" ? db.supplierPO.findMany({ where: { dealId: q.dealId }, select: { amount: true, currency: true } }) : [],
+    q.status === "ACCEPTED" ? db.supplierPayment.findMany({ where: { supplierPo: { dealId: q.dealId, cancelledAt: null }, executedAt: { not: null } }, select: { amount: true, currency: true, amountUsd: true } }) : [],
+    q.status === "ACCEPTED" ? db.supplierPO.findMany({ where: { dealId: q.dealId, cancelledAt: null }, select: { amount: true, currency: true } }) : [],
   ]);
   const d = q.deal;
   const foreignCost = q.costCurrency !== BASE_CURRENCY;

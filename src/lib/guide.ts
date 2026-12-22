@@ -53,9 +53,9 @@ function pathOf(path: string, words: Map<string, string>) {
 /** The life of an order, in the order it happens. Asking for a late stage offers the whole way to it. */
 const LIFE = ["journeys-board", "need-source", "quote", "po", "compras", "logistica", "ops-despachos", "facturacion", "cobrar", "resultado"];
 /** Screens that are another door to a stage of the life of an order. */
-const SAME_STAGE: Record<string, string> = { "por-facturar": "facturacion", remisiones: "facturacion", "pagos-recibidos": "cobrar", despacho: "ops-despachos", "sin-despachar": "ops-despachos", "ops-negociacion": "compras", "ops-requerimientos": "compras", "ops-estado-ordenes": "compras", "liquidacion-costos": "quote" };
+const SAME_STAGE: Record<string, string> = { "cancelar-orden": "compras", "por-facturar": "facturacion", remisiones: "facturacion", "pagos-recibidos": "cobrar", despacho: "ops-despachos", "sin-despachar": "ops-despachos", "ops-negociacion": "compras", "ops-requerimientos": "compras", "ops-estado-ordenes": "compras", "liquidacion-costos": "quote" };
 /** Lists where the cases that already reached a stage are waiting. */
-const ALSO: Record<string, string[]> = { quote: ["liquidacion-costos"], facturacion: ["por-facturar"], cobrar: ["pagos-recibidos"], "ops-despachos": ["sin-despachar"], compras: ["ops-requerimientos", "ops-estado-ordenes"] };
+const ALSO: Record<string, string[]> = { quote: ["liquidacion-costos"], facturacion: ["por-facturar"], cobrar: ["pagos-recibidos"], "ops-despachos": ["sin-despachar"], compras: ["ops-requerimientos", "ops-estado-ordenes", "cancelar-orden"] };
 /** Where a stage starts when its path in the Guía de campo is not a menu path. */
 const START: Record<string, { href: string | null; needsJourney?: boolean; way?: string[] }> = {
   po: { href: "/deals", needsJourney: true, way: ["Cotización"] },

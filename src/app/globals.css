@@ -3719,3 +3719,8 @@ ol.pan-l > li::before { content: counter(pan) "."; font-weight: 700; margin-righ
   .main .ost-t tbody tr:not(.grpr):has(.sig.attn) { box-shadow: inset 4px 0 0 #d97a1c; }
   .main .ost-t tbody tr:not(.grpr):has(.sig.risk) { box-shadow: inset 4px 0 0 var(--risk); }
 }
+
+/* «Cancelar orden» (part 4): the reasons as a plain list, and what the order already has before confirming. */
+fieldset.plain-set { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; min-width: 0; }
+fieldset.plain-set legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+ul.cancel-has { display: grid; gap: 6px; margin: 0 0 6px; padding-left: 16px; list-style: disc; }

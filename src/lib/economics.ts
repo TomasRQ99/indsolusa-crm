@@ -26,7 +26,7 @@ export async function dealEconomics(dealId: string, policy?: { value: EsagaraPol
       quotes: { where: { status: "ACCEPTED" }, orderBy: { decidedAt: "desc" }, take: 1, select: { id: true, number: true, protSale: true, protCost: true, protEsagra: true, supplierCost: true, freightCost: true, otherCosts: true, fxRate: true } },
       invoices: { select: { number: true, amount: true, applications: { select: { amount: true, payment: { select: { kind: true, reconciledAt: true } } } } } },
       deliveries: { select: { invoice: { select: { id: true } }, lines: { select: { qty: true } } } },
-      supplierPos: { select: { id: true, code: true, amount: true, currency: true, releasedAt: true, supplier: { select: { name: true } }, payments: { select: { id: true, amountUsd: true, executedAt: true, executions: { where: { state: { not: "FAILED" } }, select: { feeUsd: true } } } } } },
+      supplierPos: { where: { cancelledAt: null }, select: { id: true, code: true, amount: true, currency: true, releasedAt: true, supplier: { select: { name: true } }, payments: { select: { id: true, amountUsd: true, executedAt: true, executions: { where: { state: { not: "FAILED" } }, select: { feeUsd: true } } } } } },
       shipments: { select: { id: true, code: true, international: true, carrierInvoices: { select: { carrier: true, number: true, amount: true, currency: true, claim: { select: { status: true, recoveredAmount: true } } } }, customsCase: { select: { dutiesActual: true } } } },
       dispatchOrders: { where: { cancelledAt: null, cost: { not: null } }, select: { id: true, code: true, cost: true, costCurrency: true } },
       customerClaims: { where: { status: "OPEN" }, select: { id: true } },

@@ -478,5 +478,8 @@
  "agregar guia": "Add tracking number",
  "abiertas": "Open",
  "todas": "All",
- "limpiar": "Clear"
+ "limpiar": "Clear",
+ "cancelar orden": "Cancel order",
+ "cancelar la orden": "Cancel the order",
+ "guardar como se resolvio": "Save how it was settled"
 }

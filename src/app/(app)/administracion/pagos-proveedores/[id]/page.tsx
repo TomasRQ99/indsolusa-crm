@@ -14,6 +14,7 @@ import { actWith } from "@/lib/admin-store";
 import { db } from "@/lib/db";
 import { Popovers } from "@/components/Popovers";
 import { approveSupplierPayment, markUncertain, reconcileExecution, recordExecution, verifySupplierPayment } from "../../actions";
+import { CANCEL_REASON, isCancelReason } from "@/lib/order-cancel";
 
 export default async function TreasuryPaymentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const user = await requireUser();
@@ -73,8 +74,16 @@ export default async function TreasuryPaymentPage({ params, searchParams }: { pa
     permiso: t("No tienes permiso sobre este pago.", "You don't have permission on this payment."),
     evidencia: t("Escribe la evidencia.", "Write the evidence."),
     nota: t("Escribe qué pasó.", "Write what happened."),
+    cancelada: t("Esta orden está cancelada: su pago no se verifica, no se aprueba ni se envía.", "This order is cancelled: its payment is not verified, approved or sent."),
+    "cancelada-envio": t("La orden está cancelada: este pago no se envía. Si ya había salido del banco antes, regístralo con «Ya había salido del banco: registrarlo».", "The order is cancelled: this payment is not sent. If it had already left the bank, record it with “It had already left the bank: record it”."),
     ruta: t("Completa la ruta de verificación: teléfono registrado y cada dato confirmado.", "Complete the verification route: registered phone and every field confirmed."),
   };
+
+  // «Cancelar orden»: a cancelled order's payments stop. One already at the bank is reconciled as usual; one already
+  // paid is settled on the order (a refund or a credit). Nothing moves by itself.
+  const cancelled = !!spo.cancelledAt;
+  const why = isCancelReason(spo.cancelReason) ? t(CANCEL_REASON[spo.cancelReason].es, CANCEL_REASON[spo.cancelReason].en) : spo.cancelReason ?? "";
+  const wrapExec = (f: React.ReactNode) => (cancelled ? <details className="scp-add" id="ya-salio"><summary className="link small">{t("Ya había salido del banco: registrarlo", "It had already left the bank: record it")}</summary>{f}</details> : f);
 
   const order = ["VERIFY", "APPROVE", "EXECUTE", "SENT", "UNCERTAIN", "DONE"];
   const n = order.indexOf(p.state);
@@ -103,6 +112,15 @@ export default async function TreasuryPaymentPage({ params, searchParams }: { pa
         <p className="jh-sub">{p.requirement ? `${p.requirement.label} (${p.requirement.percent} %) · ` : ""}{p.currency !== "USD" && usd != null ? `≈ USD ${i.n2(usd)} · ` : ""}{t("pagar a más tardar", "pay by")} {i.dateShort(p.dueBy)}</p>
         <ol className="pay-steps big">{steps.map((x, k) => <li key={k} className={`${x.done ? "done" : ""}${"stop" in x && x.stop ? " warn" : ""}`}>{x.k}{x.sub && <small>{x.sub}</small>}</li>)}</ol>
       </header>
+      {cancelled && (
+        <div className="note risk" id="orden-cancelada">
+          <b>{t(`La orden ${spo.code} fue cancelada`, `Order ${spo.code} was cancelled`)}</b> · {i.day(spo.cancelledAt)} · {spo.cancelledByName} · {why}{spo.cancelNote ? ` (${spo.cancelNote})` : ""}.{" "}
+          {p.state === "DONE" ? t("Este pago ya estaba confirmado: en la orden queda por resolver como reembolso o crédito a favor.", "This payment was already confirmed: on the order it is to be settled as a refund or a credit.")
+            : p.state === "SENT" || p.state === "UNCERTAIN" ? t("Este pago ya se envió al banco: registra la respuesta del banco. Si se confirma, en la orden queda por resolver como reembolso o crédito.", "This payment was already sent to the bank: record the bank's answer. If it is confirmed, it is settled on the order as a refund or a credit.")
+            : t("Este pago queda detenido: no se verifica, no se aprueba ni se envía.", "This payment stops: it is not verified, approved or sent.")}{" "}
+          <Link href={`/compras/${spo.id}#cancelada`}>{t("Ver la orden cancelada", "See the cancelled order")}</Link>
+        </div>
+      )}
 
       {/* Hard stop: bank change */}
       {p.state === "VERIFY" && (
@@ -185,7 +203,7 @@ export default async function TreasuryPaymentPage({ params, searchParams }: { pa
         <aside className="jrail">
           <div>
             <div className="jbh"><b>{t("SIGUIENTE PASO", "NEXT STEP")}</b></div>
-            {p.state === "VERIFY" && (canVerify ? (
+            {p.state === "VERIFY" && !cancelled && (canVerify ? (
               <form action={verifySupplierPayment.bind(null, p.id)} className="qa-form">
                 <label className="chk"><input type="checkbox" name="calledRegistered" /> {t("Llamé al teléfono registrado", "I called the registered phone")} <span className="mono">{s.phone ?? "—"}</span></label>
                 <label className="chk"><input type="checkbox" name="allFields" /> {t("Confirmé beneficiario, banco, cuenta y SWIFT", "I confirmed beneficiary, bank, account and SWIFT")}</label>
@@ -194,15 +212,16 @@ export default async function TreasuryPaymentPage({ params, searchParams }: { pa
                 <button type="submit" className="wide">{t("Registrar verificación", "Record verification")}</button>
               </form>
             ) : <p className="small">{!manager ? t(`Lo verifica Tesorería (Gerencia, Director Comercial o Finanzas), nunca quien lo solicitó (${p.requestedBy.name}).`, `Treasury (Management, Commercial Director or Finance) verifies it, never the requester (${p.requestedBy.name}).`) : t(`Debe verificarlo alguien distinto de ${p.requestedBy.name}.`, `Someone other than ${p.requestedBy.name} must verify it.`)}</p>)}
-            {p.state === "APPROVE" && (
+            {p.state === "APPROVE" && !cancelled && (
               <form action={approveSupplierPayment.bind(null, p.id)} className="qa-form">
                 {dup.hits.length > 0 && !dup.hard && <label className="chk"><input type="checkbox" name="dupChecked" value="1" /> {t("Revisé los posibles duplicados: no lo son", "I reviewed the possible duplicates: they aren't")}</label>}
                 <button type="submit" className="wide" disabled={!auth.can || dup.hard}>{t("Aprobar solicitud", "Approve request")} · {m(p.amount)}</button>
                 <span className="src">{t("Aprobar no paga: autoriza a Tesorería a enviarlo.", "Approving doesn't pay: it authorizes Treasury to send it.")}</span>
               </form>
             )}
-            {p.state === "EXECUTE" && (manager ? (
+            {p.state === "EXECUTE" && (manager ? wrapExec(
               <form action={recordExecution.bind(null, p.id)} className="qa-form">
+                {cancelled && <input type="hidden" name="afterCancel" value="1" />}
                 <p className="small">{t("Haz la transferencia en el portal del banco y regístrala aquí.", "Make the transfer in the bank's portal and record it here.")}</p>
                 <label>{t("Referencia del banco", "Bank reference")}<input name="bankRef" maxLength={80} /></label>
                 <div className="qa-row">

@@ -73,7 +73,7 @@ async function build(person: { id: string; name: string; testMode: boolean }, la
         activities: { orderBy: { occurredAt: "desc" }, take: 1, select: { occurredAt: true } },
         quotes: { select: { ...optionSelect, issuedAt: true, validityDays: true, decisionAt: true, decisionLabel: true, promiseDecideBy: true, supplierValidUntil: true, paymentTerms: true } },
         customerPos: { where: { rejectedAt: null }, orderBy: { receivedAt: "asc" }, select: { id: true, number: true, receivedAt: true, requiredBy: true, acceptance: { select: { id: true } } } },
-        supplierPos: { orderBy: { createdAt: "asc" }, select: { id: true, code: true, confirmedAt: true, ackAt: true, sentAt: true, releasedAt: true, eta: true, carrierEta: true, receivedAt: true } },
+        supplierPos: { where: { cancelledAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, code: true, confirmedAt: true, ackAt: true, sentAt: true, releasedAt: true, eta: true, carrierEta: true, receivedAt: true } },
         _count: { select: { deliveries: true, purchaseRequirements: true } },
       },
     }),

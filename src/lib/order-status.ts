@@ -26,7 +26,8 @@ export const STATUS: Record<OrderStatus, Txt & { sig: "dash" | "wait" | "info" |
   CANCELLED: { es: "Cancelada", en: "Cancelled", sig: "risk" },
 };
 /** Still moving: everything but closed and cancelled. The list opens on these. */
-export const isOpen = (s: OrderStatus) => s !== "CLOSED" && s !== "CANCELLED";
+/** In «Abiertas»: everything but closed orders, and cancelled ones once nothing is left to settle. */
+export const isOpen = (s: { status: OrderStatus; next: unknown }) => (s.status === "CANCELLED" ? !!s.next : s.status !== "CLOSED");
 
 // ---------- What goes in ----------
 
@@ -35,8 +36,10 @@ export type Ref = { id: string; code: string };
 export type Milestone = { label: string; paid: boolean; stopped: boolean; dueBy: Date | null };
 export type StatusIn = {
   now: Date;
-  /** Part 4 (cancelling a released order) fills it; null until then. */
+  /** «Cancelar orden»: the order was cancelled. It stays in the list as cancelled, with its history. */
   cancelledAt: Date | null;
+  /** What the cancelled order still leaves to settle, the first in order (lib/order-cancel.ts → firstOpen). */
+  cancelOpen: { kind: "BANK" | "PAID" | "SHIPMENT" | "GOODS"; ref?: Ref | null } | null;
   /** A purchase for stock: no customer, it ends in the warehouse. */
   stock: boolean;
   /** Bought in the selling company's own country: it may arrive with no shipment on record. */
@@ -72,8 +75,8 @@ export type StatusIn = {
 // ---------- What comes out ----------
 
 /** Where the next step is done. The page turns it into a link with the order's, the Need's or the ref's id. */
-export type Place = "ORDER" | "ORDER_FACTS" | "ORDER_CONFIRM" | "ORDER_PAY" | "ORDER_RECEIPT" | "NEED_SHIPMENTS" | "SHIPMENT" | "NEED_DOCS" | "DOC_REQUEST" | "NEED_DISPATCH" | "DISPATCH" | "BILLING" | "CLOSING";
-export type NextKey = "RELEASE" | "SEND" | "CONFIRM" | "PAY" | "SHIP" | "RECEIVE_WHEN" | "FOLLOW" | "RECEIVE" | "RECEIVE_REST" | "CUSTOMER_RECEIPT" | "DOCS_OR_DISPATCH" | "DOCS_WAIT" | "DOCS_ANSWER" | "DISPATCH_NEW" | "DISPATCH_GO" | "DELIVER" | "INVOICE" | "CLOSE";
+export type Place = "ORDER" | "ORDER_FACTS" | "ORDER_CONFIRM" | "ORDER_PAY" | "ORDER_RECEIPT" | "NEED_SHIPMENTS" | "SHIPMENT" | "NEED_DOCS" | "DOC_REQUEST" | "NEED_DISPATCH" | "DISPATCH" | "BILLING" | "CLOSING" | "ORDER_CANCEL" | "TREASURY";
+export type NextKey = "RELEASE" | "SEND" | "CONFIRM" | "PAY" | "SHIP" | "RECEIVE_WHEN" | "FOLLOW" | "RECEIVE" | "RECEIVE_REST" | "CUSTOMER_RECEIPT" | "DOCS_OR_DISPATCH" | "DOCS_WAIT" | "DOCS_ANSWER" | "DISPATCH_NEW" | "DISPATCH_GO" | "DELIVER" | "INVOICE" | "CLOSE" | "RESOLVE_BANK" | "RESOLVE_PAID" | "RESOLVE_SHIPMENT" | "RESOLVE_GOODS";
 export type Next = { key: NextKey; place: Place; ref?: Ref | null; label?: string };
 export type StatusOut = {
   status: OrderStatus;
@@ -107,6 +110,11 @@ export const NEXT: Record<NextKey, Txt> = {
   DELIVER: { es: "Registrar la entrega de {ref}", en: "Record the delivery of {ref}" },
   INVOICE: { es: "Registrar la factura de la entrega", en: "Record the delivery's invoice" },
   CLOSE: { es: "Cerrar la orden", en: "Close the order" },
+  // A cancelled order: what it left behind, until a person records how it was settled.
+  RESOLVE_BANK: { es: "Tesorería registra la respuesta del banco («{label}»)", en: "Treasury records the bank's answer (“{label}”)" },
+  RESOLVE_PAID: { es: "Resolver lo pagado: reembolso o crédito a favor", en: "Settle what was paid: refund or credit" },
+  RESOLVE_SHIPMENT: { es: "Resolver el envío {ref}", en: "Settle shipment {ref}" },
+  RESOLVE_GOODS: { es: "Decidir qué pasa con lo que llegó a bodega", en: "Decide what happens to the goods in the warehouse" },
 };
 export const nextText = (n: Next, es: boolean) => (es ? NEXT[n.key].es : NEXT[n.key].en).replace("{ref}", n.ref?.code ?? "").replace("{label}", n.label ?? "");
 
@@ -120,7 +128,15 @@ export function orderStatus(x: StatusIn): StatusOut {
   const alert = x.cancelledAt || x.closedAt ? null : stopped ? { kind: "STOPPED" as const, label: stopped.label } : late ? { kind: "LATE" as const, label: late.label } : null;
   const out = (status: OrderStatus, since: Date | null, next: Next | null, partial = false): StatusOut => ({ status, since: since ?? x.createdAt, partial, next, alert });
 
-  if (x.cancelledAt) return out("CANCELLED", x.cancelledAt, null);
+  if (x.cancelledAt) {
+    const c = x.cancelOpen;
+    const next: Next | null = !c ? null
+      : c.kind === "BANK" ? { key: "RESOLVE_BANK", place: "TREASURY", ref: c.ref, label: c.ref?.code }
+      : c.kind === "PAID" ? { key: "RESOLVE_PAID", place: "ORDER_CANCEL" }
+      : c.kind === "SHIPMENT" ? { key: "RESOLVE_SHIPMENT", place: "ORDER_CANCEL", ref: c.ref }
+      : { key: "RESOLVE_GOODS", place: "ORDER_CANCEL" };
+    return out("CANCELLED", x.cancelledAt, next);
+  }
   if (x.closedAt) return out("CLOSED", x.closedAt, null);
   if (x.delivered.state === "FULL") return out("DELIVERED", x.delivered.since, x.invoiced ? { key: "CLOSE", place: "CLOSING" } : { key: "INVOICE", place: "BILLING" });
 
