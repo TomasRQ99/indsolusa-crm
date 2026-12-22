@@ -2082,6 +2082,15 @@ a.card:hover, a.deal:hover, a.att:hover { text-decoration: none; border-color: v
 .ss-txt b { font-size: 13.5px; line-height: 18px; font-weight: 600; }
 .ss-txt small { font-size: 11.5px; line-height: 15px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-act { display: flex; gap: 6px; flex: none; }
+/* Sections by name: the whole row is the link. */
+a.ss-go { color: inherit; text-decoration: none; cursor: pointer; }
+a.ss-go:hover { text-decoration: none; }
+.ss-open { flex: none; font-size: 12px; font-weight: 600; color: var(--brand); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ss-open kbd { font: 500 11px/16px var(--font-mono), monospace; color: var(--ink-2, var(--ink)); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
+.sec-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 10px; }
+.sec-list a { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; color: inherit; text-decoration: none; background: var(--surface); }
+.sec-list a:hover { border-color: var(--brand); background: var(--brand-soft); text-decoration: none; }
+.sec-list .ss-txt small { white-space: normal; }
 .ss-foot { padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 @media (max-width: 1023px) { .search-sug { top: 48px; width: 100%; } .ss-item { flex-wrap: wrap; } .ss-act { width: 100%; padding-left: 40px; } }
 

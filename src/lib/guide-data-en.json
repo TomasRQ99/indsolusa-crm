@@ -1902,13 +1902,15 @@
   "expect": "SOLU informs and keeps the record; it blocks no step. If whoever carries the Need has no level, it says so."
  },
  "search": {
-  "t": "Search",
-  "why": "Jump to any customer, Need, invoice, supplier or part.",
+  "t": "Search: go to a section by its name or find a record",
+  "why": "Type the name of a section and SOLU takes you there, without remembering which module it is in. And jump to any customer, Need, invoice, supplier or part.",
   "steps": [
-   "Press [[Ctrl K]] and type or paste part of a name, a code, a tax ID or an invoice number.",
-   "Press Enter. If there is a single result, SOLU opens it directly."
+   "Press [[Ctrl K]] (or click the search bar at the top) and type the name of the section you are looking for, for example \"meetings\" or \"internal purchases\". Capitals, accents and singular or plural do not matter.",
+   "Below, \"GO TO THE SECTION\" shows the section and where it is, for example \"MY DAY → Meetings\". If you typed the whole name, the first row is marked and says \"Enter opens\": press Enter and SOLU takes you there. You can also click any row.",
+   "If two sections have the same name, like \"Internal purchases\" in OPERATIONS (where they are recorded) and in ADMINISTRATION (where they are approved), the list shows both: go down with the ↓ arrow and press Enter, or type the module too: \"administration internal purchases\".",
+   "To search for a record, type or paste part of a name, a code, a tax ID or an invoice number and press Enter. If there is a single result, SOLU opens it directly."
   ],
-  "expect": "A code or a number always searches records. If you type something you need to do, guides also appear (see \"On-screen guide\")."
+  "expect": "It also takes you to places inside a screen, like \"record an internal purchase\", \"closing of the week\", \"batting table\" or \"email signatures\", and understands other everyday names: \"tasks\" (To-dos), \"collections\" (Receivables), \"purchase orders\" (Purchasing), \"teams\" (Meetings). Only the sections your role can open appear, and it works the same with the training guide turned off. A code or a number always searches records. If the word is both a section and part of a name you are looking for (for example \"bank\"), use the \"Looking for a record?\" link at the foot of the list. If you type something you need to do, guides also appear (see \"On-screen guide\")."
  },
  "guia-pantalla": {
   "t": "On-screen guide (training)",

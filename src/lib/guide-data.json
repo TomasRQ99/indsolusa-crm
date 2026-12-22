@@ -2979,14 +2979,16 @@
   {
    "id": "search",
    "m": "global",
-   "t": "Búsqueda",
+   "t": "Búsqueda: ir a una sección por su nombre o encontrar un registro",
    "path": "Barra superior · Ctrl K o /",
-   "why": "Salta a cualquier cliente, Necesidad, factura, proveedor o repuesto.",
+   "why": "Escribe el nombre de una sección y SOLU te lleva a ella, sin recordar en qué módulo está. Y salta a cualquier cliente, Necesidad, factura, proveedor o repuesto.",
    "steps": [
-    "Presiona [[Ctrl K]] y escribe o pega parte de un nombre, un código, un NIT o un número de factura.",
-    "Presiona Enter. Si hay un solo resultado, SOLU lo abre directamente."
+    "Presiona [[Ctrl K]] (o haz clic en la barra de búsqueda, arriba) y escribe el nombre de la sección que buscas, por ejemplo «reuniones» o «compras internas». No importan las mayúsculas, las tildes ni si lo escribes en singular o en plural.",
+    "Debajo aparece «IR A LA SECCIÓN» con la sección y dónde queda, por ejemplo «MI DÍA → Reuniones». Si escribiste el nombre completo, la primera fila queda marcada y dice «Enter abre»: presiona Enter y SOLU te lleva. También puedes hacer clic en cualquier fila.",
+    "Si dos secciones se llaman igual, como «Compras internas» en OPERACIONES (donde se registran) y en ADMINISTRACIÓN (donde se aprueban), la lista muestra las dos: baja con la flecha ↓ y presiona Enter, o escribe también el módulo: «administración compras internas».",
+    "Para buscar un registro, escribe o pega parte de un nombre, un código, un NIT o un número de factura y presiona Enter. Si hay un solo resultado, SOLU lo abre directamente."
    ],
-   "expect": "Un código o un número siempre busca registros. Si escribes algo que necesitas hacer, además aparecen guías (ver «Guía en pantalla»)."
+   "expect": "También te lleva a lugares dentro de una pantalla, como «registrar compra interna», «cierre de la semana», «tabla de bateo» o «firmas de correo», y entiende otros nombres de uso común: «tareas» (Pendientes), «cartera» (Cuentas por cobrar), «órdenes de compra» (Compras), «teams» (Reuniones). Solo aparecen las secciones que tu rol puede abrir, y funciona igual con la guía de entrenamiento apagada. Un código o un número siempre busca registros. Si la palabra es a la vez una sección y parte de un nombre que buscas (por ejemplo «banco»), usa el enlace «¿Buscabas un registro?» al pie de la lista. Si escribes algo que necesitas hacer, además aparecen guías (ver «Guía en pantalla»)."
   },
   {
    "id": "guia-pantalla",

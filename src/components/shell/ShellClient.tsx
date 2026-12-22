@@ -3,8 +3,8 @@
 import { FxConverter } from "./FxConverter";
 import { BackToNeed } from "@/components/WorkingNeed";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PendingFeedback } from "./PendingFeedback";
 import type { ModuleKey } from "@/lib/nav";
 import type { Alert, Counter } from "@/lib/attention";
@@ -16,6 +16,7 @@ import { GlossaryLayer } from "./GlossaryLayer";
 import { FormKeeper } from "./FormKeeper";
 import { BriefWalk, DayBrief } from "./DayBrief";
 import type { GuideMatch } from "@/lib/guide";
+import { searchPlaces, type Place, type PlaceMatch } from "@/lib/section-search";
 import { IconBell, IconChevron, IconClose, IconMenu, IconSearch, IconSparkle, MODULE_ICONS } from "./Icons";
 
 export type ShellModule = {
@@ -155,11 +156,25 @@ export function ShellClient({ lang, guideOn, testMode, user, brief, modules: bas
   const [sq, setSq] = useState("");
   const [sug, setSug] = useState<GuideMatch[]>([]);
   const [sugOpen, setSugOpen] = useState(false);
-  const [sugSel, setSugSel] = useState(-1);
+  // The row marked in the list. null = nobody moved it yet: a section named in full starts marked, so Enter opens it.
+  const [sugSel, setSugSel] = useState<number | null>(null);
   const [starters, setStarters] = useState<GuideMatch[] | null>(null);
+  // Sections by name: «reuniones» takes the person to MI DÍA → Reuniones. The list of what this person can open is
+  // asked for once (again if their language or their menu changes) and searched here, on each keystroke.
+  const router = useRouter();
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const menuKey = `${lang}|${baseModules.map((m) => m.tabs.length).join(",")}`;
+  useEffect(() => {
+    let live = true;
+    const id = setTimeout(() => {
+      fetch("/secciones", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (live && d?.places) setPlaces(d.places); }).catch(() => {});
+    }, 300);
+    return () => { live = false; clearTimeout(id); };
+  }, [menuKey]);
+  const secs = useMemo<PlaceMatch[]>(() => (places ? searchPlaces(sq, places, 5) : []), [sq, places]);
   useEffect(() => {
     const q = sq.trim();
-    setSugSel(-1);
+    setSugSel(null);
     if (!guideOn) { setSug([]); return; }
     // Nothing typed: the everyday work, loaded the first time the box is opened.
     if (!q) { setSug(starters ?? []); return; }
@@ -181,12 +196,22 @@ export function ShellClient({ lang, guideOn, testMode, user, brief, modules: bas
     if (!guideOn || !sugOpen || starters) return;
     fetch("/guia", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { guides: [] })).then((d) => setStarters(d.guides ?? [])).catch(() => {});
   }, [sugOpen, starters, guideOn]);
-  const pickGuide = (g: GuideMatch, route: boolean) => {
+  const leaveSearch = () => {
     setSugOpen(false);
     setSearchOpen(false);
     setSq("");
     searchRef.current?.blur();
+  };
+  const pickGuide = (g: GuideMatch, route: boolean) => {
+    leaveSearch();
     startGuide(g.id, route);
+  };
+  // One list for the arrow keys: the sections first, then the guides.
+  const rows = secs.length + sug.length;
+  const sel = sugSel ?? (secs[0]?.exact ? 0 : -1);
+  const openRow = (k: number) => {
+    if (k < secs.length) { const p = secs[k].place; leaveSearch(); router.push(p.href); }
+    else { const g = sug[k - secs.length]; pickGuide(g, g.routeLen > 0); }
   };
 
   const openSearch = useCallback(() => {
@@ -263,7 +288,7 @@ export function ShellClient({ lang, guideOn, testMode, user, brief, modules: bas
           className={`search${searchOpen ? " open" : ""}`}
           action="/buscar"
           role="search"
-          onSubmit={(e) => { if (sugSel >= 0 && sug[sugSel]) { e.preventDefault(); pickGuide(sug[sugSel], sug[sugSel].routeLen > 0); } }}
+          onSubmit={(e) => { if (sel >= 0 && sel < rows) { e.preventDefault(); openRow(sel); } }}
         >
           <IconSearch />
           <input
@@ -275,23 +300,34 @@ export function ShellClient({ lang, guideOn, testMode, user, brief, modules: bas
             onChange={(e) => { setSq(e.target.value); setSugOpen(true); }}
             onFocus={() => setSugOpen(true)}
             onKeyDown={(e) => {
-              if (!sugOpen || !sug.length) return;
-              if (e.key === "ArrowDown") { e.preventDefault(); setSugSel((v) => Math.min(sug.length - 1, v + 1)); }
-              else if (e.key === "ArrowUp") { e.preventDefault(); setSugSel((v) => Math.max(-1, v - 1)); }
+              if (!sugOpen || !rows) return;
+              if (e.key === "ArrowDown") { e.preventDefault(); setSugSel(Math.min(rows - 1, sel + 1)); }
+              else if (e.key === "ArrowUp") { e.preventDefault(); setSugSel(Math.max(-1, sel - 1)); }
               else if (e.key === "Escape") setSugOpen(false);
             }}
-            placeholder={guideOn ? t("Busca un registro o escribe qué necesitas hacer: «hacer factura»…", "Search a record or type what you need to do: “make invoice”…") : t("Buscar o pegar: pedido, AWB, cliente, proveedor, NIT…", "Search or paste: order, AWB, customer, supplier, tax ID…")}
-            aria-label={t("Buscar o pedir una guía", "Search or ask for a guide")}
-            aria-expanded={sugOpen && sug.length > 0}
+            placeholder={guideOn ? t("Busca una sección, un registro o qué necesitas hacer: «reuniones», «hacer factura»…", "Search a section, a record or what you need to do: “meetings”, “make invoice”…") : t("Busca una sección («reuniones») o un registro: pedido, AWB, cliente, NIT…", "Search a section (“meetings”) or a record: order, AWB, customer, tax ID…")}
+            aria-label={t("Buscar, ir a una sección o pedir una guía", "Search, go to a section or ask for a guide")}
+            aria-expanded={sugOpen && rows > 0}
             aria-controls="search-sug"
             onBlur={() => setTimeout(() => { setSearchOpen(false); setSugOpen(false); }, 180)}
           />
           <kbd>Ctrl K</kbd>
-          {sugOpen && sug.length > 0 && (
-            <div className="search-sug" id="search-sug" role="listbox" aria-label={t("Guías", "Guides")} onMouseDown={(e) => e.preventDefault()}>
-              <div className="ss-head">{sq.trim() ? t("Te guío en pantalla, paso a paso", "I'll guide you on screen, step by step") : t("¿Qué necesitas hacer? El trabajo de todos los días, con guía en pantalla", "What do you need to do? Everyday work, with an on-screen guide")}</div>
-              {sug.map((g, k) => (
-                <div key={g.id} className={`ss-item${k === sugSel ? " sel" : ""}`} data-mod={g.mod ?? undefined} role="option" aria-selected={k === sugSel}>
+          {sugOpen && rows > 0 && (
+            <div className="search-sug" id="search-sug" role="listbox" aria-label={t("Secciones y guías", "Sections and guides")} onMouseDown={(e) => e.preventDefault()}>
+              {secs.length > 0 && <div className="ss-head">{t("Ir a la sección", "Go to the section")}</div>}
+              {secs.map((s, k) => (
+                <Link key={`${s.place.href}|${s.place.name}`} href={s.place.href} className={`ss-item ss-go${k === sel ? " sel" : ""}`} data-mod={s.place.mod ?? undefined} role="option" aria-selected={k === sel} onClick={leaveSearch}>
+                  <span className="mico">{s.place.mod ? MODULE_ICONS[s.place.mod as ModuleKey] : <IconSearch />}</span>
+                  <div className="ss-txt">
+                    <b>{s.place.name}</b>
+                    <small>{s.place.path}</small>
+                  </div>
+                  <span className="ss-open">{k === sel ? <><kbd>Enter</kbd> {t("abre", "opens")}</> : t("Abrir", "Open")}</span>
+                </Link>
+              ))}
+              {sug.length > 0 && <div className="ss-head">{sq.trim() ? t("Te guío en pantalla, paso a paso", "I'll guide you on screen, step by step") : t("¿Qué necesitas hacer? El trabajo de todos los días, con guía en pantalla", "What do you need to do? Everyday work, with an on-screen guide")}</div>}
+              {sug.map((g, j) => { const k = secs.length + j; return (
+                <div key={g.id} className={`ss-item${k === sel ? " sel" : ""}`} data-mod={g.mod ?? undefined} role="option" aria-selected={k === sel}>
                   <span className="mico">{g.mod ? MODULE_ICONS[g.mod] : <IconSearch />}</span>
                   <div className="ss-txt">
                     <b>{g.title}</b>
@@ -308,10 +344,12 @@ export function ShellClient({ lang, guideOn, testMode, user, brief, modules: bas
                     </button>
                   </div>
                 </div>
-              ))}
+              ); })}
               <div className="ss-foot">
-                <span>{t("Enter busca registros: clientes, Necesidades, facturas, repuestos.", "Enter searches records: customers, Needs, invoices, parts.")}</span>
-                <Link href="/profile#guia">{t("Apagar la guía de entrenamiento", "Turn off the training guide")}</Link>
+                {sel >= 0 && sel < secs.length && sq.trim()
+                  ? <Link href={`/buscar?q=${encodeURIComponent(sq.trim())}`} onClick={leaveSearch}>{t(`¿Buscabas un registro? Buscar «${sq.trim()}» en clientes, Necesidades, facturas y repuestos`, `Looking for a record? Search “${sq.trim()}” in customers, Needs, invoices and parts`)}</Link>
+                  : <span>{t("Enter busca registros: clientes, Necesidades, facturas, repuestos.", "Enter searches records: customers, Needs, invoices, parts.")}</span>}
+                {guideOn && <Link href="/profile#guia">{t("Apagar la guía de entrenamiento", "Turn off the training guide")}</Link>}
               </div>
             </div>
           )}
