@@ -33,7 +33,6 @@ export function AiNeedButton({ lang, configured, onUse, seed }: { lang: "ES" | "
   const errText: Record<string, string> = {
     CORTO: t("Cuenta un poco más del caso: quién pide, qué necesita y para qué.", "Tell a bit more of the case: who is asking, what they need and what for."),
     OFF: t("La IA no está conectada todavía. Usa el formulario «Nueva Necesidad».", "AI is not connected yet. Use the «New Need» form."),
-    CAP: t("La IA llegó al tope de gasto de este mes. Usa el formulario «Nueva Necesidad».", "AI reached this month's spending cap. Use the «New Need» form."),
     AUTH: t("La llave de IA no fue aceptada. Avisa a Gerencia: se revisa en ADMINISTRACIÓN → Configuración → Inteligencia artificial.", "The AI key was not accepted. Tell Management: it is checked in ADMINISTRATION → Settings → Artificial intelligence."),
     RATE: t("La IA está ocupada en este momento. Espera un minuto e intenta de nuevo.", "AI is busy right now. Wait a minute and try again."),
     FALLO: t("La IA no pudo armar la Necesidad esta vez. Intenta de nuevo, o usa el formulario «Nueva Necesidad».", "AI could not build the Need this time. Try again, or use the «New Need» form."),

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { aiConfigured, aiSpentThisMonth, monthlyCap } from "@/lib/ai";
+import { aiConfigured } from "@/lib/ai";
 import { LeadMailLink, WebLeadCard } from "@/components/WebLeadCard";
 import { HuntForm } from "@/components/HuntForm";
 import { HUNT_STALE_MS, contactNote, huntStart, leadsMailedAt, type HuntAnswers } from "@/lib/web-hunt";
@@ -15,10 +15,9 @@ type T = (es: string, en: string) => string;
 export async function NeedWebLeads({ dealId, t, n2, day, editable, tab, searchFor, qty, ok, err, n }: {
   dealId: string; t: T; n2: (v: number) => string; day: (d: Date) => string; editable: boolean; tab: "locate" | "source"; searchFor: string; qty?: number | null; ok?: string; err?: string; n?: string;
 }) {
-  const [leads, hunts, spent] = await Promise.all([
+  const [leads, hunts] = await Promise.all([
     db.webLead.findMany({ where: { dealId }, orderBy: [{ sourceAt: { sort: "desc", nulls: "last" } }, { savedAt: "asc" }], include: { supplier: { select: { id: true, name: true } } } }),
     db.webHunt.findMany({ where: { dealId, status: { in: ["DONE", "RUNNING"] } }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, query: true, status: true, userName: true, createdAt: true, answers: true, _count: { select: { leads: true } } } }),
-    aiSpentThisMonth(),
   ]);
   // The same score as on the search result: each saved seller is compared with all the sellers of its own search.
   const huntIds = [...new Set(leads.map((l) => l.huntId))];
@@ -30,8 +29,7 @@ export async function NeedWebLeads({ dealId, t, n2, day, editable, tab, searchFo
   const scores = scoreLeads(peers, destOf, await knownSuppliers(peers));
   const cNote = contactNote(ok, err, n, t);
   const mailed = await leadsMailedAt(leads.map((l) => l.id));
-  const cap = monthlyCap();
-  const aiState = !aiConfigured() ? "OFF" : spent.usd + 0.1 > cap ? "CAP" : "ON";
+  const aiState = aiConfigured() ? "ON" : "OFF";
   // A search cut off while it looked for more sellers still has the ones it had: it is listed as finished.
   const live = hunts.map((h) => (h.status === "RUNNING" && Date.now() - huntStart(h).getTime() >= HUNT_STALE_MS && h._count.leads > 0 ? { ...h, status: "DONE" } : h)).filter((h) => h.status === "DONE" || Date.now() - huntStart(h).getTime() < HUNT_STALE_MS);
   return (
@@ -56,7 +54,7 @@ export async function NeedWebLeads({ dealId, t, n2, day, editable, tab, searchFo
       <details className="qa" open={tab === "locate" && live.length === 0 && leads.length === 0}>
         <summary className="qa-btn">{live.length === 0 && leads.length === 0 ? t("Buscar esta pieza en internet", "Search the internet for this piece") : t("Buscar más opciones en internet", "Search the internet for more options")}</summary>
         <p className="src" style={{ margin: "8px 0" }}>{t("SOLU busca vendedores de la pieza, comprueba el número de parte en cada página y los entrega por nivel de confianza. Revisa lo que se va a buscar: si la Necesidad tiene varios números, deja uno solo. Ninguna otra pregunta es obligatoria.", "SOLU searches for sellers of the piece, checks the part number on each page and hands them back by confidence level. Check what will be searched: if the Need has several numbers, leave just one. No other question is required.")}</p>
-        <HuntForm t={t} q={searchFor} dealId={dealId} fixedDeal needs={[]} answers={qty ? { qty: String(qty) } : undefined} showQuery state={aiState} cap={cap} />
+        <HuntForm t={t} q={searchFor} dealId={dealId} fixedDeal needs={[]} answers={qty ? { qty: String(qty) } : undefined} showQuery state={aiState} />
       </details>
 
       {leads.length > 0 && (

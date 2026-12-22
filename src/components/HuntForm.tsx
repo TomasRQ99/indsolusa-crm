@@ -5,16 +5,14 @@ type T = (es: string, en: string) => string;
 
 /** The questions asked before searching the internet for a piece. Only the piece itself is required: every answer
  *  is optional and only sharpens the search. */
-export function HuntForm({ t, q, dealId, partId, needs, answers, showQuery, fixedDeal, state, cap }: {
+export function HuntForm({ t, q, dealId, partId, needs, answers, showQuery, fixedDeal, state }: {
   t: T; q: string; dealId?: string | null; partId?: string | null; needs: { id: string; label: string }[];
-  answers?: HuntAnswers; showQuery?: boolean; /** inside a Need: the search is always for that Need */ fixedDeal?: boolean; state: "ON" | "OFF" | "CAP"; cap: number;
+  answers?: HuntAnswers; showQuery?: boolean; /** inside a Need: the search is always for that Need */ fixedDeal?: boolean; state: "ON" | "OFF";
 }) {
   if (state !== "ON") {
     return (
       <p className="note attn">
-        {state === "OFF"
-          ? t("La búsqueda en internet usa la inteligencia artificial, que todavía no está conectada. Gerencia la conecta en ADMINISTRACIÓN → Configuración → Inteligencia artificial.", "The internet search uses the AI, which is not connected yet. Management connects it in ADMINISTRATION → Settings → Artificial intelligence.")
-          : t(`La búsqueda en internet está en pausa: este mes ya se usó el tope de USD ${cap} de inteligencia artificial. Vuelve el mes siguiente, o Gerencia puede subir el tope.`, `The internet search is paused: this month's AI cap of USD ${cap} is used up. It returns next month, or Management can raise the cap.`)}
+        {t("La búsqueda en internet usa la inteligencia artificial, que todavía no está conectada. Gerencia la conecta en ADMINISTRACIÓN → Configuración → Inteligencia artificial.", "The internet search uses the AI, which is not connected yet. Management connects it in ADMINISTRATION → Settings → Artificial intelligence.")}
       </p>
     );
   }

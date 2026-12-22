@@ -54,7 +54,6 @@ export default async function ComposeMail({ searchParams }: { searchParams: Prom
     envio: t("No se pudo enviar: ", "Couldn't send: ") + (sp.msg ?? ""),
     "ia-prompt": t("Escribe qué quieres cambiar del correo, o usa uno de los botones.", "Type what you want changed in the email, or use one of the buttons."),
     "ia-off": t("La IA no está conectada todavía. Puedes enviar el texto de abajo, que ya trae los datos de la Necesidad.", "AI is not connected yet. You can send the text below, which already carries the Need's data."),
-    "ia-tope": t("La IA llegó al tope de gasto de este mes. Puedes enviar el texto de abajo.", "AI reached this month's spending cap. You can send the text below."),
     "ia-fallo": t("La IA no pudo redactar el correo esta vez. Intenta de nuevo, o usa el texto de abajo.", "AI could not draft the email this time. Try again, or use the text below."),
     enlace: t("No se envió: el texto tiene un enlace acortado o a una dirección IP, y los filtros de spam suelen bloquearlos. Usa el enlace completo: ", "Not sent: the text has a shortened link or a link to an IP address, which spam filters often block. Use the full link: ") + (sp.msg ?? ""),
   };

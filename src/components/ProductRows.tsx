@@ -145,7 +145,6 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       const out = await improvePieceText(r.code, r.desc);
       if (out.ok) set(r.key, { desc: out.text });
       else setAiMsg(out.reason === "OFF" ? t("La IA no está conectada: la descripción queda como la escribiste.", "The AI is not connected: the description stays as you typed it.")
-        : out.reason === "CAP" ? t("Se llegó al tope mensual de IA: la descripción queda como la escribiste.", "The monthly AI cap was reached: the description stays as you typed it.")
         : out.reason === "EMPTY" ? t("Escribe primero la descripción de la pieza.", "Type the piece's description first.")
         : t("La IA no respondió. Intenta otra vez; la descripción queda como la escribiste.", "The AI did not answer. Try again; the description stays as you typed it."));
     } catch { setAiMsg(t("La IA no respondió. Intenta otra vez; la descripción queda como la escribiste.", "The AI did not answer. Try again; the description stays as you typed it.")); }

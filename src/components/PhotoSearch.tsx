@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { queryFromText, readingFromText } from "@/lib/nameplate-text";
 
-type State = "ON" | "OFF" | "CAP";
+type State = "ON" | "OFF";
 const MAX_SIDE = 1568; // larger images cost more and don't read better
 
-// Free reading (decision 2026-11-10): when the AI is off or at its monthly cap, the browser reads the
+// Free reading (decision 2026-11-10): when the AI is off, the browser reads the
 // nameplate text itself with Tesseract (open source, runs on this computer, no cost, the photo never leaves it).
 const OCR_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 type Tess = { recognize: (img: Blob, lang: string, opts?: { logger?: (m: { status: string; progress: number }) => void }) => Promise<{ data: { text: string } }> };
@@ -39,7 +39,7 @@ async function shrink(file: File): Promise<Blob> {
   return await new Promise<Blob>((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", 0.88));
 }
 
-export function PhotoSearch({ lang, state, cap }: { lang: "ES" | "EN"; state: State; cap: number }) {
+export function PhotoSearch({ lang, state }: { lang: "ES" | "EN"; state: State }) {
   const t = (es: string, en: string) => (lang === "EN" ? en : es);
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -89,8 +89,8 @@ export function PhotoSearch({ lang, state, cap }: { lang: "ES" | "EN"; state: St
       fd.append("file", blob, "foto.jpg");
       const r = await fetch("/localizar/foto", { method: "POST", body: fd });
       const j = await r.json().catch(() => ({ error: "API" }));
-      // The AI hit its cap or lost its key mid-month: fall back to the free reader instead of failing.
-      if (j.error === "CAP" || j.error === "OFF" || j.error === "AUTH") { await readFree(blob); return; }
+      // The AI lost its key mid-month: fall back to the free reader instead of failing.
+      if (j.error === "OFF" || j.error === "AUTH") { await readFree(blob); return; }
       if (!r.ok || j.error) { setMsg(errText(j.error ?? "API")); return; }
       show({ ...j.reading, via: "AI" }, j.query ?? "");
     } catch {
@@ -114,9 +114,7 @@ export function PhotoSearch({ lang, state, cap }: { lang: "ES" | "EN"; state: St
     ? progress == null ? t("Preparando el lector de texto…", "Preparing the text reader…") : t(`Leyendo el texto de la placa… ${progress}%`, `Reading the nameplate text… ${progress}%`)
     : t("Analizando la foto…", "Analyzing the photo…");
   const hint = free
-    ? state === "CAP"
-      ? t(`Se usó el límite mensual de IA (USD ${cap}); por ahora la foto se lee gratis en tu navegador: lee el texto de la placa (números, marca, kW, V…), no reconoce la pieza por su forma.`, `The monthly AI limit (USD ${cap}) is used up; for now the photo is read for free in your browser: it reads the nameplate text (numbers, brand, kW, V…), not the part's shape.`)
-      : t("Foto de la placa, de frente y con buena luz. Se lee gratis en tu navegador (la foto no sale de tu equipo): lee números, marca y datos impresos; no reconoce la pieza por su forma. También puedes arrastrarla o pegarla (Ctrl+V).", "Photo of the nameplate, straight on and well lit. It's read for free in your browser (the photo stays on your device): it reads printed numbers, brand and ratings; it can't recognize a part by its shape. You can also drag it here or paste it (Ctrl+V).")
+    ? t("Foto de la placa, de frente y con buena luz. Se lee gratis en tu navegador (la foto no sale de tu equipo): lee números, marca y datos impresos; no reconoce la pieza por su forma. También puedes arrastrarla o pegarla (Ctrl+V).", "Photo of the nameplate, straight on and well lit. It's read for free in your browser (the photo stays on your device): it reads printed numbers, brand and ratings; it can't recognize a part by its shape. You can also drag it here or paste it (Ctrl+V).")
     : t("Foto de la placa o de la pieza. También puedes arrastrarla o pegarla (Ctrl+V).", "Photo of the nameplate or the part. You can also drag it here or paste it (Ctrl+V).");
 
   return (

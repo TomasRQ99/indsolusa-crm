@@ -18,6 +18,6 @@ export async function POST(req: Request) {
   } catch (e) {
     const code = e instanceof AiError ? e.code : "API";
     if (!(e instanceof AiError) || code === "API" || code === "AUTH") console.error("[localizar/foto]", e instanceof Error ? e.message : e);
-    return Response.json({ error: code }, { status: code === "OFF" || code === "CAP" ? 503 : 502 });
+    return Response.json({ error: code }, { status: code === "OFF" ? 503 : 502 });
   }
 }

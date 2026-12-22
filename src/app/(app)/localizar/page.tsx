@@ -7,7 +7,7 @@ import { CATEGORIES } from "@/lib/part-lexicon";
 import { ensureCatalogFresh, evidenceFor, partKey, searchParts, type PartHit } from "@/lib/parts";
 import { today } from "@/lib/domain";
 import { freshness } from "@/lib/x360";
-import { aiConfigured, aiSpentThisMonth, monthlyCap } from "@/lib/ai";
+import { aiConfigured, aiSpentThisMonth } from "@/lib/ai";
 import type { PhotoReading } from "@/lib/part-vision";
 import { PhotoSearch } from "@/components/PhotoSearch";
 import { whyText, LIFE } from "./labels";
@@ -60,8 +60,7 @@ export default async function LocalizarPage({ searchParams }: { searchParams: Pr
   ]);
   const dq = ctxDeal ? `?deal=${ctxDeal.id}` : "";
   const now = today();
-  const cap = monthlyCap();
-  const aiState = !aiConfigured() ? "OFF" : spent.usd + 0.1 > cap ? "CAP" : "ON";
+  const aiState = aiConfigured() ? "ON" : "OFF";
   // Equal match: the part we actually bought (we know a source and a real cost) goes first, then the one we quoted more.
   const hits = [...(res?.hits ?? [])].sort((a, b) => b.score - a.score || (ev.get(b.id)?.buys ?? 0) - (ev.get(a.id)?.buys ?? 0) || (ev.get(b.id)?.quoted ?? 0) - (ev.get(a.id)?.quoted ?? 0));
   const best = hits[0] && hits[0].score >= 60 ? hits[0] : null;
@@ -151,7 +150,7 @@ export default async function LocalizarPage({ searchParams }: { searchParams: Pr
         <input name="q" defaultValue={q} autoFocus placeholder={t("Ej.: 6205-2RS, rodamiento SKF, variador 7.5 kW…", "E.g.: 6205-2RS, SKF bearing, 7.5 kW drive…")} aria-label={t("Buscar repuesto", "Search part")} />
         <button type="submit">{t("Buscar", "Search")}</button>
       </form>
-      <PhotoSearch lang={user.lang === "EN" ? "EN" : "ES"} state={aiState} cap={cap} />
+      <PhotoSearch lang={user.lang === "EN" ? "EN" : "ES"} state={aiState} />
       {photo && (
         <section className="loc-read" aria-label={t("Lo que SOLU leyó en la foto", "What SOLU read in the photo")}>
           <div className="jbh"><b>{t("LO QUE SOLU LEYÓ EN LA FOTO", "WHAT SOLU READ IN THE PHOTO")}</b><span className="grow" /><span className="loc-chip warn">{t("sin confirmar", "unconfirmed")}</span></div>
@@ -205,7 +204,7 @@ export default async function LocalizarPage({ searchParams }: { searchParams: Pr
             <details className="qa" open={hunts.length === 0}>
               <summary className="qa-btn">{hunts.length === 0 ? t("Responder unas preguntas y buscar", "Answer a few questions and search") : t("Buscar otra vez", "Search again")}</summary>
               <p className="src" style={{ margin: "8px 0" }}>{t("Ninguna pregunta es obligatoria: lo que respondas afina la búsqueda.", "No question is required: what you answer sharpens the search.")}</p>
-              <HuntForm t={t} q={q} dealId={ctxDeal?.id} partId={best && best.score >= 95 ? best.id : null} needs={needs} answers={{ brand: res.brand ?? photo?.brand ?? undefined }} state={aiState} cap={cap} />
+              <HuntForm t={t} q={q} dealId={ctxDeal?.id} partId={best && best.score >= 95 ? best.id : null} needs={needs} answers={{ brand: res.brand ?? photo?.brand ?? undefined }} state={aiState} />
             </details>
           </section>
           {ctxDeal && hits.length > 0 && (
@@ -256,7 +255,7 @@ export default async function LocalizarPage({ searchParams }: { searchParams: Pr
             <b>{t("EL CATÁLOGO", "THE CATALOG")}</b><span className="grow" />
             <span className="src">{t(`${total} parte(s) · se actualiza solo con cada cotización y PO`, `${total} part(s) · updates itself with every quote and PO`)}</span>
             {manager && <form action={syncCatalog}><button className="link small" type="submit">{t("Actualizar ahora", "Update now")}</button></form>}
-            {manager && <span className="src" title={t("Búsquedas por foto este mes", "Photo searches this month")}>{t(`IA este mes: USD ${i.n2(spent.usd)} de ${cap} · ${spent.calls} uso(s)`, `AI this month: USD ${i.n2(spent.usd)} of ${cap} · ${spent.calls} use(s)`)}</span>}
+            {manager && <span className="src" title={t("Gasto de IA de este mes, todas las opciones", "AI spend this month, all options")}>{t(`IA este mes: USD ${i.n2(spent.usd)} · ${spent.calls} uso(s)`, `AI this month: USD ${i.n2(spent.usd)} · ${spent.calls} use(s)`)}</span>}
           </div>
           <div className="card flush">
             <table>

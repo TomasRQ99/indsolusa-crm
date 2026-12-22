@@ -79,7 +79,7 @@ export async function sendDelayNotice(dealId: string, fd: FormData) {
 }
 
 /** "Proponer con IA": returns a proposed solution and email text for the screen to show. Sends nothing. */
-export async function proposeDelay(dealId: string, input: { tag: string; detail: string; newDate: string; lang: "ES" | "EN"; include: string[] }): Promise<{ ok: true; solution: string; body: string } | { ok: false; reason: "off" | "cap" | "fail" | "perm" }> {
+export async function proposeDelay(dealId: string, input: { tag: string; detail: string; newDate: string; lang: "ES" | "EN"; include: string[] }): Promise<{ ok: true; solution: string; body: string } | { ok: false; reason: "off" | "fail" | "perm" }> {
   const user = await requireUser();
   const c = await delayCase(dealId, makeI18n(user.lang));
   if (!c || !canEdit(user, c.ownerId)) return { ok: false, reason: "perm" };
@@ -95,7 +95,7 @@ export async function proposeDelay(dealId: string, input: { tag: string; detail:
     const r = await aiDelayProposal({ lang, sender: user.name, baseline: baseline.text, tagLabel: tag.label, internalDetail: String(input.detail ?? "").slice(0, 500), facts, newDate });
     return { ok: true, solution: r.solution, body: r.body };
   } catch (e) {
-    if (e instanceof AiError) return { ok: false, reason: e.code === "OFF" ? "off" : e.code === "CAP" ? "cap" : "fail" };
+    if (e instanceof AiError) return { ok: false, reason: e.code === "OFF" ? "off" : "fail" };
     console.error("delay proposal failed", e);
     return { ok: false, reason: "fail" };
   }

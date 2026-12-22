@@ -2570,11 +2570,11 @@
    "why": "Saber si la llave de IA de la empresa está conectada y funciona, cuánto ha gastado este mes y qué opciones enciende.",
    "steps": [
     "Abre [[ADMINISTRACIÓN]], luego [[Configuración]] y [[Inteligencia artificial]].",
-    "Arriba, «Llave de IA» dice «Conectada», «Sin conectar» o «En pausa». Si dice «Sin conectar», sigue los tres pasos de «CÓMO CONECTAR LA LLAVE», al final de la página.",
+    "Arriba, «Llave de IA» dice «Conectada» o «Sin conectar». Si dice «Sin conectar», sigue los tres pasos de «CÓMO CONECTAR LA LLAVE», al final de la página. «Tope del mes» dice «Sin tope»: SOLU no pausa la IA por gasto.",
     "Con la llave conectada, haz clic en [[Probar la conexión]]. Cuesta menos de un centavo de dólar.",
     "En «QUÉ ENCIENDE LA LLAVE» revisa cada opción, dónde está, cuántas veces se usó y cuánto costó este mes."
    ],
-   "expect": "Si la prueba sale bien, dice «La prueba salió bien: la llave funciona y las opciones de IA están encendidas.» Si falla, un recuadro rojo dice por qué: llave no aceptada, cuenta sin saldo o tope del mes gastado. Al llegar al tope del mes, la IA se pausa sola hasta el mes siguiente. La llave nunca se escribe en SOLU: vive en Render. La prueba la hacen Gerencia, Dirección Comercial o Administración."
+   "expect": "Si la prueba sale bien, dice «La prueba salió bien: la llave funciona y las opciones de IA están encendidas.» Si falla, un recuadro rojo dice por qué: llave no aceptada o cuenta sin saldo. El único límite de gasto es el saldo de la cuenta de Anthropic: para limitarlo, pon un límite o apaga la recarga automática en «Billing» de la consola de Anthropic. La llave nunca se escribe en SOLU: vive en Render. La prueba la hacen Gerencia, Dirección Comercial o Administración."
   },
   {
    "id": "auth-rangos",
