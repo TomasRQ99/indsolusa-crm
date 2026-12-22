@@ -20,7 +20,7 @@ Source: the owner's document «SOLU 2.0 — Diseño de "Mi Día & Mi Semana"» (
 | 3. Voice: say what happened and SOLU fills the result | 17 (audio), 18-C, 19, 20 | Built 2026-12-21; approved by the owner the same day; not published |
 | 4. Closings: day (5 p.m.) and week, the optional last question, improvement questions in coach tone | 23–27 | Built 2026-12-22; approved by the owner the same day; not published |
 | 5. Leader, Director Comercial and Gerencia views; what could be automated | 28–31 | Built 2026-12-22; approved by the owner the same day; not published |
-| 6. Value Creation Journey | 32 | Built 2026-12-22; waiting for the owner's OK; not published |
+| 6. Value Creation Journey | 32 | Built 2026-12-22; approved by the owner the same day; not published |
 
 ## Part 1 — Mi semana (2026-12-21)
 
