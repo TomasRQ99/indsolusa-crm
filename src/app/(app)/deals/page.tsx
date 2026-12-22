@@ -15,12 +15,19 @@ import { addWorkingDays } from "@/lib/holidays";
 import { aiConfigured } from "@/lib/ai";
 import { boxKey, mailAsCase, readOne } from "@/lib/mailbox";
 import { canManageAll } from "@/lib/permissions";
+import { loadValueJourney } from "@/lib/value-journey";
+import { isStep } from "@/lib/value-journey-rules";
+import { ValueJourneyView } from "./ValueJourney";
 
-export default async function DealsPage({ searchParams }: { searchParams: Promise<{ mine?: string; err?: string; conv?: string; mail?: string; box?: string; f?: string }> }) {
+export default async function DealsPage({ searchParams }: { searchParams: Promise<{ mine?: string; err?: string; conv?: string; mail?: string; box?: string; f?: string; vista?: string; paso?: string }> }) {
   const user = await requireUser();
   const i = makeI18n(user.lang);
   const { t } = i;
-  const { mine, err, conv, mail, box, f } = await searchParams;
+  const { mine, err, conv, mail, box, f, vista, paso } = await searchParams;
+  // Two views of the same Needs (owner's document §32): the Value Creation Journey first, the sales stages beside it.
+  const view = vista === "etapas" ? "etapas" : "camino";
+  const step = view === "camino" && isStep(paso) ? paso : null;
+  const vjP = view === "camino" ? loadValueJourney(user, !!mine) : null;
   // "Crear Necesidad con IA" from a conversation in MI DÍA → Comunicación: its text becomes the case.
   const th = conv ? await db.commThread.findUnique({ where: { id: conv.slice(0, 40) }, select: { id: true, subject: true, partyName: true, partyAddr: true, accountId: true, contactId: true, account: { select: { ownerId: true, name: true } }, messages: { orderBy: { sentAt: "asc" }, take: 30, select: { direction: true, authorName: true, body: true, sentAt: true } } } }) : null;
   const aiSeed = th && (!th.account || canManageAll(user) || th.account.ownerId === user.id) ? {
@@ -65,6 +72,7 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
     ...assets.map((x) => ({ accountId: x.plant.accountId, name: [x.name, x.manufacturer, x.model].filter(Boolean).join(" · ") })),
   ];
 
+  const vj = vjP ? await vjP : null;
   const open = deals.filter((d) => !["WON", "LOST"].includes(d.stage));
   const noMove = open.filter((d) => !d.nextMove && !d.waitingFor);
   const W = pathWords(i.es);
@@ -80,7 +88,7 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
         </div>
         <div className="grow" />
         <div className="row small">
-          <Link href="/deals">{t("Todos", "All")}</Link> · <Link href="/deals?mine=1">{t("Los míos", "Mine")}</Link>
+          <Link href={view === "etapas" ? "/deals?vista=etapas" : "/deals"}>{t("Todos", "All")}</Link> · <Link href={view === "etapas" ? "/deals?mine=1&vista=etapas" : "/deals?mine=1"}>{t("Los míos", "Mine")}</Link>
         </div>
       </div>
 
@@ -95,59 +103,69 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
         <div data-tone={noMove.length > 0 ? "attn" : "ok"}><span className="k">{t("Sin siguiente movimiento", "No next movement")}</span><span className="v">{noMove.length}</span><span className="s">{noMove.length > 0 ? t("conviene definir qué sigue", "worth deciding what's next") : t("todos tienen qué sigue", "all have a next step")}</span>{noMove[0] && <Link className="go" href={`/deals/${noMove[0].id}`}>{t("Abrir el primero", "Open the first one")} →</Link>}</div>
         <div><span className="k">{t("OC aceptadas", "POs accepted")}</span><span className="v">{deals.filter((d) => d.stage === "WON").length}</span><span className="s">{t(`${closedCount} Necesidades cerradas en el historial`, `${closedCount} closed Needs in history`)}</span></div>
       </section>
-      <Split label={t("Valor en curso por etapa", "Value in progress by stage")} caption={<><b>{t("DÓNDE ESTÁ EL VALOR EN CURSO", "WHERE THE VALUE IN PROGRESS SITS")}</b> · {t("el azul se hace más profundo a medida que la Necesidad avanza", "the blue gets deeper as the Need advances")}</>} parts={STAGES.filter((s) => s !== "WON" && s !== "LOST").map((s, n) => { const col = open.filter((d) => d.stage === s); const sum = col.reduce((x, d) => x + Number(d.amount), 0); return { key: s, label: stageLabel(i, s), value: sum, tone: (["s1", "s2", "s3", "s4"] as const)[Math.min(n, 3)], text: i.money(sum), n: col.length }; })} />
+      <nav className="iv-tabs" aria-label={t("Vista de las Necesidades", "View of the Needs")}>
+        <Link href={mine ? "/deals?mine=1" : "/deals"} className={view === "camino" ? "on" : ""} aria-current={view === "camino" ? "page" : undefined}>{t("Camino de valor", "Value journey")}</Link>
+        <Link href={mine ? "/deals?mine=1&vista=etapas" : "/deals?vista=etapas"} className={view === "etapas" ? "on" : ""} aria-current={view === "etapas" ? "page" : undefined}>{t("Etapas de venta", "Sales stages")}</Link>
+      </nav>
+      {vj ? (
+        <ValueJourneyView vj={vj} i={i} mine={!!mine} paso={step} />
+      ) : (
+        <>
+        <Split label={t("Valor en curso por etapa", "Value in progress by stage")} caption={<><b>{t("DÓNDE ESTÁ EL VALOR EN CURSO", "WHERE THE VALUE IN PROGRESS SITS")}</b> · {t("el azul se hace más profundo a medida que la Necesidad avanza", "the blue gets deeper as the Need advances")}</>} parts={STAGES.filter((s) => s !== "WON" && s !== "LOST").map((s, n) => { const col = open.filter((d) => d.stage === s); const sum = col.reduce((x, d) => x + Number(d.amount), 0); return { key: s, label: stageLabel(i, s), value: sum, tone: (["s1", "s2", "s3", "s4"] as const)[Math.min(n, 3)], text: i.money(sum), n: col.length }; })} />
 
 
-      <PathLegend es={i.es} />
-      <div className="kanban">
-        {STAGES.map((s) => {
-          const column = deals.filter((d) => d.stage === s);
-          const total = column.reduce((sum, d) => sum + Number(d.amount), 0);
-          const card = (d: (typeof deals)[number]) => {
-                const eg = esagra(d);
-                const late = d.nextMoveDate && d.nextMoveDate < now;
-                const ask = cardAsk({ ...d, deliveries: d._count.deliveries }, now);
-                return (
-                  <article className="deal" key={d.id} data-ask={ask ?? undefined} title={ask ? W[ask] : undefined}>
-                    <Link href={`/deals/${d.id}`}><b>{d.title}</b></Link>
-                    <span className="src">{d.code ?? ""} · {d.account.name}</span>
-                    <span className="row" style={{ justifyContent: "space-between" }}>
-                      <span className="val">{i.money(d.amount)}</span>
-                      {eg.pct != null && Number(d.supplierCost) > 0 && <span className="src" title={t("Eságara", "Eságara")}>{i.pct(eg.pct)}</span>}
-                    </span>
-                    {d.waitingFor ? (
-                      <span className="src">⏸ {d.waitingFor}</span>
-                    ) : d.nextMove ? (
-                      <span className={`src ${late ? "attn-t" : ""}`}>→ {d.nextMove}{d.nextMoveDate ? ` · ${i.day(d.nextMoveDate)}` : ""}</span>
-                    ) : s !== "LOST" && s !== "WON" ? (
-                      <span className="src attn-t">{t("Sin siguiente movimiento", "No next movement")}</span>
-                    ) : null}
-                    <span className="src">{d.owner.name}</span>
-                    {canEdit(user, d.ownerId) && (
-                      <form action={moveDealStage.bind(null, d.id)}>
-                        <AutoSubmitSelect name="stage" defaultValue={d.stage} aria-label={t("Mover a etapa", "Move to stage")}>
-                          {STAGES.map((st) => <option key={st} value={st}>{stageLabel(i, st)}</option>)}
-                        </AutoSubmitSelect>
-                      </form>
-                    )}
-                  </article>
-                );
-          };
-          const CAP = 8;
-          return (
-            <section className="column" key={s} data-stage={s}>
-              <h2><span>{stageLabel(i, s)} ({column.length})</span><span className="muted">{i.n(total)}</span></h2>
-              {column.slice(0, CAP).map(card)}
-              {column.length > CAP && (
-                <details className="kb-more">
-                  <summary>{t(`Ver ${column.length - CAP} más`, `Show ${column.length - CAP} more`)}</summary>
-                  {column.slice(CAP).map(card)}
-                </details>
-              )}
-            </section>
-          );
-        })}
-      </div>
+        <PathLegend es={i.es} />
+        <div className="kanban">
+          {STAGES.map((s) => {
+            const column = deals.filter((d) => d.stage === s);
+            const total = column.reduce((sum, d) => sum + Number(d.amount), 0);
+            const card = (d: (typeof deals)[number]) => {
+                  const eg = esagra(d);
+                  const late = d.nextMoveDate && d.nextMoveDate < now;
+                  const ask = cardAsk({ ...d, deliveries: d._count.deliveries }, now);
+                  return (
+                    <article className="deal" key={d.id} data-ask={ask ?? undefined} title={ask ? W[ask] : undefined}>
+                      <Link href={`/deals/${d.id}`}><b>{d.title}</b></Link>
+                      <span className="src">{d.code ?? ""} · {d.account.name}</span>
+                      <span className="row" style={{ justifyContent: "space-between" }}>
+                        <span className="val">{i.money(d.amount)}</span>
+                        {eg.pct != null && Number(d.supplierCost) > 0 && <span className="src" title={t("Eságara", "Eságara")}>{i.pct(eg.pct)}</span>}
+                      </span>
+                      {d.waitingFor ? (
+                        <span className="src">⏸ {d.waitingFor}</span>
+                      ) : d.nextMove ? (
+                        <span className={`src ${late ? "attn-t" : ""}`}>→ {d.nextMove}{d.nextMoveDate ? ` · ${i.day(d.nextMoveDate)}` : ""}</span>
+                      ) : s !== "LOST" && s !== "WON" ? (
+                        <span className="src attn-t">{t("Sin siguiente movimiento", "No next movement")}</span>
+                      ) : null}
+                      <span className="src">{d.owner.name}</span>
+                      {canEdit(user, d.ownerId) && (
+                        <form action={moveDealStage.bind(null, d.id)}>
+                          <AutoSubmitSelect name="stage" defaultValue={d.stage} aria-label={t("Mover a etapa", "Move to stage")}>
+                            {STAGES.map((st) => <option key={st} value={st}>{stageLabel(i, st)}</option>)}
+                          </AutoSubmitSelect>
+                        </form>
+                      )}
+                    </article>
+                  );
+            };
+            const CAP = 8;
+            return (
+              <section className="column" key={s} data-stage={s}>
+                <h2><span>{stageLabel(i, s)} ({column.length})</span><span className="muted">{i.n(total)}</span></h2>
+                {column.slice(0, CAP).map(card)}
+                {column.length > CAP && (
+                  <details className="kb-more">
+                    <summary>{t(`Ver ${column.length - CAP} más`, `Show ${column.length - CAP} more`)}</summary>
+                    {column.slice(CAP).map(card)}
+                  </details>
+                )}
+              </section>
+            );
+          })}
+        </div>
+        </>
+      )}
     </>
   );
 }

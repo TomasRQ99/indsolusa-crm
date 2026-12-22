@@ -70,6 +70,7 @@ export default async function MiSemanaPage({ searchParams }: { searchParams: Pro
         {!week.isCurrent && <Link className="small" href="/mi-plan">{t("Volver a esta semana", "Back to this week")}</Link>}
         {start <= now && <Link className="small" href={`/mi-plan/cierre?w=${week.start}`}>{t("Cierre de la semana", "Closing of the week")}</Link>}
         {team.ids.length > 0 && <Link className="small" href={`/mi-plan/equipo?w=${week.start}`}>{t("Semana de mi equipo", "My team's week")}</Link>}
+        <Link className="small" href="/deals?mine=1">{t("Mi camino de valor", "My value journey")}</Link>
       </nav>
 
       <OutlookNote code={sp.cal ?? week.outlook.error ?? undefined} t={t} />

@@ -3944,3 +3944,50 @@ button .dy-tick, button .dy-tick[data-stale] { color: inherit; }
 @media (max-width: 640px) {
   .tw-two { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* «Camino de valor» on «Necesidades» (Mi día & Mi semana, Part 6, owner's document §32) */
+.vj { margin-bottom: 20px; }
+.vj-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.vj-stage { position: relative; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--fam); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vj-stage:not(:last-child)::after { content: "→"; position: absolute; right: -11px; top: 12px; font-size: 13px; color: var(--ink-3); background: var(--bg); line-height: 14px; }
+.vj-stage h3 { margin: 0; font-size: 13px; line-height: 18px; display: flex; align-items: center; gap: 6px; }
+.vj-stage h3 svg { color: var(--fam); }
+.vj-k { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 9px; background: var(--fam-soft); color: var(--ink); font-size: 11px; font-weight: 700; }
+.vj-steps { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vj-steps th, .vj-steps td { border-bottom: 0; }
+.vj-steps thead th { font-size: 11px; padding: 2px 0 4px 6px; border-bottom: 1px solid var(--line-strong); }
+.vj-steps thead th:first-child { padding-left: 0; }
+.vj-steps tbody th, .vj-steps tfoot th { font: 600 13px/17px var(--font-sans), sans-serif; color: var(--ink); text-transform: none; letter-spacing: normal; text-align: left; padding: 5px 6px 5px 0; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+.vj-steps tbody th .src { font-weight: 400; font-size: 11.5px; line-height: 15px; }
+.vj-steps td { padding: 5px 0 5px 6px; vertical-align: top; white-space: nowrap; }
+.vj-steps tbody tr { border-top: 1px solid var(--line); }
+.vj-steps tbody tr[aria-current] th a { color: var(--ink); text-decoration: underline; }
+.vj-steps tbody tr[aria-current] { background: var(--fam-soft); }
+.vj-steps tfoot tr:first-child { border-top: 1px solid var(--line-strong); }
+.vj-steps tfoot th { font-weight: 400; color: var(--ink-2); font-size: 12px; }
+.vj-steps tfoot td { font-weight: 600; font-size: 12px; }
+.vj-esa th, .vj-esa td { padding-top: 0 !important; }
+.vj-bar { display: block; height: 4px; margin-top: 3px; background: transparent; }
+.vj-bar i { display: block; height: 4px; border-radius: 0 2px 2px 0; background: var(--fam); margin-left: auto; min-width: 2px; }
+.vj-week { margin: auto 0 0; font-size: 12px; line-height: 16px; }
+.vj-cash { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--fam); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; }
+.vj-cash > b:first-child { font-size: 13px; }
+.vj-notes { margin-bottom: 20px; }
+.vj-board-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 8px 0 4px; }
+.vj-board-h h2 { margin: 0; font-size: 15px; }
+.vj-board { grid-template-columns: repeat(4, minmax(200px, 1fr)); }
+.kanban.vj-board .column { border-top-color: var(--fam); }
+.vj-one { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 10px; }
+.vj-chip { align-self: flex-start; font-size: 11px; line-height: 15px; font-weight: 600; padding: 0 6px; border-radius: 8px; background: var(--fam-soft); color: var(--ink); }
+.vj-days { color: var(--ink-3); }
+.vj-contacts { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+.vj-contacts ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+@media (max-width: 1100px) {
+  .vj-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vj-stage:nth-child(2)::after { content: none; }
+}
+@media (max-width: 640px) {
+  .vj-stages { grid-template-columns: minmax(0, 1fr); }
+  .vj-stage::after { content: none !important; }
+  .vj-board { grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
+}

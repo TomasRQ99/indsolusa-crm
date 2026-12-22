@@ -19,8 +19,8 @@ Source: the owner's document «SOLU 2.0 — Diseño de "Mi Día & Mi Semana"» (
 | 2. Mi día: timeline of the day, quick actions on a block, real time by timer or by hand, result + next move, planned vs actual | 15–18, 20–22 | Built 2026-12-21; approved by the owner the same day; not published |
 | 3. Voice: say what happened and SOLU fills the result | 17 (audio), 18-C, 19, 20 | Built 2026-12-21; approved by the owner the same day; not published |
 | 4. Closings: day (5 p.m.) and week, the optional last question, improvement questions in coach tone | 23–27 | Built 2026-12-22; approved by the owner the same day; not published |
-| 5. Leader, Director Comercial and Gerencia views; what could be automated | 28–31 | Built 2026-12-22; waits for the owner's OK; not published |
-| 6. Value Creation Journey | 32 | Not started |
+| 5. Leader, Director Comercial and Gerencia views; what could be automated | 28–31 | Built 2026-12-22; approved by the owner the same day; not published |
+| 6. Value Creation Journey | 32 | Built 2026-12-22; waiting for the owner's OK; not published |
 
 ## Part 1 — Mi semana (2026-12-21)
 
@@ -269,3 +269,51 @@ Code: `src/lib/team-week-rules.ts` (pure rules: team totals, the leader's notes,
 - The automation list (MT-12) is my reading of which activities are paperwork; the owner may add or remove.
 - `/comercial/cierres` still counts days from midnight to midnight UTC (noted in Part 4); Part 5 does not use it.
 - Videos: MI DÍA 02 (Mi semana) shows the week bar, which now has «Semana de mi equipo» for leaders; the GERENCIA → Revisión tab row has one more tab, «Uso del tiempo».
+
+## Part 6 — Camino de valor (2026-12-22)
+
+COMERCIAL → **Necesidades** (`/deals`) now has two views: **«Camino de valor»** (the first one) and **«Etapas de venta»** (the board as it was, with the list to move a card to another stage). The document asks: "No presentar un funnel de ventas tradicional como única vista. Diseñar: VALUE CREATION JOURNEY".
+
+| The owner's journey | What is on screen |
+|---|---|
+| Four stages | «CAMINO DE CREACIÓN DE VALOR»: four cards in a row, numbered, in the colour of their family in Mi semana — 1 Crear futuro · 2 Convertir · 3 Cumplir · 4 Convertir en caja. |
+| Sixteen steps | Each card is a table of its steps (Paso · Cuántas · Valor), with a thin bar comparing each step's value with the largest one and a hover text saying what the step means. «Explorar» counts open explorations and future projects (link: Mercados y empresas); «Contactar» counts customers with a useful contact in 30 days and no open Need (link: Último contacto por cliente); the other 14 count the open Needs standing at that step, and how many wait for a step of ours. |
+| Each stage on its own | The foot of each card: «Necesidades en esta etapa», their value, and the Eságara of those that have a cost. No total of the whole journey (as in Gerencia → «Lo que viene»). |
+| Time and value | «Tu semana: …» under each stage: the hours the viewer planned this week in that family (link: Mi semana). Mi semana links back with «Mi camino de valor». |
+| The end | «Caja: el resultado del camino»: confirmed and waiting for payment (USD, how many Needs, overdue invoices in amber) and collected in the last 30 days; link to «Por entregar, facturar y cobrar». |
+| Notes | «LO QUE CONVIENE MIRAR»: at most three, each a fact and a question (coach tone, §27). |
+| The Needs | Four columns, one per stage; each card says its step, value, Eságara %, next movement or wait, «Último paso registrado hace N días», the owner, and opens the Need on that step's tab. Crear futuro also lists the customers contacted with no Need (five, then «y N más»). A step's name opens only its Needs (`?paso=`), with what the step means and its question; «Ver todo el camino» goes back. |
+
+Code: `src/lib/value-journey-rules.ts` (pure: stages, steps, `needStep`, `askOf`, `journeySums`, `journeyNotes`), `src/lib/value-journey.ts` (reads: `loadValueJourney`), `src/app/(app)/deals/ValueJourney.tsx` (the view), `src/app/(app)/deals/page.tsx` (the two views), the link in `src/app/(app)/mi-plan/page.tsx`, `vj-*` styles in `globals.css`, `scripts/journey-value.test.mts` (`npm run test:journey`). Guides: new `camino-valor`; `journeys-board` (why and step 6) and `miplan` (step 4) updated, Spanish and English; button names added to `guide-labels-en.json`; «Camino de valor» and «Semana de mi equipo» added to the English path words of `guide.ts`.
+
+### Defaults taken in Part 6 (NOT confirmed)
+
+| # | Default |
+|---|---|
+| MJ-01 | The journey is a second view of «Necesidades», and the one it opens on. «Etapas de venta» stays exactly as it was. «Todos» / «Los míos» work on both views. No new tab, no new screen. |
+| MJ-02 | Where a Need stands = the first of its 14 steps not done, read from what SOLU already keeps; a step that a later fact proves happened is skipped, as the Need page's own path shows it «Sin registrar». Done means: Necesidad = the result the customer wants is written · Localizar = piece located, or a source, cost or purchase on record · Liquidar = a supplier cost on the Need or on one of its quotes · Cotizar = a quote with a price · Presentar = a quote presented (or the quote sent) · Decidir = a quote accepted or a customer PO on record · OC = the customer's PO accepted · Comprar = every supplier purchase confirmed, or goods committed from stock · Transportar = every purchase received (or from stock) · Despachar = all arrived and a dispatch out, or delivered · Entregar = the customer has every quantity (one delivery when the Need has no items) · MIGO = delivered and every delivery has the goods-receipt number, or the customer does not ask for one (the customer's billing setting) · Facturar = invoiced in full · Confirmar = every invoice accepted or approved for payment by the customer, or paid. |
+| MJ-03 | **«Confirmar» = the customer confirms the invoice** (received and accepted: «confirmación de factura», family D). After it the Need waits for the payment: that is shown at the end, «Caja: el resultado del camino», not as a 17th step; a Need with nothing left to collect leaves the journey. |
+| MJ-04 | «Explorar» = explorations not closed + open future projects. «Contactar» = customers with a useful contact (one that produced something; an attempt with no answer does not count) in the last **30 days** and no open Need with anyone. With «Los míos», only the viewer's. |
+| MJ-05 | Value = the Need's sale value in USD, as on the board. Eságara only for Needs that have a supplier cost. Each stage adds up on its own; never one total of the journey. |
+| MJ-06 | The colour of a card is the board's. After the PO, a Need with nothing noted takes the colour of whose step it is: blue when it is ours (OC, Comprar, Despachar, Facturar), grey when it waits for someone else (Transportar, Entregar, MIGO, Confirmar). A wait or a next move written on the Need always wins. |
+| MJ-07 | «Último paso registrado hace N días» counts from the latest dated fact of the Need (created, located, quote created / presented / decided, customer PO, purchases, dispatch, delivery, goods receipt, invoice and its steps). |
+| MJ-08 | Notes, at most three, in this order: the step with the most value that waits for a step of ours (with the step's own question); a stage (not Crear futuro) with Needs waiting for us and no hours of its family in the viewer's week — or one note when the week has no blocks at all; customers contacted with no Need; no exploration, future project or useful contact in 30 days. The 16 step questions are mine. |
+| MJ-09 | «Tu semana» is always the viewer's own week (also on «Todos»), never another person's: the blocks of the current week by family, the repeating blocks made as Mi semana makes them. |
+| MJ-10 | Lost, closed and internal Needs are not on the journey. Nothing is sent and nothing new is stored: no email, no bell line, no schema change. |
+
+### Checked (2026-12-22)
+
+- `npm run test:journey`: 12 rule checks (the owner's four stages and sixteen steps in order and words, where a Need stands step by step, skipped steps, the end of the journey, sums by step and by stage with no total, whose step it is, the notes in their order and wording, never more than three, coach tone, the week line and the day count). All other suites pass: team 15, close 12, day 14, voice 10, week 13, panorama 14. `guide-en-check`: 211 guides.
+- Browser, on a production build against the private local copy, with the AI off, on Tuesday 22 Dec 2026 (afternoon, Bogotá), with a seed mode `journey` that puts test Needs at the steps the panorama seed leaves empty: 58 checks. «Los míos» (negotiator, Spanish) 33: the two views, the four stages and sixteen steps, every test Need at its step, values, bars, hover texts, stage sums and Eságara, no total, every stage table inside its card, «Tu semana» by family, the cash line (amber, never red), the two notes with their links, the four columns, step chips and tabs, the colours after the PO, the day count, the paid and the waiting Need out, Mi semana's link. A step (8), «Etapas de venta» as it was (4), «Todos» for Gerencia (4), English for the Director (6), phone (3).
+- The earlier parts on the same build: «Mi semana» 55, «Mi día» 75, «Cierres» 72 (with the folded part before 17:00), «Voz» with the AI off 2, «Semana de mi equipo» and «Uso del tiempo» 53.
+- No migration in Part 6 (no change to the database schema).
+- Found by the checks and fixed: «Último paso registrado» counted from midnight, so yesterday's dispatch read «hoy» (it now counts 24 hours from this moment); the stage tables ran past their cards because table headers never wrap (the step names now wrap); «Eságara de las 1 con costo» (now «de la Necesidad»).
+- **Not checked:** the live site; real Needs with several deliveries, invoices and partial payments; a customer that asks for the goods-receipt number on real data; the journey with hundreds of Needs (the page reads every open Need once).
+
+### Open
+
+- MJ-03: is «Confirmar» the customer confirming the invoice (my reading) or the payment arriving?
+- The Need page keeps its own path of 12 steps (Necesidad, Localizar, Fuente, Cotización, OC del cliente, Compra, Pago al proveedor, Envío, Entrega, Factura, Cobro, Resultado). Making it the owner's 16 would change a screen shown in several videos: left for the owner to decide.
+- Gerencia → «Lo que viene» keeps its 8 stages by certainty; they could be grouped under the four stages later.
+- «Hoy» and «Mi panorama» do not show the journey; only Mi semana links to it.
+- Videos: COMERCIAL 01 «Nueva Necesidad» ends on the Needs board (scene «tablero»), which now opens on «Camino de valor»; the Mi semana video (MI DÍA) shows the week bar, which now has «Mi camino de valor». The other COMERCIAL videos only pass through the list to open a Need.
