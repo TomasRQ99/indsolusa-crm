@@ -102,16 +102,16 @@ export async function SagrilaftBlock({ supplier, t, day, ok, err, gerencia }: {
         </p>
         <form action={recordReview.bind(null, supplier.id)} className="stack jform" style={{ maxWidth: 720 }}>
           <div className="row">
-            <label>{t("Fecha del estudio", "Date of the study")} *<input name="reviewedAt" type="date" required defaultValue={dayInput(now)} max={dayInput(now)} /></label>
+            <label>{t("Fecha del estudio", "Date of the study")}<input name="reviewedAt" type="date" required defaultValue={dayInput(now)} max={dayInput(now)} /></label>
             <label style={{ flex: 1 }}>{t("Quién hizo el estudio (firma, herramienta o persona)", "Who made the study (firm, tool or person)")}<input name="provider" maxLength={160} /></label>
           </div>
           <fieldset className="sag-set">
             <legend>{t("Resultado", "Result")} *</legend>
-            {REVIEW_RESULTS.map((r) => <label key={r.k} className="sag-opt"><input type="radio" name="result" value={r.k} required /> {t(r.es, r.en)}</label>)}
+            {REVIEW_RESULTS.map((r) => <label key={r.k} className="sag-opt check"><input type="radio" name="result" value={r.k} required /> {t(r.es, r.en)}</label>)}
           </fieldset>
           <fieldset className="sag-set">
             <legend>{t("Qué se revisó (marca lo que se hizo)", "What was checked (tick what was done)")}</legend>
-            {REVIEW_CHECKS.map((c) => <label key={c.k} className="sag-opt"><input type="checkbox" name="checks" value={c.k} /> {t(c.es, c.en)}</label>)}
+            {REVIEW_CHECKS.map((c) => <label key={c.k} className="sag-opt check"><input type="checkbox" name="checks" value={c.k} /> {t(c.es, c.en)}</label>)}
           </fieldset>
           <label>{t("Socios y representante legal que se consultaron", "Partners and legal representative looked up")}<input name="partners" maxLength={600} placeholder={t("Nombres, separados por coma", "Names, separated by commas")} /></label>
           <div className="row">
