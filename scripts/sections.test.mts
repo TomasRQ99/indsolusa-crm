@@ -62,7 +62,7 @@ test("other names people use", () => {
 
 test("places inside a screen", () => {
   for (const [q, href] of [
-    ["cierre de la semana", "/mi-plan/cierre"], ["semana de mi equipo", "/mi-plan/equipo"], ["mi cierre de hoy", "/mi-dia#cierre"], ["tu día", "/mi-dia#tu-dia"],
+    ["cierre de la semana", "/mi-plan/cierre"], ["semana de mi equipo", "/mi-plan/equipo"], ["mi cierre de hoy", "/mi-dia#cierre"], ["tu día", "/mi-dia#tu-dia"], ["correo de la tarde", "/mi-dia/correo-tarde"], ["evening email", "/mi-dia/correo-tarde"],
     ["tabla de bateo", "/comercial/metas#bateo"], ["recetario", "/comercial/metas#recetario"], ["camino de valor", "/deals"], ["etapas de venta", "/deals?vista=etapas"],
     ["correos del buzón", "/comunicacion/buzon"], ["buzon", "/comunicacion/buzon"], ["glosario", "/glosario"], ["firmas de correo", "/profile#firmas"], ["modo prueba", "/profile#modo-prueba"],
     ["buscar en internet", "/localizar"], ["conexión del asistente", "/mi-dia/reuniones#conexion"], ["reporte de gastos internos", "/compras/internas#reporte"],

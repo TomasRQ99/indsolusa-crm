@@ -131,6 +131,7 @@ const INSIDE: Inside[] = [
   { in: "/mi-dia", href: "/mi-dia#asuntos", es: "Tus asuntos de hoy", en: "Your matters today", also: ["asuntos de hoy", "asuntos"] },
   { in: "/mi-dia", href: "/mi-dia#tu-dia", es: "Tu día", en: "Your day", also: ["agenda de hoy", "bloques de hoy"], kw: "voz cronometro tiempo real" },
   { in: "/mi-dia", href: "/mi-dia#cierre", es: "Mi cierre de hoy", en: "My closing today", also: ["cierre de hoy", "cierre del dia", "cierre diario"] },
+  { in: "/mi-dia", href: "/mi-dia/correo-tarde", es: "Correo de la tarde", en: "Evening email", also: ["correo de cierre", "correo del cierre", "correo del dia", "correo diario", "closing email", "daily email"], kw: "cierre dia recibir dejar de recibir enviar prueba" },
   { in: "/mi-dia", href: "/mi-dia#tablero", es: "Mi tablero", en: "My board", also: ["tablero"] },
   { in: "/mi-plan", href: "/mi-plan/cierre", es: "Cierre de la semana", en: "Closing of the week", also: ["cierre semanal", "weekly closing"], kw: "planeado real mejora" },
   { in: "/mi-plan", href: "/mi-plan/equipo", es: "Semana de mi equipo", en: "My team's week", also: ["semana del equipo", "team week"], kw: "capacidad carga lideres" },

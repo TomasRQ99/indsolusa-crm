@@ -74,6 +74,19 @@
   ],
   "expect": "A block you moved to another day counts as planned today and as rescheduled; “Not needed” does not count as done. Work that was not planned adds to the time used, not to what was planned. Nothing that went over the plan is painted red. Closing the day sends no email and tells nobody: it is your own record."
  },
+ "correo-tarde": {
+  "t": "Evening email: see the email that closes your day, send it to yourself and choose whether you receive it",
+  "why": "At the close of each working day SOLU writes you an email with your day: what you planned and closed, what is still open, where to start tomorrow and, if you have a budget, how you stand and what to attend to first. On this screen you see it before it arrives, send it to yourself and choose whether you receive it.",
+  "steps": [
+   "Click the search bar at the top, type “evening email” and press Enter. You also get here with the link “Open Evening email”, at the foot of every email.",
+   "Under “How and when it arrives” read “For the whole team”: it says “On” or “Off”. “When it goes out” gives the hour, “To whom” who receives it and “From where” which mailbox it leaves from and where it reaches you.",
+   "Go down to “Your email today”: you see the “Subject” and the email exactly as it would go out right now. With [[Computador]] and [[Teléfono]] you see it as it reads on each one.",
+   "To receive it in your inbox right now, click [[Enviármelo ahora]].",
+   "To stop receiving the automatic email, under “Your email” click “Stop receiving it by email”. To receive it again, click “Receive it by email again”.",
+   "If you are in Management or the Commercial Director: under “For the whole team” click “Turn the evening email on”; to stop it, “Turn the evening email off”."
+  ],
+  "expect": "The evening email starts turned off: Management or the Commercial Director turn it on, here or in COMMERCIAL → Commercial budget → Achievement and radar. “Send it to me now” works even when it is off, reaches only your own address and does not count as the day's email. Turned on, it goes out on working days at the company's “Daily management close time” (17:00, Colombia time), once a day, to each person who works in SOLU and has something to tell; with an approved absence or a day with nothing on record it does not go out. It carries “Planned”, “Done”, “Rescheduled” and “Time used”, “What your day moved”, “Still open from today” and what comes tomorrow; if you have a budget, also how you stand, three priorities at most, “Customers falling” and “Companies with an opportunity”. The button in the email opens “My closing today”. Each person receives only their own and no customer receives it."
+ },
  "miplan": {
   "t": "My week: your week by hours",
   "why": "You see the whole week: what already has time reserved, how much capacity is left and what SOLU suggests. You decide what goes in and at what hour.",
@@ -830,9 +843,9 @@
    "Under “TODAY'S PRIORITIES” click [[Preparar las prioridades de hoy]].",
    "Read each priority: the company, what SOLU detected with its figures, “What to do” and “What is not known”. The company's name opens its budget.",
    "To leave it with an owner and a date, adjust the to-do's text and date and click [[Crear pendiente]].",
-   "Management or the Commercial Director: under “Evening email” click [[Encender el correo de la tarde]] so each person with a budget gets it on working days."
+   "Management or the Commercial Director: under “Evening email” click [[Encender el correo de la tarde]] so each person gets, at the close of each working day, the email with their day. With [[Ver mi correo de hoy]] you see yours before turning it on."
   ],
-  "expect": "SOLU confirms “Today's priorities prepared.” There are three at most and they come from the radar's detections: if the radar detects nothing, SOLU recommends nothing. With the AI key connected, the AI chooses the order and words the advice from those figures; it adds no data, and if it does not answer the fixed rules are used. The line under the button says how they were prepared. The to-do shows in MY DAY → To-dos. The evening email is off until someone turns it on; it goes out after 5 in the afternoon, once a day, with how the person stands against their budget, their priorities, the customers falling, the companies with undecided quotes and their to-dos through the next day."
+  "expect": "SOLU confirms “Today's priorities prepared.” There are three at most and they come from the radar's detections: if the radar detects nothing, SOLU recommends nothing. With the AI key connected, the AI chooses the order and words the advice from those figures; it adds no data, and if it does not answer the fixed rules are used. The line under the button says how they were prepared. The to-do shows in MY DAY → To-dos. The evening email is off until someone turns it on; it goes out on working days at the daily management close time (17:00), once a day, to each person with something to tell: it carries the closing of their day and what comes tomorrow and, for whoever has a budget, how they stand against it, their priorities, the customers falling and the companies with undecided quotes. Each person sees it, sends it to themselves or stops receiving it in “Evening email” (see the guide “Evening email”)."
  },
  "presupuesto-historial": {
   "t": "Commercial budget: load the sales history from before SOLU (or Siigo's invoicing)",

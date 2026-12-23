@@ -330,3 +330,60 @@ The owner said "publicar" for the six parts. `origin/main` had 15 newer commits 
 | No AI cap | Main removed the monthly AI limit. «Registrar por voz» no longer has a «la IA está en pausa por el límite del mes» message; when the AI is off or does not answer, SOLU's own rules read what was said, as before. |
 | «Mi cierre de hoy» message | Found by the browser checks after the merge: the card moves (on top while it waits, under «Tu día» once closed) and React builds it again, so «Día cerrado… Buen trabajo hoy.», «Reabrir el día» and «No, cerrar día» could lose their message. The message now lives outside the card (`DayClose.tsx`) and the card in its new place shows it. Nothing the owner approved changes. |
 | Not ours | `npm run test:mailbox` (main's) fails one check on a computer whose `.env` has mail settings: the database client loads `.env` again when it starts, so «without Microsoft set up» sees the company mailbox. It does not touch these parts. |
+
+## Correo de la tarde — the email at the end of the day (2026-12-23)
+
+The owner asked: "mejorar correos que salen al final del dia, pueden salir desde sales@indsolusa.com".
+
+**What was there.** One automatic email at the end of the day: the «Correo de la tarde» of the commercial budget (job `BUDGET_EVENING`, working days from 17:00, off until Gerencia or Dirección Comercial turn it on). Plain paragraphs, only the budget (pace, priorities, customers falling, undecided quotes, to-dos), only to people with a budget of the year. Budgets exist for 2027, so in 2026 it would have reached nobody even when turned on. It already went out from the company mailbox: `MAIL_FROM` is sales@indsolusa.com on Render, so nothing had to change for "from sales@indsolusa.com". (The email to Gerencia about the executive close goes out in the morning and was not touched; Mi panorama's daily email goes out at 7:00 and was not touched.)
+
+**What it is now.** The same email, with the same switch, is the closing of the person's day, and the budget is one part of it:
+
+1. Header «Tu cierre de hoy» and the date; a greeting with one sentence that sums up the day.
+2. Four figures: «Planeado», «Ejecutado», «Reprogramado», «Tiempo utilizado» (the same ones «Mi cierre de hoy» shows).
+3. Button «Abrir «Mi cierre de hoy»», or «Ya cerraste tu día a las HH:MM.» when the day is already closed. On the last working day of the week, a link to the closing of the week.
+4. «Lo que movió tu día»: by family (Futuro construido, Negocios movidos, Compromisos cumplidos, Dinero movido), the blocks closed and what happened in the person's Needs, quotes, orders, deliveries, invoices and payments.
+5. «Quedó abierto de hoy»: blocks still open and risks.
+6. «Mañana · <date>» (or «Tu próximo día hábil»): what is already in the plan, what SOLU suggests moving first, and «Pendientes con fecha hasta mañana».
+7. For whoever has a budget of the year: «Tu presupuesto <año>» (purchase orders and invoicing against what was expected to date), «Prioridades para mañana» (three at most; «Sugerencia de IA» when the AI worded them), «Clientes que caen», «Empresas con oportunidad».
+8. Foot: everything comes from what is on record, how the priorities were prepared, "internal, only you receive it; it goes out from <mailbox>", and how to see it on screen or stop receiving it.
+
+A section with nothing on record is left out. Lists stop at five lines (four for customers and companies) and say how many more there are. HTML built with tables and inline styles (Outlook and a phone), 640 px at most, plus a plain-text version. Every mark has its word: nothing is told by colour alone. Money is never shortened. What people typed is shown as text.
+
+**New screen «Correo de la tarde»** (`/mi-dia/correo-tarde`, no menu tab): «Cómo y cuándo llega» (on or off for the team, the hour, who receives it, the mailbox it leaves from, the person's own switch, the last automatic send) and «Tu correo de hoy» (the subject and the email exactly as it would go out now, at computer or phone width, and «Enviármelo ahora», which sends it only to whoever presses it). Reached from the search bar («correo de la tarde»), the link at the foot of each email and «Ver mi correo de hoy» on Cumplimiento y radar. Guide `correo-tarde` (ES and EN); the guide `presupuesto-prioridades` no longer describes the old email.
+
+Code: `src/lib/day-mail-rules.ts` (pure: when it is due, whether there is anything to tell, how it reads), `src/lib/day-mail.ts` (one person's email from `buildWeek` → `dayView` → `dayClose` and the budget's `computeInsight`; the round; the people who stopped theirs, in `MarketSetting` key `dayMail`), `src/app/(app)/mi-dia/correo-tarde/` (screen and actions), `src/lib/jobs.ts` (`BUDGET_EVENING` keeps its name and now calls `dayMailRound`; it is planned from the company's closing hour), `src/lib/sales-insight.ts` (`computeInsight` works the budget part out without keeping it; the old `eveningMail` and `budgetEvening` are gone), `src/lib/sections.ts` (the search bar place). No migration: `SalesInsight.mailedAt` still marks "sent today" and `SalesBudgetSetting.eveningMail` is still the switch.
+
+Sending rules: marked as sent before sending and freed only on a definite failure, so a doubtful send is never repeated; never to sample people; never to someone who stopped theirs; not on a day with an approved absence; not on a day with nothing to tell.
+
+### Defaults taken (NOT confirmed)
+
+| # | Default |
+|---|---|
+| CT-01 | One email, not two: the budget's evening email became the day's closing email. Same switch, same name on screen. |
+| CT-02 | It goes to every active person with a working role who has something to tell that day (blocks planned, time on record, results, something open, to-dos due, or a budget), not only to people with a budget. |
+| CT-03 | Hour: the company's «Hora del cierre diario de gestión» (COMERCIAL → foco; 17:00 today), working days, Bogotá time, once per person per day. A round that runs late still sends that day's email. |
+| CT-04 | Each person can stop their own («Dejar de recibirlo por correo») and resume it. Stopping does not hide it on screen. |
+| CT-05 | Not sent on a day with an approved absence, nor on a day with nothing on record. |
+| CT-06 | Still off until Gerencia or Dirección Comercial turn it on (unchanged). «Enviármelo ahora» works while it is off and does not count as the day's send. |
+| CT-07 | Only the person receives it: no copy to the leader, to Gerencia or to anyone else. It carries customer names and figures, as before. |
+| CT-08 | The order of the sections: the day first, tomorrow next, the budget last. |
+| CT-09 | No menu tab for the new screen and no change to «Hoy» or to «Mi cierre de hoy»: both are shown in training videos. The screen is reached by the search bar and by links. |
+| CT-10 | On the screen the priorities come from the rules or from the ones the person already prepared that day; the automatic send prepares them again (with the AI when it is connected). The AI is never called just for looking at the screen. |
+| CT-11 | A quote with no value on record is counted («1 cotización») and never shown as «$0». |
+
+### Checked (2026-12-23)
+
+- `npm run test:daymail`: 18 rule checks (the hour and the working day, holidays, the company's closing hour, what counts as something to tell, sections and their order, the subject, plain text, money never shortened, long lists, the AI label, typed text never read as HTML, no address of SOLU, English, a well-formed document). `npm run test:sections`: 11 (with the new place). The other suites pass: close 12, day 14, week 13, panorama 14, team 15, journey 12, voice 10, status 27. `guide-en-check`: 226 guides.
+- The round against the private local copy with sending simulated: 29 checks (looking keeps nothing; off sends nothing; before the hour nothing; once per person; never a sample person; a person who stopped theirs; an approved absence; the closing hour moved to 18:00; a doubtful send is not repeated; a clear failure frees the day and the next round sends).
+- Browser, on a production build against the private local copy, sending simulated, Wednesday 23 Dec 2026: 54 checks. Negotiator in Spanish 36 (the screen and its terms, the email inside its frame with no script, every link pointing to the server, phone width, «Enviármelo ahora», stop and resume, the search bar with Enter, the guide and its search). Dirección Comercial in English 6 (the screen, an empty day with no send button, the guide in English). Gerencia 9 (on and off for the team here and on Cumplimiento y radar, «Ver mi correo de hoy»). Phone 3.
+- The budget part was read from stored rows once, with a test budget of 2026 created for the test person and removed afterwards.
+- Found by the checks and fixed: «0 bloques cerrados · 45 min» (only the part that is not zero is shown now); a missing «Abrir Cumplimiento y radar» under the priorities; a quote without a value read «1 cotización por $0».
+- **Not checked:** a real email in a real Outlook or on a real phone (nothing was ever sent; only pictures of the HTML in Edge); the real AI wording the priorities; the live site; a person with hundreds of blocks or Needs; dark mode of a mail program.
+
+### Open
+
+- Should the leader, or Gerencia, receive a summary of the team's day? Today nobody but the person receives anything (CT-07).
+- A link to «Correo de la tarde» from «Mi cierre de hoy» or a tab in MI DÍA would make the screen easier to find, and would change screens shown in training videos (CT-09).
+- The risk lines come from Mi semana as they read on screen («USD 3.000»), while the email's own figures read «$3,000».
+- Before publishing: nothing changes for anyone until Gerencia or Dirección Comercial turn the email on; it has never been on in the live site.
