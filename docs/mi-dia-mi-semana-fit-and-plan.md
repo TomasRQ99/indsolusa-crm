@@ -563,3 +563,45 @@ MT-02 (Part 5) says a leader sees only how a person's week is **planned** — ne
 - The older style rule of the grey mark: correct it everywhere in a small change of its own?
 - Guía de campo and Update Log: after «publicar» (six guides are waiting now: `lunes-compromiso`, `lunes-sesion`, `lunes-objetivos`, `lunes-revision`, `lunes-equipo`, `lunes-lo-que-ven`; the guide of «Semana de mi equipo» gained one sentence; `guide-sync` must not run before the Guía de campo has them).
 - Videos: no training video shows «Lunes de prospección de mi equipo», «Semana de mi equipo» or the end of «Lunes de prospección», so this delivery changes nothing a video shows. The questions of delivery 1 about MI DÍA 01 and 04 stay open.
+
+## Lunes de prospección — Entrega 4 (2026-12-23): proposal only, nothing built
+
+The owner answered «OK, empieza la entrega 4» (2026-12-23). The ask, from `Prompt-CRM-Lunes-de-Prospeccion.md`: «No la construyas. Entrégame media página sobre cómo leer los correos marcados o sin responder del Outlook de cada usuario: permiso de Microsoft necesario, qué se guardaría, privacidad y riesgos.» No code, no migration, no guide and no screen changed in this delivery. The half page was given to the owner in Spanish; this section keeps what it says and what it stands on.
+
+### What it stands on
+
+- SOLU reaches Microsoft 365 as an application, not person by person: one registration in Microsoft Entra with the **application** permissions Mail.Read, Mail.Send and Calendars.ReadWrite, granted once by the company's administrator (`mail.ts` → `graphAccessToken`; `mailbox.ts`; `outlook.ts`). No person signs in to Microsoft from SOLU.
+- «Correos del buzón» → «Mi buzón» already reads each person's own inbox with that permission (`mailbox.ts` → `listMail`: sender, recipients, subject, date and a short preview; the full text only when one email is opened). It reads live and stores nothing; the key `mio` opens only for the person whose login email it is, and no address is ever taken from the URL or a form.
+- The company can limit which mailboxes SOLU's application reaches (RBAC for Applications; steps in the document «SOLU: limitar qué buzones de Microsoft 365 puede leer», see `operaciones-11-fit-and-plan.md`). Whether that limit is in place today is not known from the code.
+- The session's lines keep the person's decision in `WorkSuggestionMark` (a key, a state, a date); no text of the matter is kept there.
+- Microsoft's documentation, read on 2026-12-23: an email carries `flag.flagStatus` (`notFlagged`, `flagged`, `complete`) and `isRead`; **no property says an email was answered**; changing a flag needs Mail.ReadWrite, which SOLU does not hold; a narrower application permission exists (Mail.ReadBasic.All: every property but the text, the preview and the attachments), but SOLU's other mail features need Mail.Read.
+- **Not verified** (no real mailbox was read for this proposal): whether Microsoft filters by the flag on its side (if not, SOLU reads the recent emails and keeps the flagged ones); and which of two ways tells better that an email was answered — a later email of the person in the same conversation, in their sent folder, or Outlook's own «last action» mark read as an extended property.
+
+### The proposal
+
+| Subject | Proposal |
+|---|---|
+| What the person would see | In «Correos pendientes» of the Monday session, two more groups, only for the person: «Marcados en tu Outlook» and «Recibidos sin respuesta tuya». Each line: sender, subject, date, and the exits the list already has (open, schedule, postpone, objective, «Ya la atendí», «No requiere respuesta»). |
+| Microsoft permission | **None new.** The Mail.Read application permission SOLU already holds is enough; it is the one «Mi buzón» uses. If the company limited which mailboxes SOLU reaches, each person's mailbox has to be in the allowed group. SOLU would change nothing in Outlook (no flag removed, nothing marked as read): that would need Mail.ReadWrite, which is not recommended. |
+| What would be stored | Of the email, nothing: it is read at the moment the person opens their session (sender, subject, date, flag; never the text or the attachments). Stored: the person's decision on a line with Microsoft's own code of the email (as the other lines do), and whether the person turned this reading on. One small migration that only adds (the switch). |
+| Privacy | Only the person sees it. The leader, Dirección Comercial and Gerencia see neither the lines nor how many there are; «Lo que ven de ti» does not change. Off until the person turns it on, and they can turn it off. Not sent to the AI, not in any email or report. No job reads mailboxes: it is read only when the person opens their own session. An objective made from one of these lines carries a count («Responder 5 correos»), never a sender or a subject, because the leader does read objectives (LP-33). |
+| Risks | The permission reaches every mailbox of the company: what keeps one person out of another's is SOLU's own rule (the one «Mi buzón» has) and, if wanted, Microsoft's allowed group. · «Sin responder» does not exist in Microsoft: SOLU deduces it and can be wrong (newsletters, copies, matters answered by phone or from another mailbox). · A mailbox holds personal or delicate matters, which would show on the person's own screen in SOLU. · Microsoft slow or denying: the list says so and the rest of the session goes on. · People may feel watched: tell them in writing what is read and who sees it. · It cannot be tried without a real mailbox: the first trial would be the owner's own, with their say. |
+| Size | One delivery, small: one read beside the one «Mi buzón» has, two groups in a list that exists, one switch. Mailboxes outside Microsoft 365 (the ones set in Render) stay out of a first version. |
+
+### Proposed, NOT confirmed
+
+| # | Proposal |
+|---|---|
+| P4-1 | Start with the flagged emails only (the person's own sign, exact); «sin respuesta» second, in its own group, with its rule said on screen. |
+| P4-2 | Off for everybody until each person turns it on, in the session itself. |
+| P4-3 | Flagged: the last 60 days. Without an answer: received in the last 14 days, addressed to the person directly (not in copy), no later email of theirs in the same conversation. |
+| P4-4 | SOLU never changes anything in Outlook (it keeps Mail.Read; no Mail.ReadWrite). |
+| P4-5 | Nothing of it reaches the leader's view, the weekly emails or the AI. |
+| P4-6 | The first trial is on the owner's own mailbox, with their say, before anybody else's. |
+
+### Open
+
+- The owner's answer: build it or not, and P4-1 … P4-6.
+- Whether the company's Microsoft 365 has the limit on which mailboxes SOLU reaches (the owner or whoever manages Microsoft 365 knows).
+- The task of `Prompt-CRM-Weekly-Emails.md` (two weekly emails): not started; it begins with a short plan and a mockup of both emails.
+- Everything listed as open under deliveries 1, 2 and 3 (LP-01 … LP-42, the three questions of delivery 2, Guía de campo and Update Log after «publicar», the videos of delivery 1).
