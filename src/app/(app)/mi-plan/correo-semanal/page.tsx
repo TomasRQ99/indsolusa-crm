@@ -9,6 +9,8 @@ import { eveningMailOn } from "@/lib/sales-insight";
 import { buildWeekMail, getWeekMailSettings, lastWeekMailRound, myWeekMails, sentWeekMail, weekMailFrom, weekMailHour, weekPerson, weekSends, type WeekSend } from "@/lib/week-mail";
 import { SEND_TEXT, WEEK_MAIL_NAME, WEEK_MAIL_PATH, weekMailLate, weekSpan } from "@/lib/week-mail-rules";
 import { iso, weekStartOf } from "@/lib/week-rules";
+import { leaderReportFor } from "@/lib/week-report";
+import { WEEK_REPORT_NAME } from "@/lib/week-report-rules";
 import { leave, resend, sendMine, setMine, setTeam } from "./actions";
 
 // MI SEMANA POR CORREO (owner, 2026-12-23, Email 1). The email SOLU sends each person on their last working day of
@@ -34,6 +36,10 @@ export default async function CorreoSemanalPage({ searchParams }: { searchParams
     boss ? weekSends(addDays(week, -7), now) : Promise.resolve([] as WeekSend[]),
   ]);
   const on = settings.value.own;
+  // «Lo que recibe tu líder»: only while the team's weekly report is on and someone receives this person's.
+  const lr = await leaderReportFor(user.id, iso(week)).catch(() => null);
+  const lrWho = lr ? new Intl.ListFormat(es ? "es" : "en", { style: "long", type: "conjunction" }).format([...lr.names, ...(lr.gerencia ? [t("Gerencia", "Management")] : [])]) : "";
+  const lrMany = lr ? lr.names.length + (lr.gerencia ? 1 : 0) > 1 : false;
   const from = weekMailFrom();
   const sample = isSamplePerson(user.email);
   const stopped = settings.value.off.includes(user.id);
@@ -154,6 +160,15 @@ export default async function CorreoSemanalPage({ searchParams }: { searchParams
             {sample ? t("Las personas de ejemplo no reciben correos.", "Sample people do not receive emails.") : stopped ? t("Lo tienes apagado: no te llega, aunque esté encendido para el equipo.", "You turned it off: it does not reach you, even when it is on for the team.") : on ? t("Lo recibes una vez por semana.", "You receive it once a week.") : t("Lo recibirás cuando se encienda para el equipo.", "You will receive it once it is turned on for the team.")}
             {!sample && <form action={setMine.bind(null, stopped)} className="pan-f"><button type="submit" className="secondary sm">{stopped ? t("Volver a recibirlo por correo", "Receive it by email again") : t("Dejar de recibirlo por correo", "Stop receiving it by email")}</button></form>}
           </dd>
+          {lr && (
+            <>
+              <dt>{t("Lo que recibe tu líder", "What your leader receives")}</dt>
+              <dd>
+                {t(`Aparte de este correo, ${lrWho} ${lrMany ? "reciben" : "recibe"} cada semana «${WEEK_REPORT_NAME.es}», que incluye tu semana. Este correo, el tuyo, no lo recibe nadie más.`, `Apart from this email, ${lrWho} ${lrMany ? "receive" : "receives"} “${WEEK_REPORT_NAME.en}” each week, which includes your week. This email, yours, is received by nobody else.`)}{" "}
+                <Link href={lr.path}>{t("Ver lo que reciben de mí", "See what they receive about me")}</Link>
+              </dd>
+            </>
+          )}
           {last?.doneAt && <><dt>{t("Último envío automático", "Last automatic email")}</dt><dd>{i.date(last.doneAt)}</dd></>}
         </dl>
         <p className="src">{t("Todo sale de lo registrado en SOLU; lo que no está registrado no aparece. Es un correo interno y solo tuyo: nadie más recibe tu correo ni lo ve en esta pantalla. No usa IA.", "Everything comes from what is recorded in SOLU; what is not recorded does not show. It is an internal email and only yours: nobody else receives your email or sees it on this screen. It uses no AI.")}</p>

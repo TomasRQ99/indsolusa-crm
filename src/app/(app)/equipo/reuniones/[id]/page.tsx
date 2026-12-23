@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { dayInput, today } from "@/lib/domain";
 import { ACTION_KINDS, DIMS, MEETING_KINDS, type Dim } from "@/lib/team-rules";
 import { meetingAgenda } from "@/lib/team-views";
+import { weekSpan } from "@/lib/week-mail-rules";
+import { personReportPath, readMeetingPoints } from "@/lib/week-report-rules";
 import { Notes, tOf } from "../../ui";
 import { addCommitment, cancelMeeting, closeMeeting, moveMeeting } from "../../actions";
 
@@ -32,6 +34,8 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
     m.nextMeetingId ? db.developmentMeeting.findUnique({ where: { id: m.nextMeetingId }, select: { id: true, scheduledOn: true, status: true } }) : null,
   ]);
   const snap = (m.agenda ?? null) as Snapshot | null;
+  // «Preparar conversación»: the points of the weekly report chosen as this conversation's agenda. Both people see them.
+  const fromReport = readMeetingPoints(m.points);
   const back = `/equipo/reuniones/${m.id}`;
   const dev = `/equipo/desarrollo${m.userId === user.id ? "" : `?p=${m.userId}`}`;
   const ok = { programada: t("Conversación programada.", "Conversation scheduled."), cerrada: t("Conversación cerrada. La agenda quedó guardada como estaba.", "Conversation closed. The agenda was kept as it stood."), cancelada: t("Conversación cancelada.", "Conversation cancelled."), movida: t("Fecha cambiada.", "Date changed."), compromiso: t("Compromiso registrado.", "Commitment recorded.") };
@@ -52,6 +56,13 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
         <p>{planned ? i.date(m.scheduledOn) : m.status === "HELD" ? t(`Realizada el ${i.date(m.heldOn)}`, `Held on ${i.date(m.heldOn)}`) : t("Cancelada", "Cancelled")} <span className={`sig ${planned ? (m.scheduledOn < T ? "attn" : "info") : m.status === "HELD" ? "ok" : "wait"}`} style={{ marginLeft: 6 }}>{planned ? (m.scheduledOn < T ? t("su fecha ya pasó", "its date has passed") : t("programada", "scheduled")) : m.status === "HELD" ? t("cerrada", "closed") : t("cancelada", "cancelled")}</span></p>
       </div></div>
       <Notes sp={sp} ok={ok} err={err} />
+
+      {fromReport && fromReport.points.length > 0 && (
+        <section className="card" id="puntos"><b>{t("PUNTOS DEL INFORME SEMANAL", "POINTS FROM THE WEEKLY REPORT")}</b> <span className="small muted">{t(`semana ${weekSpan(fromReport.week, true).short} · los eligió ${m.createdByName}`, `week of ${weekSpan(fromReport.week, false).short} · chosen by ${m.createdByName}`)}</span>
+          <ul className="plain">{fromReport.points.map((p, k) => <li key={k}><span className={`sig ${["Sugerencia de IA", "AI suggestion"].includes(p.label) ? "ai" : "info"}`}>{p.label}</span> {p.text}</li>)}</ul>
+          <p className="src">{t("Vienen del informe semanal de esa semana, tal como se leía al preparar esta conversación. Los dos los ven.", "They come from that week's weekly report, as it read when this conversation was prepared. Both of you see them.")} <Link href={personReportPath(m.userId, fromReport.week)}>{t("Abrir ese informe", "Open that report")}</Link></p>
+        </section>
+      )}
 
       {agenda && (
         <section className="card" id="agenda"><b>{t("AGENDA", "AGENDA")}</b> <span className="small muted">{agenda.lastHeld ? t(`desde la última conversación, el ${i.day(agenda.lastHeld)}`, `since the last conversation, on ${i.day(agenda.lastHeld)}`) : t("primera conversación registrada entre los dos", "first conversation on record between the two")}</span>

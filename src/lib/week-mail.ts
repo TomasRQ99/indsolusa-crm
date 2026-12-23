@@ -42,7 +42,7 @@ export const weekMailFrom = () => mailConfig().from ?? null;
 export const weekMailHour = async () => (await getFocusPolicy()).value.closeTime;
 
 /** The month's goals of «Mis metas» that count exactly what a row of the week counts. The other rows have none. */
-const TARGET_OF: Partial<Record<OutcomeKey, "NEEDS_CREATED" | "SOLUTIONS_PRESENTED" | "DECISIONS_MOVED" | "ESAGARA_AMOUNT">> = { needs: "NEEDS_CREATED", presentations: "SOLUTIONS_PRESENTED", decisions: "DECISIONS_MOVED", esagara: "ESAGARA_AMOUNT" };
+export const TARGET_OF: Partial<Record<OutcomeKey, "NEEDS_CREATED" | "SOLUTIONS_PRESENTED" | "DECISIONS_MOVED" | "ESAGARA_AMOUNT">> = { needs: "NEEDS_CREATED", presentations: "SOLUTIONS_PRESENTED", decisions: "DECISIONS_MOVED", esagara: "ESAGARA_AMOUNT" };
 
 export type BuiltWeekMail = {
   input: WeekMailInput; mail: WeekMailOut;
@@ -63,7 +63,7 @@ export async function buildWeekMail(p: WeekPerson, weekStart: Date, day: Date, o
   const week = await buildWeek({ ...p, outlookConnectedAt: null }, weekStart, day, { agenda: Promise.resolve({ events: [], error: null }), look: true, panorama: panRead });
   const period = iso(day).slice(0, 7);
   const nextDays = { OR: [{ plannedFor: { gte: next, lt: addDays(next, 7) } }, { scheduledAt: { gte: bogotaTime(next, 0), lt: bogotaTime(addDays(next, 7), 0) } }] };
-  const [close, review, view, pan, targetRows, commitments, nextBlocks, visits, rows] = await Promise.all([
+  const [close, review, view, pan, targetRows, commitments, nextBlocks, visits, rows, leaderReport] = await Promise.all([
     weekClose(p, week, day, p.createdAt),
     mondayReview(p.id, weekStart, day),
     mondayView(p, week, day),
@@ -73,6 +73,8 @@ export async function buildWeekMail(p: WeekPerson, weekStart: Date, day: Date, o
     db.task.count({ where: { assigneeId: p.id, status: "OPEN", unplanned: false, ...nextDays } }),
     db.visitPlan.findMany({ where: { ownerId: p.id, status: "PLANNED", plannedAt: { gte: next, lt: addDays(next, 7) } }, orderBy: { plannedAt: "asc" }, take: 5, select: { plannedAt: true, account: { select: { name: true } } } }),
     commitRows(p.id),
+    // «Lo que recibe tu líder»: only while the team's weekly report is on and someone receives this person's.
+    import("./week-report").then((m) => m.leaderReportFor(p.id, iso(weekStart))).catch(() => null),
   ]);
 
   // The month's goals: only where «Mis metas» has one, with what the month has so far by the same count.
@@ -121,6 +123,7 @@ export async function buildWeekMail(p: WeekPerson, weekStart: Date, day: Date, o
       visits: visits.filter((v) => v.plannedAt).map((v) => ({ day: iso(v.plannedAt!), who: v.account.name })),
       dates,
     },
+    leaderReport,
   };
   return { input, mail: weekMail(input, p, { url: appUrl(), from: weekMailFrom(), insteadOfDay: o.insteadOfDay }), empty: weekMailEmpty(input), lastDay: last ? iso(last) : null };
 }

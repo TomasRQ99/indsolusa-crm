@@ -11,6 +11,7 @@ import { dayOf, FAMILY, hm, iso, parseWeek, weekStartOf } from "@/lib/week-rules
 import { FamIcon } from "../BlockDialog";
 import { ProtectButton, WeekAsk } from "./WeekCloseActions";
 import { MondayReview } from "./MondayReview";
+import { LeaderReportNote } from "../informe-equipo/LeaderReportNote";
 
 // MI SEMANA · «Cierre de la semana» (owner's document §25–§27): planned against real time in each family, what the
 // week produced against the person's own average, and «Oportunidades de mejora» told as questions. It is the
@@ -141,6 +142,7 @@ export default async function CierreSemanaPage({ searchParams }: { searchParams:
             ))}
           </ul>
         )}
+        <LeaderReportNote userId={user.id} week={c.start} es={es} about="close" className="src" />
       </section>
 
       {c.notes.length > 0 && (

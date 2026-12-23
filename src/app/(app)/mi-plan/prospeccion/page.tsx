@@ -12,6 +12,7 @@ import { dayOf, iso, parseWeek, weekStartOf } from "@/lib/week-rules";
 import { OutlookNote } from "@/components/OutlookNote";
 import { MondayBoard } from "./MondayBoard";
 import { MondayPerson } from "./MondayPerson";
+import { LeaderReportNote } from "../informe-equipo/LeaderReportNote";
 
 // LUNES DE PROSPECCIÓN (owner, 2026-12-22): the person's weekly commitment to prospect and plan the week, the session
 // of that week, four short lists to look at and the objectives of the week. It lives inside Mi semana: the commitment
@@ -74,6 +75,7 @@ export default async function LunesProspeccionPage({ searchParams }: { searchPar
             <span>{t("tu líder, Dirección Comercial y Gerencia", "your leader, the Commercial Director and Management")}</span>
           </div>
           <p className="lt-own-p">{i.es ? OWN_ROW.es : OWN_ROW.en} <span data-seen-by>{seenBy(leaders, i.es)}</span></p>
+          <LeaderReportNote userId={user.id} week={week.start} es={i.es} about="monday" className="lt-own-p" />
           <ul className="lt-list"><MondayPerson p={row} es={i.es} own /></ul>
         </section>
       )}

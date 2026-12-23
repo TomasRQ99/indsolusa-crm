@@ -82,6 +82,7 @@ model User {
   workCloses         WorkClose[]           @relation("WorkCloseOf")
   workGoals          WorkGoal[]            @relation("WorkGoalOf")
   weekMails          WeekMailSend[]        @relation("WeekMailTo")
+  weekReports        WeekReport[]          @relation("WeekReportOf")
   /// the phone under this person's name in the emails they send from SOLU; empty = the company's
   signaturePhone     String?
   /// Authorisation level of the person (company ranges by level): EMPRENDEDOR | JUNIOR | SENIOR, or null when not set
@@ -1120,6 +1121,27 @@ model WeekMailSend {
 
   @@unique([kind, week, userId])
   @@index([week, status])
+}
+
+/// Informe semanal de mi equipo (Email 2): the report about one person and week — the facts SOLU calculated and
+/// the suggestions — kept as it went out, so the leader and the person discuss the same figures.
+model WeekReport {
+  id        String    @id @default(cuid())
+  /// the Monday of the week the report is about
+  week      DateTime
+  userId    String
+  user      User      @relation("WeekReportOf", fields: [userId], references: [id], onDelete: Cascade)
+  /// PersonReport (week-report-rules.ts): only what a leader may read of the person, never agenda, blocks or notes
+  data      Json
+  /// where the suggestions come from: AI | RULES | FAILED | OFF | FEW | AWAY
+  aiState   String
+  /// set when the report first goes out in an email: from then on nothing in it changes
+  frozenAt  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([week, userId])
+  @@index([userId, week])
 }
 
 model Activity {
@@ -5599,6 +5621,8 @@ model DevelopmentMeeting {
   notes         String?
   /// the agenda as it stood when the meeting was closed
   agenda        Json?
+  /// «Preparar conversación»: the points of the weekly report chosen as this conversation's agenda
+  points        Json?
   planId        String?
   /// 0 | 30 | 60 | 90 when it is a checkpoint of the cycle
   checkpointDay Int?

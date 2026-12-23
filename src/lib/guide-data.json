@@ -328,7 +328,7 @@
     "Con el envío diario encendido: para dejar de recibirlo, haz clic en «Dejar de recibirlo por correo». Para recibirlo otra vez, haz clic en «Volver a recibirlo por correo».",
     "Si eres de Gerencia: en «Envíos automáticos para todo el equipo» marca «Enviar a cada persona su panorama cada día hábil» y «Enviar al líder el panorama de su equipo una vez por semana», o desmárcalos, y haz clic en «Guardar envíos»."
    ],
-   "expect": "Los dos envíos automáticos empiezan apagados: Gerencia los enciende en esta pantalla. «Enviármelo ahora» y «Compartir con mi líder ahora» funcionan aunque estén apagados. Encendido, el correo diario sale desde las 7:00 a. m. (hora de Colombia) y solo si hay algo registrado a tu nombre. El semanal lo recibe tu líder o tu mentor; si no hay un líder registrado, lo recibe Dirección Comercial o Gerencia por su cargo. Si dice «Falta: tu líder», Gerencia lo registra en EQUIPO → Claridad de roles. Dejar de recibir el correo diario no cambia el envío semanal a tu líder. Estos correos son internos: ningún cliente los recibe."
+   "expect": "Los dos envíos automáticos empiezan apagados: Gerencia los enciende en esta pantalla. «Enviármelo ahora» y «Compartir con mi líder ahora» funcionan aunque estén apagados. Encendido, el correo diario sale desde las 7:00 a. m. (hora de Colombia) y solo si hay algo registrado a tu nombre. El semanal lo recibe tu líder o tu mentor; si no hay un líder registrado, lo recibe Dirección Comercial o Gerencia por su cargo. Si dice «Falta: tu líder», Gerencia lo registra en EQUIPO → Claridad de roles. Dejar de recibir el correo diario no cambia el envío semanal a tu líder. Estos correos son internos: ningún cliente los recibe. Si «Informe semanal de mi equipo» está encendido, quien ya te recibe en ese informe no recibe además tu panorama en el correo semanal: el informe enlaza tu panorama, y «Una vez por semana» lo dice."
   },
   {
    "id": "panorama-equipo",
@@ -446,7 +446,7 @@
     "«Oportunidades de mejora» muestra hasta tres hechos de tu propio registro, cada uno con una pregunta. Si te sirve, [[Proteger 2 bloques de 1 hora]] reserva una hora en dos días distintos de la próxima semana (si ya los protegiste, dice «Ya protegido para la próxima semana» y [[Ver en Mi semana]] te lleva a ellos); [[Revisar mi reserva en Mi perfil]] y [[Planear la próxima semana]] te llevan a donde se decide. [[Ver tu camino de los últimos 90 días]] abre Mejora.",
     "Al final, «Cerrar la semana» hace la misma pregunta del día: [[🎙 Hablar]], [[Escribir]] o [[No, cerrar semana]]. Lo que anotaste al cerrar cada día también aparece en esta página."
    ],
-   "expect": "Los promedios son tuyos (hasta 8 semanas atrás, o las que lleves en SOLU) y nunca se compara a una persona con otra. Con poca historia SOLU pregunta poco, para no decir algo injusto. «Proteger 2 bloques» no usa tu reserva para urgencias. La semana en curso se completa a medida que pasan los días."
+   "expect": "Los promedios son tuyos (hasta 8 semanas atrás, o las que lleves en SOLU) y nunca se compara a una persona con otra. Con poca historia SOLU pregunta poco, para no decir algo injusto. «Proteger 2 bloques» no usa tu reserva para urgencias. La semana en curso se completa a medida que pasan los días. Si «Informe semanal de mi equipo» está encendido, bajo «OPORTUNIDADES DE MEJORA» se lee quién recibe ese informe, que incluye lo que SOLU te señala ahí; lo que escribes al cerrar no se incluye."
   },
   {
    "id": "semana-equipo",
@@ -553,7 +553,7 @@
     "Ahí lees quién la lee (tu líder por su nombre, Dirección Comercial y Gerencia) y «Tu fila»: «Tiempo comprometido», «Tiempo real de la sesión», «Sesión del lunes», «Objetivos y resultado» y «Cierre de la semana».",
     "Haz clic en «Ver los objetivos de la semana» y en «Tus semanas anteriores» para leer el detalle, tal como lo ven."
    ],
-   "expect": "Es la misma fila que aparece en «Lunes de prospección de mi equipo» para quien te acompaña. Nada más sale de tu pantalla: ni tu agenda, ni tus otros bloques, ni lo que escribes en «¿Qué pasó?», ni tus notas de cierre. De cada objetivo ven el resultado que tú confirmaste; mientras no lo confirmes aparece «Por confirmar», y no ven lo que SOLU te propone. Si no tienes un líder registrado en Equipo, la leen Dirección Comercial y Gerencia. El mismo enlace «Ver lo que ven de mí» está en «Cierre de la semana», bajo tu revisión."
+   "expect": "Es la misma fila que aparece en «Lunes de prospección de mi equipo» para quien te acompaña. Nada más sale de tu pantalla: ni tu agenda, ni tus otros bloques, ni lo que escribes en «¿Qué pasó?», ni tus notas de cierre. De cada objetivo ven el resultado que tú confirmaste; mientras no lo confirmes aparece «Por confirmar», y no ven lo que SOLU te propone. Si no tienes un líder registrado en Equipo, la leen Dirección Comercial y Gerencia. El mismo enlace «Ver lo que ven de mí» está en «Cierre de la semana», bajo tu revisión. Si «Informe semanal de mi equipo» está encendido, debajo se lee quién recibe además ese informe, que incluye tu semana, con el enlace «Ver lo que reciben de mí»."
   },
   {
    "id": "semana-correo",
@@ -563,15 +563,81 @@
    "why": "El último día hábil de tu semana SOLU te escribe un correo con tu semana: tus objetivos, tu sesión del lunes, lo que produjo la semana frente a tu propio promedio, lo que necesita tu atención y lo que viene. En esta pantalla lo ves antes de que llegue, te lo envías y decides si lo recibes.",
    "steps": [
     "Haz clic en la barra de búsqueda de arriba, escribe «mi semana por correo» y presiona Enter. También llegas con el enlace «Abrir Mi semana por correo», al pie de cada correo.",
-    "En «Cómo y cuándo llega» lee «Para todo el equipo»: dice «Encendido» o «Apagado». «Cuándo sale» dice la hora y qué día te toca esta semana; «A quién», quiénes lo reciben; «Ese día», qué pasa con el Correo de la tarde; «Desde dónde», de qué correo sale y a cuál te llega.",
+    "En «Cómo y cuándo llega» lee «Para todo el equipo»: dice «Encendido» o «Apagado». «Cuándo sale» dice la hora y qué día te toca esta semana; «A quién», quiénes lo reciben; «Ese día», qué pasa con el Correo de la tarde; «Desde dónde», de qué correo sale y a cuál te llega. Si aparece «Lo que recibe tu líder», dice quién recibe aparte el informe semanal del equipo, que incluye tu semana.",
     "Baja a «Tu semana, como saldría ahora»: ves el «Asunto», la «Semana» y el correo tal como saldría en este momento. Con [[Computador]] y [[Teléfono]] lo ves como se lee en cada uno.",
     "Para recibirlo ya en tu bandeja de entrada, haz clic en [[Enviármelo ahora]].",
-  "Para ver un correo que ya salió, baja a «Correos anteriores» y haz clic en su semana: lo ves tal como salió ese día. Para regresar, haz clic en [[Volver a esta semana]].",
+    "Para ver un correo que ya salió, baja a «Correos anteriores» y haz clic en su semana: lo ves tal como salió ese día. Para regresar, haz clic en [[Volver a esta semana]].",
     "Para no recibir el envío automático, en «Tu correo» haz clic en [[Dejar de recibirlo por correo]]. Para recibirlo otra vez, haz clic en [[Volver a recibirlo por correo]].",
     "Si eres de Gerencia: en «Para todo el equipo» haz clic en [[Encender Mi semana por correo]]; para detenerlo, en [[Apagar Mi semana por correo]].",
     "Si eres de Gerencia: baja a «Envíos automáticos». Cada persona aparece con su estado: «Enviado», «Enviando», «No se sabe si salió» o «No salió». En un envío que quedó en duda o que no salió, haz clic en [[Volver a enviar]] o en [[Dejar así]]."
    ],
-   "expect": "«Mi semana por correo» empieza apagado: lo enciende Gerencia. «Enviármelo ahora» funciona aunque esté apagado, llega solo a tu correo y no cuenta como el envío de la semana. Encendido, a cada persona le sale el último día hábil de su semana a la «Hora del cierre diario de gestión» de la empresa (17:00, hora de Colombia), una sola vez: si el viernes es festivo o tienes una ausencia aprobada, sale tu último día de trabajo de esa semana; si estás ausente toda la semana o no hay nada registrado, no sale. Ese día no te llega el Correo de la tarde. Trae, en este orden y solo lo que tenga datos: la semana en una frase, «Tus objetivos», «Tu sesión del lunes», «Lo que produjo tu semana» (frente a tu propio promedio y a tu meta del mes), «Tu tiempo por familia», «Necesita tu atención» (máximo cinco), «Oportunidades» (máximo tres por lista), «Lo que hiciste bien, y una mejora» y «La próxima semana». Si no has cerrado la semana, el botón principal del correo es «Cerrar mi semana». No usa IA. Cada quien recibe solo el suyo: en «Envíos automáticos» Gerencia ve nombres y estados, nunca el correo de otra persona. Si un envío queda en duda, SOLU no lo repite solo; «Volver a enviar» solo aparece mientras esa semana no ha terminado. Cada correo que sale queda guardado como salió: lo que cambie después en SOLU no lo cambia, y solo tú puedes abrir los tuyos en «Correos anteriores»."
+   "expect": "«Mi semana por correo» empieza apagado: lo enciende Gerencia. «Enviármelo ahora» funciona aunque esté apagado, llega solo a tu correo y no cuenta como el envío de la semana. Encendido, a cada persona le sale el último día hábil de su semana a la «Hora del cierre diario de gestión» de la empresa (17:00, hora de Colombia), una sola vez: si el viernes es festivo o tienes una ausencia aprobada, sale tu último día de trabajo de esa semana; si estás ausente toda la semana o no hay nada registrado, no sale. Ese día no te llega el Correo de la tarde. Trae, en este orden y solo lo que tenga datos: la semana en una frase, «Tus objetivos», «Tu sesión del lunes», «Lo que produjo tu semana» (frente a tu propio promedio y a tu meta del mes), «Tu tiempo por familia», «Necesita tu atención» (máximo cinco), «Oportunidades» (máximo tres por lista), «Lo que hiciste bien, y una mejora» y «La próxima semana». Si «Informe semanal de mi equipo» está encendido y alguien recibe el tuyo, al final trae «Lo que recibe tu líder»: quién lo recibe, qué día, qué incluye de ti y el enlace «Ver lo que reciben de mí». Si no has cerrado la semana, el botón principal del correo es «Cerrar mi semana». No usa IA. Cada quien recibe solo el suyo: en «Envíos automáticos» Gerencia ve nombres y estados, nunca el correo de otra persona. Si un envío queda en duda, SOLU no lo repite solo; «Volver a enviar» solo aparece mientras esa semana no ha terminado. Cada correo que sale queda guardado como salió: lo que cambie después en SOLU no lo cambia, y solo tú puedes abrir los tuyos en «Correos anteriores»."
+  },
+  {
+   "id": "informe-equipo",
+   "m": "midia",
+   "t": "Informe semanal de mi equipo: leer el informe de las personas que lideras y abrir el de cada una",
+   "path": "MI DÍA → Mi semana → Informe semanal de mi equipo (quien lidera personas y Gerencia)",
+   "why": "El primer día hábil de cada semana SOLU te envía un informe para preparar la conversación con cada persona que lideras: los hechos de su semana, algo para reconocer, una o dos sugerencias y dos o tres preguntas. En esta pantalla lees el mismo informe, abres el informe completo de cada persona y lees las semanas anteriores.",
+   "steps": [
+    "Haz clic en la barra de búsqueda de arriba, escribe «informe semanal de mi equipo» y presiona Enter. También llegas con el botón «Abrir el informe en SOLU» del correo.",
+    "En «Cómo y cuándo llega» lee «El informe»: dice «Encendido» o «Apagado». «Cuándo sale» dice el día y la hora del próximo; «Quién lo recibe» y «Tú», a quiénes recibes; «La IA», si está «Disponible» o «Apagada»; «Qué incluye de cada persona», lo que trae y lo que nunca trae.",
+    "Baja a la tarjeta de la semana. Si dice que el informe de esta semana todavía no está preparado, haz clic en [[Ver la vista previa]] para leerlo con las cifras de este momento.",
+    "En «Informe completo de cada persona» cada persona tiene una etiqueta que dice de dónde salen sus sugerencias: «Con sugerencia de IA», «Reglas fijas de SOLU», «La IA no respondió: reglas fijas», «IA apagada: reglas fijas», «Todavía no hay datos suficientes» o «Fuera la mayor parte de la semana».",
+    "En «El correo, como se lee» ves el «Asunto» y el informe tal como llega al correo. Con [[Computador]] y [[Teléfono]] lo ves como se lee en cada uno.",
+    "Haz clic en el nombre de una persona para abrir su informe completo. Lees, en este orden: «Hechos» (objetivos de la semana, sesión del lunes, resultados, últimas semanas, en riesgo y tiempo planeado por familia), «Fortaleza para reconocer», «Sugerencias», «Para conversar» y «Seguimiento».",
+    "Al final del informe de la persona, haz clic en «Lo que SOLU calculó» para ver la lista completa de hechos: es todo lo que recibe la IA.",
+    "Para leer una semana anterior, haz clic en ella junto a «Semanas:»."
+   ],
+   "expect": "Gerencia recibe a todas las personas que trabajan en SOLU; quien lidera personas, incluida Dirección Comercial, recibe solo a las suyas. Nadie recibe un informe sobre sí mismo, y las personas de ejemplo no reciben ni aparecen. Sale el primer día hábil de la semana a las 7:00 (hora de Colombia), sobre la semana que terminó: si el lunes es festivo sale el martes, y si ese día tienes una ausencia aprobada, tu primer día de trabajo de esa semana. Arriba trae «El equipo en un minuto»: los resultados del equipo frente a su propio promedio y su meta, hasta tres cosas para reconocer y tres que necesitan tu atención, y quién no ha cerrado la semana o no tiene compromiso. Después, una sección por persona en orden alfabético. SOLU calcula todas las cifras; la IA solo redacta sugerencias y preguntas a partir de ellas, cada una dice qué hechos usa y va marcada como «Sugerencia de IA». Sobre una persona con menos de 4 semanas de registros dice «Todavía no hay datos suficientes». Con la IA apagada o si falla, el informe sale igual con las reglas fijas de SOLU, y lo dice. Nunca incluye la agenda de nadie, sus bloques, los títulos o notas de sus bloques, ni lo que escribe al cerrar su día o su semana. No tiene puntajes, clasificaciones ni comparaciones entre personas. Cuando el informe sale, sus cifras quedan fijas: tú y la persona leen las mismas, aunque algo cambie después. «Seguimiento» muestra solo las conversaciones entre tú y esa persona. Si no lideras a nadie, la pantalla lo dice y no muestra a ninguna persona."
+  },
+  {
+   "id": "informe-conversacion",
+   "m": "midia",
+   "t": "Informe semanal de mi equipo: preparar la conversación 1:1 con una persona",
+   "path": "MI DÍA → Mi semana → Informe semanal de mi equipo → Preparar conversación (quien lidera personas y Gerencia)",
+   "why": "Con el informe a la vista conviertes sus puntos en la agenda de una conversación 1:1 en EQUIPO. Tú eliges la fecha y qué puntos llevar; nada se crea hasta que lo confirmas.",
+   "steps": [
+    "Abre «Informe semanal de mi equipo»: escribe su nombre en la barra de búsqueda de arriba y presiona Enter. En «Informe completo de cada persona», haz clic en [[Preparar conversación]] junto a la persona. También llegas con el botón «Preparar conversación» del correo.",
+    "En «Preparar conversación» elige la «Fecha de la conversación»: de hoy en adelante, dentro de los próximos 90 días. SOLU propone el siguiente día hábil.",
+    "En «Puntos para la agenda» vienen marcados los puntos del informe, cada uno con su etiqueta: «Reconocer», «Sugerencia de IA» o «Regla fija de SOLU», «Objetivo sin terminar», «En riesgo» y «Pregunta». Desmarca los que no quieras llevar; debe quedar al menos uno.",
+    "Haz clic en [[Crear la conversación 1:1]]. SOLU abre la conversación en EQUIPO con el mensaje «Conversación programada.».",
+    "En la conversación, «PUNTOS DEL INFORME SEMANAL» muestra los puntos que elegiste, de qué semana vienen y quién los eligió. Con [[Abrir ese informe]] vuelves al informe de esa semana."
+   ],
+   "expect": "Nada se crea hasta que haces clic en «Crear la conversación 1:1». La conversación queda en EQUIPO → Conversaciones como un 1:1 entre tú y la persona: los dos la ven, con sus puntos, tal como se leían al prepararla. Si eliges una fecha pasada o a más de 90 días, o no dejas ningún punto marcado, un recuadro rojo lo dice y no se crea nada. Si ya tienen una conversación programada, la pantalla lo avisa y la enlaza con «Abrirla». Solo quien lidera a la persona, o Gerencia, puede prepararla; la persona, en su propia página, no ve «Preparar conversación» ni «Seguimiento». SOLU no envía ningún correo al crearla."
+  },
+  {
+   "id": "informe-sobre-mi",
+   "m": "midia",
+   "t": "Lo que recibe tu líder sobre tu semana: lee tú también ese informe",
+   "path": "MI DÍA → Mi semana → Informe semanal de mi equipo → Lo que recibe tu líder",
+   "why": "Lo que se escribe sobre ti lo puedes leer tú. Cuando «Informe semanal de mi equipo» está encendido, quien te lidera y Gerencia reciben cada semana un informe que incluye tu semana. Aquí lees exactamente lo mismo: los mismos hechos, las mismas sugerencias y las mismas preguntas.",
+   "steps": [
+    "Haz clic en la barra de búsqueda de arriba, escribe «informe semanal de mi equipo» y presiona Enter.",
+    "En «Cómo y cuándo llega», en «Tú», lee quién recibe el informe sobre ti y haz clic en [[Ver lo que reciben de mí]]. El mismo enlace está en el correo «Mi semana por correo», en su pantalla, en «LO QUE VEN DE TI» de Lunes de prospección y en «OPORTUNIDADES DE MEJORA» del Cierre de la semana.",
+    "Se abre «Lo que recibe tu líder sobre tu semana». En «Quién lo recibe» lees quién lo recibe, qué incluye y qué nunca incluye.",
+    "Debajo lees el informe: «Hechos», «Fortaleza para reconocer», «Sugerencias» y «Para conversar». Lo que escribió la IA lleva la etiqueta «Sugerencia de IA».",
+    "Al final, haz clic en «Lo que SOLU calculó» para ver la lista completa de hechos: es todo lo que recibe la IA, sin tu nombre.",
+    "Para leer una semana anterior, haz clic en ella junto a «Semanas:»."
+   ],
+   "expect": "Es el mismo informe que recibe quien te lidera, con las mismas cifras: cuando el informe sale, las cifras quedan fijas y los dos leen las mismas. Incluye tus objetivos y cómo quedaron, el tiempo comprometido y real de tu sesión del lunes, tus resultados frente a tu propio promedio y tu meta, lo que está en riesgo, cómo planeaste tu tiempo por familia y lo que las reglas de SOLU te señalaron en tu cierre. Nunca incluye tu agenda, tus bloques, sus títulos o notas, ni lo que escribes en «¿Qué pasó?» o al cerrar tu día y tu semana. No tiene puntajes ni te compara con otras personas. La IA no recibe tu nombre, tu cargo, fechas, clientes, el texto de tus objetivos ni tus ausencias. No ves «Seguimiento» ni «Preparar conversación»: son de quien lidera. Solo tú, quien te lidera y Gerencia pueden abrir esta página; a cualquier otra persona SOLU le dice que no existe. Si el informe está apagado, la página dice que hoy nadie recibe un informe sobre ti y muestra cómo se leería."
+  },
+  {
+   "id": "informe-gerencia",
+   "m": "midia",
+   "t": "Informe semanal de mi equipo: encenderlo, probarlo y revisar los envíos (Gerencia)",
+   "path": "MI DÍA → Mi semana → Informe semanal de mi equipo (solo Gerencia)",
+   "why": "El informe empieza apagado. Gerencia lo ve antes de que salga, se envía una prueba solo a sí misma, lo enciende para todos y revisa cómo le fue a cada envío.",
+   "steps": [
+    "Haz clic en la barra de búsqueda de arriba, escribe «informe semanal de mi equipo» y presiona Enter.",
+    "Baja a la tarjeta de la semana y haz clic en [[Ver la vista previa]]: lees el informe con las cifras de este momento, sin que nada quede guardado y sin usar la IA.",
+    "Para recibirlo en tu bandeja de entrada, haz clic en [[Enviármelo ahora]], debajo del correo.",
+    "Para encenderlo, sube a «Cómo y cuándo llega» y, en «El informe», haz clic en [[Encender el informe del equipo]]. Para detenerlo, haz clic en [[Apagar el informe del equipo]].",
+    "Baja a «Envíos automáticos». Una línea dice cuántos informes están preparados y de dónde salen sus sugerencias. Cada persona que lo recibió aparece con su estado: «Enviado», «Enviando», «No se sabe si salió» o «No salió».",
+    "En un envío que quedó en duda o que no salió, haz clic en [[Volver a enviar]] o en [[Dejar así]].",
+    "Para ver cuánto ha costado la IA, en «La IA» haz clic en «Ver el uso y el costo en Administración → Inteligencia artificial»: la fila se llama «Sugerencias del informe semanal del equipo»."
+   ],
+   "expect": "«Informe semanal de mi equipo» empieza apagado y se enciende aparte de «Mi semana por correo»: solo Gerencia lo enciende o lo apaga. Apagado, no sale ningún informe, no se prepara nada y la IA no se usa. «Enviármelo ahora» funciona aunque esté apagado, llega solo a tu correo, no deja registro, no fija las cifras y no cuenta como el envío de la semana. Encendido, los hechos y las sugerencias se preparan el primer día hábil de la semana desde las 5:00 y el informe sale desde las 7:00 (hora de Colombia), una sola vez por persona y por semana, aunque el servidor se reinicie. Si lo enciendes después de esa hora, el primero sale la semana siguiente: «Próximo» dice el día. El fallo de una persona no detiene a las demás. Si un envío queda en duda, SOLU no lo repite solo; «Volver a enviar» solo aparece mientras no ha pasado la semana de ese informe. En «Envíos automáticos» solo se ven nombres y estados. Ese día «Mi panorama» ya no repite en su correo semanal a las personas que vienen en este informe: un solo correo sobre cada persona. La IA recibe solo cifras y hechos cortos, con la persona como «[PERSONA]»; SOLU verifica cada cifra que la IA escribe y descarta lo que no coincide. Su uso queda registrado aparte en Administración → Inteligencia artificial."
   },
   {
    "id": "tasks",
@@ -2474,11 +2540,11 @@
    "why": "El 1:1, la mentoría y los puntos de control de los días 0, 30, 60 y 90, con la agenda ya armada.",
    "steps": [
     "En «Programar una conversación», elige el tipo, la fecha y con quién, y haz clic en [[Programar]].",
-    "Ábrela: la agenda trae los compromisos pendientes, el foco actual y la evidencia nueva desde la última vez.",
+    "Ábrela: la agenda trae los compromisos pendientes, el foco actual y la evidencia nueva desde la última vez. Si se preparó desde «Informe semanal de mi equipo», encima de la agenda aparece «PUNTOS DEL INFORME SEMANAL» con los puntos elegidos.",
     "Durante la conversación, agrega los compromisos que salgan.",
     "Al terminar, escribe lo conversado, la fecha de la próxima y haz clic en [[Cerrar]]."
    ],
-   "expect": "No se cierra sin la próxima conversación o el motivo de que no haga falta. La agenda queda guardada como estaba. Solo las dos personas de la conversación pueden abrirla."
+   "expect": "No se cierra sin la próxima conversación o el motivo de que no haga falta. La agenda queda guardada como estaba. Solo las dos personas de la conversación pueden abrirla. Los puntos del informe semanal quedan guardados como se leían al preparar la conversación, y los dos los ven."
   },
   {
    "id": "eq-feedback",

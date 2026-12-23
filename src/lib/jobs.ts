@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { briefDue } from "./gerencia-rules";
 import { panoramaDue } from "./panorama-rules";
+import { reportPrepDue, teamRoundDue } from "./week-report-rules";
 
 // Durable worker (decision 2026-11-10). Render's free plan has no background processes, so a free GitHub
 // schedule calls POST /api/worker every 15 minutes with a key. Each call:
@@ -14,9 +15,10 @@ import { panoramaDue } from "./panorama-rules";
 // Every call is recorded in WorkerRun. Nothing here sends money. The emails it sends on its own are all internal,
 // never to a customer: the monthly reminder to Gerencia that the Business Pulse is ready (decision 2026-11-11), the
 // executive close, each person's evening email (the day's closing, 2026-12-23), each person's panorama with its
-// weekly copy to the leader (2026-12-18) and each person's email of their own week (2026-12-23).
+// weekly copy to the leader (2026-12-18), each person's email of their own week (2026-12-23) and the weekly report
+// of the team to whoever leads people and to Gerencia (2026-12-23).
 
-export const JOB_KINDS = ["MAIL_REPLIES", "CUSTOMER_MAIL", "CATALOG_SYNC", "PAY_BEHAVIOR", "PAY_BEHAVIOR_ALL", "HOUSEKEEPING", "PULSE_REMINDER", "ADMIN_DAILY", "GERENCIA_DAILY", "GERENCIA_BRIEF", "FX_RATES", "BUDGET_EVENING", "PANORAMA", "WEEK_MAIL", "WEEK_MAIL_ONE"] as const;
+export const JOB_KINDS = ["MAIL_REPLIES", "CUSTOMER_MAIL", "CATALOG_SYNC", "PAY_BEHAVIOR", "PAY_BEHAVIOR_ALL", "HOUSEKEEPING", "PULSE_REMINDER", "ADMIN_DAILY", "GERENCIA_DAILY", "GERENCIA_BRIEF", "FX_RATES", "BUDGET_EVENING", "PANORAMA", "WEEK_MAIL", "WEEK_MAIL_ONE", "WEEK_REPORT", "WEEK_REPORT_ONE", "WEEK_TEAM", "WEEK_TEAM_ONE"] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 export const JOB_LABEL: Record<JobKind, [string, string]> = {
@@ -35,6 +37,10 @@ export const JOB_LABEL: Record<JobKind, [string, string]> = {
   PANORAMA: ["Enviar Mi panorama: a cada persona cada día hábil y a su líder una vez por semana", "Send My outlook: to each person every working day and to their leader once a week"],
   WEEK_MAIL: ["Preparar «Mi semana por correo»: una tarea por cada persona a la que le toca hoy (si está encendido)", "Prepare “My week by email”: one job for each person due today (when turned on)"],
   WEEK_MAIL_ONE: ["Enviar a una persona el correo de su semana, una sola vez", "Send one person the email of their week, once"],
+  WEEK_REPORT: ["Preparar el «Informe semanal de mi equipo»: una tarea por persona, antes de la hora de envío (si está encendido)", "Prepare “My team's weekly report”: one job per person, before sending time (when turned on)"],
+  WEEK_REPORT_ONE: ["Preparar el informe semanal de una persona: sus hechos y las sugerencias de la IA", "Prepare one person's weekly report: their facts and the AI's suggestions"],
+  WEEK_TEAM: ["Enviar el «Informe semanal de mi equipo»: una tarea por cada líder al que le toca hoy (si está encendido)", "Send “My team's weekly report”: one job for each leader due today (when turned on)"],
+  WEEK_TEAM_ONE: ["Enviar a un líder el informe semanal de su equipo, una sola vez", "Send one leader the weekly report of their team, once"],
 };
 
 /** Slot keys contain "@": they stay forever (a slot runs once). Plain keys are released when the job ends. */
@@ -119,6 +125,22 @@ const HANDLERS: Record<JobKind, Handler> = {
     const { weekMailJob } = await import("./week-mail");
     return weekMailJob(p);
   },
+  async WEEK_REPORT() {
+    const { weekReportRound } = await import("./week-report");
+    return weekReportRound();
+  },
+  async WEEK_REPORT_ONE(p) {
+    const { weekReportJob } = await import("./week-report");
+    return weekReportJob(p);
+  },
+  async WEEK_TEAM() {
+    const { teamMailRound } = await import("./week-report");
+    return teamMailRound();
+  },
+  async WEEK_TEAM_ONE(p) {
+    const { teamMailJob } = await import("./week-report");
+    return teamMailJob(p);
+  },
   async FX_RATES() {
     const { refreshMarket } = await import("./fx-market");
     const r = await refreshMarket();
@@ -156,6 +178,13 @@ export async function planRecurring(now = new Date()) {
   // Working days from 7 in the morning, company time: each person's outlook; the job reads the switches itself.
   const pan = panoramaDue(now);
   if (pan) await enqueue("PANORAMA", {}, { dedupeKey: `PANORAMA@${pan.day}`, maxAttempts: 1 });
+  // The team's weekly report. From 5:00 on the company's first working day of the week the reports of the week
+  // that ended are prepared, one job per person; from 7:00 on every working day one job per recipient whose first
+  // working day of the week is today. Both jobs read the switch themselves.
+  const prep = reportPrepDue(now);
+  if (prep) await enqueue("WEEK_REPORT", {}, { dedupeKey: `WEEK_REPORT@${prep.day}`, maxAttempts: 2 });
+  const team = teamRoundDue(now);
+  if (team) await enqueue("WEEK_TEAM", {}, { dedupeKey: `WEEK_TEAM@${team}`, maxAttempts: 2 });
   // Once a month, in its first week: the month that just ended is ready to issue.
   if (now.getUTCDate() <= 7) await enqueue("PULSE_REMINDER", {}, { dedupeKey: `PULSE_REMINDER@${day.slice(0, 7)}`, maxAttempts: 3 });
 }

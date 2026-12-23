@@ -44,10 +44,11 @@ export const WEEK_MAIL = {
 // ---------- The switch ----------
 
 /** `own`: Email 1 for the whole team. `off`: the people who stopped their own. `by` / `at`: who last changed the
- *  switch for the team, and when (a person stopping their own does not count). */
-export type WeekMailSettings = { own: boolean; off: string[]; by: string | null; at: string | null };
-/** It starts off: Gerencia turns it on after seeing the screen (owner's document, «Sending»). */
-export const DEFAULT_WEEK_MAIL: WeekMailSettings = { own: false, off: [], by: null, at: null };
+ *  switch for the team, and when (a person stopping their own does not count). `team`: Email 2, the report for
+ *  whoever leads people and for Gerencia, with its own `teamBy` / `teamAt`. */
+export type WeekMailSettings = { own: boolean; off: string[]; by: string | null; at: string | null; team: boolean; teamBy: string | null; teamAt: string | null };
+/** Both start off: Gerencia turns each one on separately after seeing its screen (owner's document, «Sending»). */
+export const DEFAULT_WEEK_MAIL: WeekMailSettings = { own: false, off: [], by: null, at: null, team: false, teamBy: null, teamAt: null };
 export function readWeekMailSettings(v: unknown): WeekMailSettings {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   return {
@@ -55,6 +56,9 @@ export function readWeekMailSettings(v: unknown): WeekMailSettings {
     off: Array.isArray(o.off) ? [...new Set(o.off.filter((x): x is string => typeof x === "string" && x.length > 0))] : [],
     by: typeof o.by === "string" && o.by.trim() ? o.by.trim() : null,
     at: typeof o.at === "string" && !Number.isNaN(Date.parse(o.at)) ? o.at : null,
+    team: typeof o.team === "boolean" ? o.team : DEFAULT_WEEK_MAIL.team,
+    teamBy: typeof o.teamBy === "string" && o.teamBy.trim() ? o.teamBy.trim() : null,
+    teamAt: typeof o.teamAt === "string" && !Number.isNaN(Date.parse(o.teamAt)) ? o.teamAt : null,
   };
 }
 
@@ -172,6 +176,9 @@ export type WeekMailInput = {
     /** dates SOLU has on record for next week (a quote that expires, a promised delivery, a payment) */
     dates: { key: string; day: string; lead: string; text: string; href: string | null }[];
   };
+  /** «Lo que recibe tu líder»: only while the team's weekly report is turned on and someone receives this person's.
+   *  Who receives it, the day it goes out, and where the person reads the same in SOLU. */
+  leaderReport?: { names: string[]; gerencia: boolean; day: string; path: string } | null;
 };
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -582,6 +589,20 @@ export function weekMail(i: WeekMailInput, person: { name: string; lang: string 
     }
   }
 
+  // ---------- What my leader receives ----------
+  const lr = i.leaderReport;
+  if (lr && (lr.names.length || lr.gerencia)) {
+    const who = new Intl.ListFormat(es ? "es" : "en", { style: "long", type: "conjunction" }).format([...lr.names, ...(lr.gerencia ? [t("Gerencia", "Management")] : [])]);
+    const many = lr.names.length + (lr.gerencia ? 1 : 0) > 1;
+    head(t("Lo que recibe tu líder", "What your leader receives"));
+    para(t(`El ${dayShort(lr.day, true)}, ${who} ${many ? "reciben" : "recibe"} el informe semanal del equipo, que incluye tu semana.`, `On ${dayShort(lr.day, false)}, ${who} ${many ? "receive" : "receives"} the team's weekly report, which includes your week.`));
+    small(t("De ti incluye: tus objetivos y cómo quedaron, el tiempo comprometido y real de tu sesión del lunes, tus resultados frente a tu propio promedio y tu meta, lo que está en riesgo, cómo planeaste tu tiempo por familia, y lo que las reglas de SOLU te señalaron en tu cierre, con sugerencias y preguntas para conversar contigo.", "About you it includes: your objectives and how they ended, the committed and real time of your Monday session, your results against your own average and goal, what is at risk, how you planned your time by family, and what SOLU's rules pointed out in your closing, with suggestions and questions for a conversation with you."));
+    const not = t("No incluye tu agenda, tus bloques, ni lo que escribes en «¿Qué pasó?» o al cerrar tu día y tu semana.", "It does not include your agenda, your blocks, or what you write under “What happened?” or when closing your day and your week.");
+    const see = t("Ver lo que reciben de mí", "See what they receive about me");
+    text.push(not, ...(link(lr.path) ? [`${see}: ${link(lr.path)}`] : []));
+    row(`<div style="${SMALL}">${esc(not)}${link(lr.path) ? ` ${a(lr.path, see)}` : ""}</div>`);
+  }
+
   // ---------- The foot ----------
   const foot = [
     t("Todo sale de lo registrado en SOLU; lo que no está registrado no aparece. Si algo ya cambió, actualízalo en SOLU.", "Everything comes from what is recorded in SOLU; what is not recorded does not show. If something already changed, update it in SOLU."),
@@ -609,3 +630,6 @@ export function weekMail(i: WeekMailInput, person: { name: string; lang: string 
     + `</table></td></tr></table></body></html>`;
   return { subject, preheader: lead, text: [`${title} · ${span.long}`, "", ...text].join("\n"), html: doc };
 }
+
+/** The look of SOLU's weekly emails, shared with the team's report (week-report-mail.ts). */
+export { C as MAIL_C, FONT as MAIL_FONT, SMALL as MAIL_SMALL, CAPTION as MAIL_CAPTION, LABEL as MAIL_LABEL, esc as mailEsc };

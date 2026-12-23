@@ -27,6 +27,7 @@
     "test:sections": "tsx --tsconfig tsconfig.json scripts/sections.test.mts",
     "test:daymail": "tsx --tsconfig tsconfig.json scripts/day-mail.test.mts",
     "test:weekmail": "tsx --tsconfig tsconfig.json scripts/week-mail.test.mts",
+    "test:weekreport": "tsx --tsconfig tsconfig.json scripts/week-report.test.mts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",

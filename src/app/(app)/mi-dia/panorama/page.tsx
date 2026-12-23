@@ -7,6 +7,9 @@ import { db } from "@/lib/db";
 import { viewablePeople, workPeople } from "@/lib/team-store";
 import { buildPanorama, canSeePanorama, getPanSettings, isSamplePerson, lastPanoramaRound, leadersOf } from "@/lib/panorama";
 import { PAN_HORIZON, PAN_HOUR, byNeed, evaluation, shortVerdict, whenText, type PanItem, type Panorama } from "@/lib/panorama-rules";
+import { getWeekMailSettings } from "@/lib/week-mail";
+import { recipientsOf } from "@/lib/week-report";
+import { WEEK_REPORT_NAME, WEEK_REPORT_PATH } from "@/lib/week-report-rules";
 import { sendMine, setMyMail, setRound, shareWithLeader } from "./actions";
 
 // MI PANORAMA (owner, 2026-12-18): what each person has, what is coming and what to take care of in requests,
@@ -106,6 +109,12 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
   const HOW = { leader: t("líder", "leader"), mentor: t("mentor", "mentor"), role: "" };
   const leaderNames = leaders.map((l) => `${l.name}${HOW[l.how] ? ` (${HOW[l.how]})` : ""}`).join(", ");
   const hour = `${PAN_HOUR}:00 a. m.`;
+  // While «Informe semanal de mi equipo» is on, the weekly email does not repeat this person to whoever already gets
+  // them in that report (one email about each person that morning).
+  const inReport = s.weekly && leaders.length > 0 && (await getWeekMailSettings()).value.team
+    ? await recipientsOf(personId).then((rs) => { const ids = new Set(rs.filter((r) => r.email).map((r) => r.id)); return leaders.filter((l) => ids.has(l.id)); }).catch(() => [])
+    : [];
+  const inReportNames = new Intl.ListFormat(es ? "es" : "en", { style: "long", type: "conjunction" }).format(inReport.map((l) => l.name));
 
   const OK: Record<string, string> = {
     mio: t(`Listo: SOLU te envió tu panorama de hoy a ${user.email}.`, `Done: SOLU sent today's outlook to ${user.email}.`),
@@ -202,6 +211,12 @@ export default async function PanoramaPage({ searchParams }: { searchParams: Pro
               : leaders.length === 0 ? <><b className="pan-miss">{mine ? t("Falta: tu líder.", "Missing: your leader.") : t("Falta: su líder.", "Missing: their leader.")}</b> {t("Nadie lo recibe cada semana. Gerencia lo registra en", "Nobody receives it every week. Management records it in")} <Link href="/equipo/claridad">{t("EQUIPO → Claridad de roles", "TEAM → Role clarity")}</Link>.</>
               : byRole ? <>{t(`El primer día hábil de la semana lo recibe ${leaderNames}, por su cargo (${es ? ROLE_LABEL[leaders[0].role].es : ROLE_LABEL[leaders[0].role].en}), porque no hay un líder registrado.`, `On the first working day of the week it goes to ${leaderNames}, by role (${ROLE_LABEL[leaders[0].role].en}), because no leader is on record.`)} {t("Para que le llegue a otra persona, Gerencia registra el líder en", "For it to reach someone else, Management records the leader in")} <Link href="/equipo/claridad">{t("EQUIPO → Claridad de roles", "TEAM → Role clarity")}</Link>.</>
               : t(`El primer día hábil de la semana lo recibe ${leaderNames}, junto con el de las demás personas que acompaña.`, `On the first working day of the week it goes to ${leaderNames}, together with the other people they accompany.`)}
+            {inReport.length > 0 && (
+              <span className="src pan-foot" data-in-report>
+                {t(`«${WEEK_REPORT_NAME.es}» está encendido: ${inReportNames} ya ${inReport.length === 1 ? "recibe" : "reciben"} ${mine ? "tu" : "su"} semana en ese informe, que enlaza este panorama, así que este correo semanal no se la repite.`, `“${WEEK_REPORT_NAME.en}” is on: ${inReportNames} already ${inReport.length === 1 ? "receives" : "receive"} ${mine ? "your" : "their"} week in that report, which links this outlook, so this weekly email does not repeat it.`)}{" "}
+                <Link href={WEEK_REPORT_PATH}>{t(`Abrir ${WEEK_REPORT_NAME.es}`, `Open ${WEEK_REPORT_NAME.en}`)}</Link>
+              </span>
+            )}
           </dd>
           {last?.doneAt && <><dt>{t("Último envío automático", "Last automatic email")}</dt><dd>{i.date(last.doneAt)}</dd></>}
         </dl>

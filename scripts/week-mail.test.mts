@@ -127,9 +127,10 @@ test("a send left «enviando» because the server stopped reads as uncertain, an
   assert.equal(sendState(row(1, "???"), now), "UNCERTAIN"); // an unknown state is never read as «it did not go out»
 });
 test("settings: it starts off, and a broken value reads as off with nobody stopped", () => {
-  assert.deepEqual(readWeekMailSettings(null), { own: false, off: [], by: null, at: null });
-  assert.deepEqual(readWeekMailSettings({ own: "yes", off: "u1" }), { own: false, off: [], by: null, at: null });
-  assert.deepEqual(readWeekMailSettings({ own: true, off: ["u1", "u1", "", 3], by: " Marcela ", at: "2027-01-20T10:00:00.000Z" }), { own: true, off: ["u1"], by: "Marcela", at: "2027-01-20T10:00:00.000Z" });
+  assert.deepEqual(readWeekMailSettings(null), { own: false, off: [], by: null, at: null, team: false, teamBy: null, teamAt: null });
+  assert.deepEqual(readWeekMailSettings({ own: "yes", off: "u1", team: 1 }), { own: false, off: [], by: null, at: null, team: false, teamBy: null, teamAt: null });
+  assert.deepEqual(readWeekMailSettings({ own: true, off: ["u1", "u1", "", 3], by: " Marcela ", at: "2027-01-20T10:00:00.000Z" }), { own: true, off: ["u1"], by: "Marcela", at: "2027-01-20T10:00:00.000Z", team: false, teamBy: null, teamAt: null });
+  assert.deepEqual(readWeekMailSettings({ team: true, teamBy: " Gloria ", teamAt: "2027-01-22T15:00:00.000Z" }), { own: false, off: [], by: null, at: null, team: true, teamBy: "Gloria", teamAt: "2027-01-22T15:00:00.000Z" }, "the team's report has its own switch");
 });
 test("the email as it went out: what is kept reads back the same email; anything else reads as nothing", () => {
   const kept = JSON.parse(JSON.stringify(freezeWeekMail(input(), "ES", true)));   // as the database gives it back
@@ -420,6 +421,20 @@ test("the email: built for Outlook and a phone — tables, inline styles, one co
   assert.match(m.html, /<meta name="viewport" content="width=device-width,initial-scale=1">/);
   // every mark of state carries its word
   for (const w of ["Cumplido", "Por confirmar", "Riesgo", "Atención", "Bien", "Una mejora"]) assert.ok(m.html.includes(`>${w}</span>`), `the mark «${w}» has no word`);
+});
+
+test("the email: «Lo que recibe tu líder» only while someone receives the person's report, with who, when and what it never includes", () => {
+  assert.ok(!weekMail(input(), laura, { url: URL }).text.includes("LO QUE RECIBE TU LÍDER"));
+  assert.ok(!weekMail(input({ leaderReport: { names: [], gerencia: false, day: "2027-01-25", path: "/x" } }), laura, { url: URL }).text.includes("LO QUE RECIBE TU LÍDER"));
+  const m = weekMail(input({ leaderReport: { names: ["Carlos Ruiz"], gerencia: true, day: "2027-01-25", path: "/mi-plan/informe-equipo/persona/u1" } }), laura, { url: URL });
+  assert.match(m.text, /LO QUE RECIBE TU LÍDER\n.*Carlos Ruiz y Gerencia reciben el informe semanal del equipo, que incluye tu semana\./);
+  assert.match(m.text, /lun(es)?\.? 25/i);
+  assert.match(m.text, /No incluye tu agenda, tus bloques, ni lo que escribes/);
+  assert.ok(m.text.includes(`Ver lo que reciben de mí: ${URL}/mi-plan/informe-equipo/persona/u1`));
+  assert.ok(m.html.includes(`href="${URL}/mi-plan/informe-equipo/persona/u1"`));
+  const one = weekMail(input({ leaderReport: { names: [], gerencia: true, day: "2027-01-26", path: "/x" } }), { name: "Laura Gómez", lang: "EN" }, { url: null });
+  assert.match(one.text, /Management receives the team's weekly report, which includes your week\./);
+  assert.ok(!one.text.includes("See what they receive about me:"));
 });
 
 console.log(passed ? `\n${passed} passed` : "");

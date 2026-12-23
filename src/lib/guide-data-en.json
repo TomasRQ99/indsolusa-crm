@@ -168,7 +168,7 @@
    "“Improvement opportunities” shows up to three facts from your own record, each with a question. If it helps, [[Proteger 2 bloques de 1 hora]] reserves an hour on two different days of next week (if you already protected them, it says “Already protected for next week” and [[Ver en Mi semana]] takes you to them); [[Revisar mi reserva en Mi perfil]] and [[Planear la próxima semana]] take you where it is decided. [[Ver tu camino de los últimos 90 días]] opens Improvement.",
    "At the end, “Close the week” asks the same question as the day: [[🎙 Hablar]], [[Escribir]] or [[No, cerrar semana]]. What you noted when closing each day also shows on this page."
   ],
-  "expect": "The averages are your own (up to 8 weeks back, or the ones you have in SOLU) and nobody is ever compared with anyone else. With little history SOLU asks little, so as not to say something unfair. “Protect 2 blocks” does not use your reserve for urgencies. The week in progress fills in as the days go by."
+  "expect": "The averages are your own (up to 8 weeks back, or the ones you have in SOLU) and nobody is ever compared with anyone else. With little history SOLU asks little, so as not to say something unfair. “Protect 2 blocks” does not use your reserve for urgencies. The week in progress fills in as the days go by. If “My team's weekly report” is on, under “IMPROVEMENT OPPORTUNITIES” you read who receives that report, which includes what SOLU points out to you there; what you write when closing is not included."
  },
  "semana-equipo": {
   "t": "My team's week: capacity, load and where the week of the people you accompany goes",
@@ -254,14 +254,14 @@
    "There you read who reads it (your leader by name, the Commercial Director and Management) and “Your row”: “Committed time”, “Real time of the session”, “Monday session”, “Objectives and result” and “Closing of the week”.",
    "Click “See the objectives of the week” and “Your earlier weeks” to read the detail, just as they see it."
   ],
-  "expect": "It is the same row that shows on “My team's Prospecting Monday” for whoever accompanies you. Nothing else leaves your screen: not your agenda, not your other blocks, not what you write under “What happened?”, not your closing notes. Of each objective they see the result you confirmed; until you confirm it, it shows “To confirm”, and they do not see what SOLU proposes to you. If you have no leader on record in Team, the Commercial Director and Management read it. The same link “See what is seen of me” is on “Closing of the week”, under your review."
+  "expect": "It is the same row that shows on “My team's Prospecting Monday” for whoever accompanies you. Nothing else leaves your screen: not your agenda, not your other blocks, not what you write under “What happened?”, not your closing notes. Of each objective they see the result you confirmed; until you confirm it, it shows “To confirm”, and they do not see what SOLU proposes to you. If you have no leader on record in Team, the Commercial Director and Management read it. The same link “See what is seen of me” is on “Closing of the week”, under your review. If “My team's weekly report” is on, below it you read who also receives that report, which includes your week, with the link “See what they receive about me”."
  },
  "semana-correo": {
   "t": "My week by email: see the email of your week, send it to yourself and choose whether you receive it",
   "why": "On the last working day of your week SOLU writes you an email with your week: your objectives, your Monday session, what the week produced against your own average, what needs your attention and what is coming. On this screen you see it before it arrives, send it to yourself and choose whether you receive it.",
   "steps": [
    "Click the search bar at the top, type “my week by email” and press Enter. You also get here with the link “Open My week by email”, at the foot of every email.",
-   "Under “How and when it arrives” read “For the whole team”: it says “On” or “Off”. “When it goes out” gives the hour and which day is yours this week; “To whom”, who receives it; “That day”, what happens with the Evening email; “From where”, which mailbox it leaves from and where it reaches you.",
+   "Under “How and when it arrives” read “For the whole team”: it says “On” or “Off”. “When it goes out” gives the hour and which day is yours this week; “To whom”, who receives it; “That day”, what happens with the Evening email; “From where”, which mailbox it leaves from and where it reaches you. If “What your leader receives” shows, it says who receives, separately, the team's weekly report, which includes your week.",
    "Go down to “Your week, as it would go out now”: you see the “Subject”, the “Week” and the email exactly as it would go out right now. With [[Computador]] and [[Teléfono]] you see it as it reads on each one.",
    "To receive it in your inbox right now, click [[Enviármelo ahora]].",
    "To see an email that already went out, go down to “Earlier emails” and click its week: you see it exactly as it went out that day. To go back, click [[Volver a esta semana]].",
@@ -269,7 +269,61 @@
    "If you are in Management: under “For the whole team” click [[Encender Mi semana por correo]]; to stop it, [[Apagar Mi semana por correo]].",
    "If you are in Management: go down to “Automatic sends”. Each person shows with their state: “Sent”, “Sending”, “Unknown whether it went out” or “Did not go out”. On a send that is in doubt or did not go out, click [[Volver a enviar]] or [[Dejar así]]."
   ],
-  "expect": "“My week by email” starts turned off: Management turns it on. “Send it to me now” works even when it is off, reaches only your own address and does not count as the week's email. Turned on, each person gets it on the last working day of their week at the company's “Daily management close time” (17:00, Colombia time), once only: if Friday is a holiday or you have an approved absence, it goes out on your last day at work that week; if you are away the whole week or nothing is on record, it does not go out. That day you do not get the Evening email. It carries, in this order and only what has data: the week in one sentence, “Your objectives”, “Your Monday session”, “What your week produced” (against your own average and your goal for the month), “Your time by family”, “Needs your attention” (five at most), “Opportunities” (three per list at most), “What you did well, and one improvement” and “Next week”. If you have not closed the week, the main button of the email is “Close my week”. It uses no AI. Each person receives only their own: under “Automatic sends” Management sees names and states, never another person's email. If a send is in doubt, SOLU does not repeat it by itself; “Send again” shows only while that week is not over. Each email that goes out is kept as it went out: what changes afterwards in SOLU does not change it, and only you can open your own under “Earlier emails”."
+  "expect": "“My week by email” starts turned off: Management turns it on. “Send it to me now” works even when it is off, reaches only your own address and does not count as the week's email. Turned on, each person gets it on the last working day of their week at the company's “Daily management close time” (17:00, Colombia time), once only: if Friday is a holiday or you have an approved absence, it goes out on your last day at work that week; if you are away the whole week or nothing is on record, it does not go out. That day you do not get the Evening email. It carries, in this order and only what has data: the week in one sentence, “Your objectives”, “Your Monday session”, “What your week produced” (against your own average and your goal for the month), “Your time by family”, “Needs your attention” (five at most), “Opportunities” (three per list at most), “What you did well, and one improvement” and “Next week”. If “My team's weekly report” is on and someone receives yours, at the end it carries “What your leader receives”: who receives it, on which day, what it includes about you and the link “See what they receive about me”. If you have not closed the week, the main button of the email is “Close my week”. It uses no AI. Each person receives only their own: under “Automatic sends” Management sees names and states, never another person's email. If a send is in doubt, SOLU does not repeat it by itself; “Send again” shows only while that week is not over. Each email that goes out is kept as it went out: what changes afterwards in SOLU does not change it, and only you can open your own under “Earlier emails”."
+ },
+ "informe-equipo": {
+  "t": "My team's weekly report: read the report on the people you lead and open each person's",
+  "why": "On the first working day of each week SOLU sends you a report to prepare the conversation with each person you lead: the facts of their week, something to recognise, one or two suggestions and two or three questions. On this screen you read the same report, open each person's full report and read the earlier weeks.",
+  "steps": [
+   "Click the search bar at the top, type “my team's weekly report” and press Enter. You also get here with the button “Open the report in SOLU” in the email.",
+   "Under “How and when it arrives” read “The report”: it says “On” or “Off”. “When it goes out” gives the day and hour of the next one; “Who receives it” and “You”, whom you receive; “The AI”, whether it is “Available” or “Off”; “What it includes about each person”, what it carries and what it never carries.",
+   "Go down to the card of the week. If it says this week's report is not prepared yet, click [[Ver la vista previa]] to read it with the figures of this moment.",
+   "Under “Each person's full report” each person has a label that says where their suggestions come from: “With AI suggestion”, “SOLU's fixed rules”, “The AI did not answer: fixed rules”, “AI off: fixed rules”, “Not enough data yet” or “Away most of the week”.",
+   "Under “The email, as it reads” you see the “Subject” and the report exactly as it reaches the mailbox. With [[Computador]] and [[Teléfono]] you see it as it reads on each one.",
+   "Click a person's name to open their full report. You read, in this order: “Facts” (objectives of the week, Monday session, results, last weeks, at risk and planned time by family), “Strength to recognise”, “Suggestions”, “To discuss” and “Follow-up”.",
+   "At the end of the person's report, click “What SOLU calculated” to see the complete list of facts: it is everything the AI receives.",
+   "To read an earlier week, click it next to “Weeks:”."
+  ],
+  "expect": "Management receives everyone who works in SOLU; whoever leads people, Commercial Direction included, receives only their own. Nobody receives a report about themselves, and sample people neither receive nor appear. It goes out on the first working day of the week at 7:00 (Colombia time), about the week that ended: if Monday is a holiday it goes out on Tuesday, and if you have an approved absence that day, on your first day at work that week. At the top it carries “The team in one minute”: the team's results against its own average and goal, up to three things to recognise and three that need your attention, and who has not closed the week or has no commitment. Then one section per person, in alphabetical order. SOLU calculates every figure; the AI only writes suggestions and questions from them, each one says which facts it uses and is labelled “AI suggestion”. About a person with fewer than 4 weeks of records it says “There is not enough data yet”. With the AI off, or if it fails, the report still goes out with SOLU's fixed rules, and says so. It never includes anybody's agenda, their blocks, the titles or notes of their blocks, or what they write when closing their day or their week. It has no scores, rankings or comparisons between people. Once the report goes out its figures are fixed: you and the person read the same ones, even if something changes afterwards. “Follow-up” shows only the conversations between you and that person. If you lead nobody, the screen says so and shows no person."
+ },
+ "informe-conversacion": {
+  "t": "My team's weekly report: prepare the 1:1 conversation with a person",
+  "why": "With the report in front of you, you turn its points into the agenda of a 1:1 conversation in TEAM. You choose the date and which points to take; nothing is created until you confirm.",
+  "steps": [
+   "Open “My team's weekly report”: type its name in the search bar at the top and press Enter. Under “Each person's full report”, click [[Preparar conversación]] next to the person. You also get here with the button “Prepare conversation” in the email.",
+   "Under “Prepare conversation” choose the “Date of the conversation”: from today on, within the next 90 days. SOLU proposes the next working day.",
+   "Under “Points for the agenda” the points of the report come ticked, each with its label: “Recognise”, “AI suggestion” or “SOLU's fixed rule”, “Unfinished objective”, “At risk” and “Question”. Untick the ones you do not want to take; at least one must stay.",
+   "Click [[Crear la conversación 1:1]]. SOLU opens the conversation in TEAM with the message “Conversation scheduled.”.",
+   "In the conversation, “POINTS FROM THE WEEKLY REPORT” shows the points you chose, which week they come from and who chose them. With [[Abrir ese informe]] you go back to that week's report."
+  ],
+  "expect": "Nothing is created until you click “Create the 1:1 conversation”. The conversation stays in TEAM → Conversations as a 1:1 between you and the person: both of you see it, with its points, as they read when it was prepared. If you choose a past date or one more than 90 days away, or leave no point ticked, a red box says so and nothing is created. If you already have a conversation scheduled, the screen tells you and links it with “Open it”. Only whoever leads the person, or Management, can prepare it; the person, on their own page, does not see “Prepare conversation” or “Follow-up”. SOLU sends no email when it is created."
+ },
+ "informe-sobre-mi": {
+  "t": "What your leader receives about your week: read that report too",
+  "why": "What is written about you, you can read. When “My team's weekly report” is on, whoever leads you and Management receive each week a report that includes your week. Here you read exactly the same: the same facts, the same suggestions and the same questions.",
+  "steps": [
+   "Click the search bar at the top, type “my team's weekly report” and press Enter.",
+   "Under “How and when it arrives”, under “You”, read who receives the report about you and click [[Ver lo que reciben de mí]]. The same link is in the email “My week by email”, on its screen, under “WHAT IS SEEN OF YOU” in Prospecting Monday and under “IMPROVEMENT OPPORTUNITIES” in Closing of the week.",
+   "“What your leader receives about your week” opens. Under “Who receives it” you read who receives it, what it includes and what it never includes.",
+   "Below you read the report: “Facts”, “Strength to recognise”, “Suggestions” and “To discuss”. What the AI wrote carries the label “AI suggestion”.",
+   "At the end, click “What SOLU calculated” to see the complete list of facts: it is everything the AI receives, without your name.",
+   "To read an earlier week, click it next to “Weeks:”."
+  ],
+  "expect": "It is the same report whoever leads you receives, with the same figures: once the report goes out the figures are fixed and both of you read the same ones. It includes your objectives and how they ended, the committed and real time of your Monday session, your results against your own average and goal, what is at risk, how you planned your time by family and what SOLU's rules pointed out in your closing. It never includes your agenda, your blocks, their titles or notes, or what you write under “What happened?” or when closing your day and your week. It has no scores and does not compare you with other people. The AI does not receive your name, your role, dates, customers, the text of your objectives or your absences. You do not see “Follow-up” or “Prepare conversation”: they belong to whoever leads. Only you, whoever leads you and Management can open this page; SOLU tells anyone else it does not exist. If the report is off, the page says nobody receives a report about you today and shows how it would read."
+ },
+ "informe-gerencia": {
+  "t": "My team's weekly report: turn it on, test it and review the sends (Management)",
+  "why": "The report starts turned off. Management sees it before it goes out, sends a test only to itself, turns it on for everyone and reviews how each send went.",
+  "steps": [
+   "Click the search bar at the top, type “my team's weekly report” and press Enter.",
+   "Go down to the card of the week and click [[Ver la vista previa]]: you read the report with the figures of this moment, with nothing kept and without using the AI.",
+   "To receive it in your inbox, click [[Enviármelo ahora]], below the email.",
+   "To turn it on, go up to “How and when it arrives” and, under “The report”, click [[Encender el informe del equipo]]. To stop it, click [[Apagar el informe del equipo]].",
+   "Go down to “Automatic sends”. One line says how many reports are prepared and where their suggestions come from. Each person who received it shows with their state: “Sent”, “Sending”, “Unknown whether it went out” or “Did not go out”.",
+   "On a send that is in doubt or did not go out, click [[Volver a enviar]] or [[Dejar así]].",
+   "To see how much the AI has cost, under “The AI” click “See use and cost in Administration → Artificial intelligence”: the row is called “Suggestions of the team's weekly report”."
+  ],
+  "expect": "“My team's weekly report” starts turned off and is turned on separately from “My week by email”: only Management turns it on or off. Off, no report goes out, nothing is prepared and the AI is not used. “Send it to me now” works even when it is off, reaches only your own address, leaves no record, does not fix the figures and does not count as the week's send. On, the facts and the suggestions are prepared on the first working day of the week from 5:00 and the report goes out from 7:00 (Colombia time), once per person and per week, even if the server restarts. If you turn it on after that hour, the first one goes out the following week: “Next” gives the day. One person's failure does not stop the rest. If a send is in doubt, SOLU does not repeat it by itself; “Send again” shows only while the week of that report is not over. Under “Automatic sends” only names and states show. That day “My outlook” no longer repeats in its weekly email the people who come in this report: one email about each person. The AI receives only figures and short facts, with the person as “[PERSONA]”; SOLU checks every figure the AI writes and discards what does not match. Its use is recorded separately in Administration → Artificial intelligence."
  },
  "tasks": {
   "t": "To-dos",
@@ -1546,11 +1600,11 @@
   "why": "The 1:1, mentoring and the checkpoints on days 0, 30, 60 and 90, with the agenda already built.",
   "steps": [
    "Under “Schedule a conversation”, choose the type, the date and with whom, and click [[Programar]].",
-   "Open it: the agenda brings the pending commitments, the current focus and the new evidence since last time.",
+   "Open it: the agenda brings the pending commitments, the current focus and the new evidence since last time. If it was prepared from “My team's weekly report”, “POINTS FROM THE WEEKLY REPORT” shows above the agenda with the points chosen.",
    "During the conversation, add the commitments that come up.",
    "When you finish, write what was discussed, the date of the next one and click [[Cerrar]]."
   ],
-  "expect": "It does not close without the next conversation or the reason why none is needed. The agenda is kept as it was. Only the two people in the conversation can open it."
+  "expect": "It does not close without the next conversation or the reason why none is needed. The agenda is kept as it was. Only the two people in the conversation can open it. The points from the weekly report are kept as they read when the conversation was prepared, and both of you see them."
  },
  "eq-feedback": {
   "t": "Feedback 360",
@@ -2393,7 +2447,7 @@
    "With the daily email turned on: to stop receiving it, click “Stop receiving it by email”. To receive it again, click “Receive it by email again”.",
    "If you are in Management: under “Automatic emails for the whole team” tick “Send each person their outlook every working day” and “Send the leader their team's outlook once a week”, or untick them, and click “Save emails”."
   ],
-  "expect": "The two automatic emails start turned off: Management turns them on on this screen. “Send it to me now” and “Share with my leader now” work even when they are off. Turned on, the daily email goes out from 7:00 a.m. (Colombia time) and only when something is on record in your name. The weekly one goes to your leader or your mentor; if no leader is on record, it goes to the Commercial Director or Management by role. If it says “Missing: your leader”, Management records it in TEAM → Role clarity. Stopping the daily email does not change the weekly email to your leader. These emails are internal: no customer receives them."
+  "expect": "The two automatic emails start turned off: Management turns them on on this screen. “Send it to me now” and “Share with my leader now” work even when they are off. Turned on, the daily email goes out from 7:00 a.m. (Colombia time) and only when something is on record in your name. The weekly one goes to your leader or your mentor; if no leader is on record, it goes to the Commercial Director or Management by role. If it says “Missing: your leader”, Management records it in TEAM → Role clarity. Stopping the daily email does not change the weekly email to your leader. These emails are internal: no customer receives them. If “My team's weekly report” is on, whoever already receives you in that report does not also get your outlook in the weekly email: the report links your outlook, and “Once a week” says so."
  },
  "panorama-equipo": {
   "t": "The people I accompany: your team's outlook",

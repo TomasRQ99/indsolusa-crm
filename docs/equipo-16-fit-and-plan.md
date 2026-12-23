@@ -33,7 +33,7 @@ Defaults I took to keep building. None was put to the user before building; all 
 | E-09 | **Gap analysis and readiness** are written by the leader or Gerencia, never by the person about themselves; the person always sees them. No score. |
 | E-10 | **Succession** is arranged by Gerencia, Dirección, or the leader of whoever holds the role. A backup is "qualified" when four facts hold today (capability, authority, access, availability), each shown with its reason. |
 | E-11 | **Development policy** starts with the document's values (90 days; checkpoints 0/30/60/90; 2–3 SER, 2–3 HACER, 1–2 TENER; seven character dimensions) and is changed by Gerencia at Equipo → Desarrollo organizacional. |
-| E-12 | **Development Intelligence (§14).** Patterns from "Mi mejora" are shown only to the person; nothing is recorded unless they take one as an opportunity. A work record becomes evidence only when the person attaches it. No AI is used. |
+| E-12 | **Development Intelligence (§14).** Patterns from "Mi mejora" are shown only to the person; nothing is recorded unless they take one as an opportunity. A work record becomes evidence only when the person attaches it. No AI is used. *(2026-12-23: changed by the owner, for the weekly team report only — see section 8.)* |
 | E-13 | **Change history.** For personal records the history keeps who changed what kind of thing and when, never the text. |
 | E-14 | **Menu.** Equipo opens on "Mi rol". Four groups: Mi desarrollo, Mi equipo, Organización, Configuración. |
 
@@ -161,3 +161,38 @@ and attempting an approval by clicking.
 Limits: with the rule on, a narrowed approver still sees the matter in the bell and in Gerencia's line of
 decisions, and still sees the buttons on the Eságara and credit screens (the save is refused with the explanation).
 Changing the Eságara policy numbers and the cash policy are not approvals and are not narrowed.
+
+## 8. A decision of the owner — 2026-12-23: the weekly team report
+
+The owner's task document `Prompt-CRM-Weekly-Emails.md` asks for a weekly report to whoever leads, «Informe semanal
+de mi equipo» (built in delivery B of the weekly emails; the full record is in
+`docs/mi-dia-mi-semana-fit-and-plan.md`, «Correos semanales — Entrega B»). It says: "Today a leader sees only planned
+time (MT-02), and improvement patterns are shown only to the person (E-12). This report changes that on purpose for
+the Monday real time, the objectives, the results and the recommendations listed here, and nothing else. Record it
+as a new decision in both documents." This is that record.
+
+| # | Decision |
+|---|---|
+| E-15 | **The weekly team report (the owner, 2026-12-23).** While Gerencia has «Informe semanal de mi equipo» turned on, whoever receives the report about a person — their leader on record (the formal leader of the role agreement, or the leader of a team the person belongs to) and Gerencia — reads in it: the real time of the person's Monday session beside the time committed, their objectives of the week and how they ended, their results against their own average and goal, what is at risk, and the recommendations (suggestions written by the AI from those facts, or, when the AI is off or fails, what SOLU's fixed rules pointed out in the person's «Cierre de la semana»). **E-12 changes for this report and nothing else.** |
+
+What stands, unchanged:
+
+- **E-12 everywhere else.** "Mi mejora" and its patterns are still shown only to the person, and nothing is recorded
+  unless they take one as an opportunity. The report reads nothing from "Mi mejora"; it carries only the closing's
+  notes of that week (`weekClose`, fixed rules). Development Intelligence still uses no AI; the AI of the report has
+  its own feature name (`WEEK_REPORT`) and receives figures and short facts without the person's name.
+- **E-03.** What is written about a person is visible to that person: the person opens «Lo que recibe tu líder sobre
+  tu semana» and reads the same facts, suggestions and questions, word for word, and their own screens say who
+  receives the report.
+- **E-01.** Apart from «Seguimiento», the report reads nothing of a person's development records, whatever their
+  level. «Seguimiento» shows only the last conversation the reader held with the person, the commitments agreed in
+  it and the next one scheduled between the two: records the reader already took part in. It is shown to that
+  reader only, never to Gerencia by role.
+- **E-02, narrower here.** The leader named only in a person's development cycle, and the mentor, do not receive
+  the report (my default WE-22, NOT confirmed).
+- **E-04.** Feedback is not in the report.
+
+New in Equipo: «Preparar conversación», on a person's report, creates a 1:1 in Equipo → Conversaciones with the
+points of the report the leader left ticked (new column `DevelopmentMeeting.points`, migration
+`20270228120000_week_report`, additive). Nothing is created until the leader confirms; both people read the points
+on the conversation's page. Gerencia may prepare one with anyone in its report (proposal accepted by the owner).

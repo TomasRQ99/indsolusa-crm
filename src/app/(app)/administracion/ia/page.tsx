@@ -20,6 +20,7 @@ const FEATURES: { keys: string[]; es: string; en: string; whereEs: string; where
   { keys: ["BUDGET_INSIGHT"], es: "Prioridades del día del presupuesto comercial", en: "Commercial budget's priorities of the day", whereEs: "COMERCIAL → Presupuesto comercial → Cumplimiento y radar", whereEn: "COMMERCIAL → Commercial budget → Achievement and radar", href: "/comercial/presupuesto/cumplimiento" },
   { keys: ["DAY_VOICE"], es: "Registrar por voz (bloques de trabajo)", en: "Log by voice (work blocks)", whereEs: "MI DÍA → Hoy → Tu día, y la ventana de cada bloque", whereEn: "MY DAY → Today → Your day, and each block's window", href: "/mi-dia" },
   { keys: ["VISIT_DRAFT"], es: "Borrador con IA (resultado de una visita)", en: "AI draft (visit outcome)", whereEs: "COMERCIAL → Visitas → una visita", whereEn: "COMMERCIAL → Visits → a visit", href: "/visitas" },
+  { keys: ["WEEK_REPORT"], es: "Sugerencias del informe semanal del equipo", en: "Suggestions of the team's weekly report", whereEs: "MI DÍA → Mi semana → Informe semanal de mi equipo (una consulta por persona, cada semana)", whereEn: "MY DAY → My week → My team's weekly report (one request per person, each week)", href: "/mi-plan/informe-equipo" },
 ];
 
 export default async function AiPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; msg?: string }> }) {

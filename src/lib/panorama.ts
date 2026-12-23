@@ -495,13 +495,16 @@ export async function panoramaRound(now = new Date()): Promise<string> {
   const built = new Map<string, Panorama | null>();
   const get = async (id: string, lang: Lang) => { const k = `${id}:${lang}`; if (!built.has(k)) built.set(k, await buildPanorama(id, lang, day)); return built.get(k) ?? null; };
   let daily = 0, quiet = 0, failed = 0, sentWeekly = 0;
+  // Whoever receives the team's weekly report about a person does not get that person again in this weekly email:
+  // the report links each person's panorama (one email about a person, not two; owner's OK 2026-12-23).
+  const inReport = weekly ? await import("./week-report").then((m) => m.teamReportPairs()).catch(() => new Set<string>()) : new Set<string>();
   const teams = new Map<string, { leader: PanLeader; ids: string[] }>();
   for (const p of people) {
     try {
       const pan = await get(p.id, p.lang);
       if (!pan || pan.empty) { quiet++; continue; }
       const leaders = await leadersOf(p.id);
-      if (weekly) for (const l of leaders) { const tm = teams.get(l.id) ?? { leader: l, ids: [] }; tm.ids.push(p.id); teams.set(l.id, tm); }
+      if (weekly) for (const l of leaders) { if (inReport.has(`${l.id}|${p.id}`)) continue; const tm = teams.get(l.id) ?? { leader: l, ids: [] }; tm.ids.push(p.id); teams.set(l.id, tm); }
       if (!s.daily || s.off.includes(p.id) || !p.email) continue;
       const m = panoramaMail(pan, { toName: p.name, lang: p.lang, url, leaders: s.weekly ? leaders.map((l) => l.name) : null });
       await sendMail({ to: { address: p.email, name: p.name }, subject: m.subject, text: m.text, html: m.html, senderName: "SOLU" });
