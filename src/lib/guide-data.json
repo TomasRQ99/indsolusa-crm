@@ -159,7 +159,7 @@
     "Para no recibir el envío automático, en «Tu correo» haz clic en «Dejar de recibirlo por correo». Para recibirlo otra vez, haz clic en «Volver a recibirlo por correo».",
     "Si eres de Gerencia o de la Dirección Comercial: en «Para todo el equipo» haz clic en «Encender el correo de la tarde»; para detenerlo, en «Apagar el correo de la tarde»."
    ],
-   "expect": "El correo de la tarde empieza apagado: lo encienden Gerencia o la Dirección Comercial, aquí o en COMERCIAL → Presupuesto comercial → Cumplimiento y radar. «Enviármelo ahora» funciona aunque esté apagado, llega solo a tu correo y no cuenta como el envío del día. Encendido, sale los días hábiles a la «Hora del cierre diario de gestión» de la empresa (17:00, hora de Colombia), una vez por día, a cada persona que trabaja en SOLU y tiene algo que contar; con una ausencia aprobada o un día sin nada registrado no sale. Trae «Planeado», «Ejecutado», «Reprogramado» y «Tiempo utilizado», «Lo que movió tu día», «Quedó abierto de hoy» y lo de mañana; si tienes presupuesto, también cómo vas, máximo tres prioridades, «Clientes que caen» y «Empresas con oportunidad». El botón del correo abre «Mi cierre de hoy». Cada quien recibe solo el suyo y ningún cliente lo recibe."
+   "expect": "El correo de la tarde empieza apagado: lo encienden Gerencia o la Dirección Comercial, aquí o en COMERCIAL → Presupuesto comercial → Cumplimiento y radar. «Enviármelo ahora» funciona aunque esté apagado, llega solo a tu correo y no cuenta como el envío del día. Encendido, sale los días hábiles a la «Hora del cierre diario de gestión» de la empresa (17:00, hora de Colombia), una vez por día, a cada persona que trabaja en SOLU y tiene algo que contar; con una ausencia aprobada o un día sin nada registrado no sale. Trae «Planeado», «Ejecutado», «Reprogramado» y «Tiempo utilizado», «Lo que movió tu día», «Quedó abierto de hoy» y lo de mañana; si tienes presupuesto, también cómo vas, máximo tres prioridades, «Clientes que caen» y «Empresas con oportunidad». El botón del correo abre «Mi cierre de hoy». Cada quien recibe solo el suyo y ningún cliente lo recibe. El último día hábil de tu semana, si «Mi semana por correo» está encendido y no lo has detenido, recibes ese correo en lugar de este: un solo correo ese día."
   },
   {
    "id": "resumen-dia",
@@ -554,6 +554,24 @@
     "Haz clic en «Ver los objetivos de la semana» y en «Tus semanas anteriores» para leer el detalle, tal como lo ven."
    ],
    "expect": "Es la misma fila que aparece en «Lunes de prospección de mi equipo» para quien te acompaña. Nada más sale de tu pantalla: ni tu agenda, ni tus otros bloques, ni lo que escribes en «¿Qué pasó?», ni tus notas de cierre. De cada objetivo ven el resultado que tú confirmaste; mientras no lo confirmes aparece «Por confirmar», y no ven lo que SOLU te propone. Si no tienes un líder registrado en Equipo, la leen Dirección Comercial y Gerencia. El mismo enlace «Ver lo que ven de mí» está en «Cierre de la semana», bajo tu revisión."
+  },
+  {
+   "id": "semana-correo",
+   "m": "midia",
+   "t": "Mi semana por correo: ver el correo de tu semana, enviártelo y decidir si lo recibes",
+   "path": "MI DÍA → Mi semana → Mi semana por correo",
+   "why": "El último día hábil de tu semana SOLU te escribe un correo con tu semana: tus objetivos, tu sesión del lunes, lo que produjo la semana frente a tu propio promedio, lo que necesita tu atención y lo que viene. En esta pantalla lo ves antes de que llegue, te lo envías y decides si lo recibes.",
+   "steps": [
+    "Haz clic en la barra de búsqueda de arriba, escribe «mi semana por correo» y presiona Enter. También llegas con el enlace «Abrir Mi semana por correo», al pie de cada correo.",
+    "En «Cómo y cuándo llega» lee «Para todo el equipo»: dice «Encendido» o «Apagado». «Cuándo sale» dice la hora y qué día te toca esta semana; «A quién», quiénes lo reciben; «Ese día», qué pasa con el Correo de la tarde; «Desde dónde», de qué correo sale y a cuál te llega.",
+    "Baja a «Tu semana, como saldría ahora»: ves el «Asunto», la «Semana» y el correo tal como saldría en este momento. Con [[Computador]] y [[Teléfono]] lo ves como se lee en cada uno.",
+    "Para recibirlo ya en tu bandeja de entrada, haz clic en [[Enviármelo ahora]].",
+  "Para ver un correo que ya salió, baja a «Correos anteriores» y haz clic en su semana: lo ves tal como salió ese día. Para regresar, haz clic en [[Volver a esta semana]].",
+    "Para no recibir el envío automático, en «Tu correo» haz clic en [[Dejar de recibirlo por correo]]. Para recibirlo otra vez, haz clic en [[Volver a recibirlo por correo]].",
+    "Si eres de Gerencia: en «Para todo el equipo» haz clic en [[Encender Mi semana por correo]]; para detenerlo, en [[Apagar Mi semana por correo]].",
+    "Si eres de Gerencia: baja a «Envíos automáticos». Cada persona aparece con su estado: «Enviado», «Enviando», «No se sabe si salió» o «No salió». En un envío que quedó en duda o que no salió, haz clic en [[Volver a enviar]] o en [[Dejar así]]."
+   ],
+   "expect": "«Mi semana por correo» empieza apagado: lo enciende Gerencia. «Enviármelo ahora» funciona aunque esté apagado, llega solo a tu correo y no cuenta como el envío de la semana. Encendido, a cada persona le sale el último día hábil de su semana a la «Hora del cierre diario de gestión» de la empresa (17:00, hora de Colombia), una sola vez: si el viernes es festivo o tienes una ausencia aprobada, sale tu último día de trabajo de esa semana; si estás ausente toda la semana o no hay nada registrado, no sale. Ese día no te llega el Correo de la tarde. Trae, en este orden y solo lo que tenga datos: la semana en una frase, «Tus objetivos», «Tu sesión del lunes», «Lo que produjo tu semana» (frente a tu propio promedio y a tu meta del mes), «Tu tiempo por familia», «Necesita tu atención» (máximo cinco), «Oportunidades» (máximo tres por lista), «Lo que hiciste bien, y una mejora» y «La próxima semana». Si no has cerrado la semana, el botón principal del correo es «Cerrar mi semana». No usa IA. Cada quien recibe solo el suyo: en «Envíos automáticos» Gerencia ve nombres y estados, nunca el correo de otra persona. Si un envío queda en duda, SOLU no lo repite solo; «Volver a enviar» solo aparece mientras esa semana no ha terminado. Cada correo que sale queda guardado como salió: lo que cambie después en SOLU no lo cambia, y solo tú puedes abrir los tuyos en «Correos anteriores»."
   },
   {
    "id": "tasks",

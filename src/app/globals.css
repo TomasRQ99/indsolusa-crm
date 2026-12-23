@@ -4309,3 +4309,14 @@ ul.cancel-has { display: grid; gap: 6px; margin: 0 0 6px; padding-left: 16px; li
 }
 @media (max-width: 900px) { .lp-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 599px) { .lp-rv-time .cw-out { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lp-form, .lp-form.lp-new { grid-template-columns: minmax(0, 1fr); } .lp-sugg li { flex-direction: column; align-items: flex-start; } }
+
+/* Mi semana por correo: the record of the week's sends (Gerencia). Names and states only. */
+.card .bhead.wm-head { flex-wrap: wrap; }
+.card .bhead.wm-head .seg { flex: none; }
+.wm-week { margin-top: 12px; }
+.wm-week h3 { margin: 0 0 4px; font-size: 13px; }
+.wm-sends { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.wm-sends li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.wm-sends .wm-why { flex-basis: 100%; color: var(--ink-2); }
+.wm-sends .wm-acts { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wm-sends .wm-acts form { margin: 0; }

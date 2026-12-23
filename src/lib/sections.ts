@@ -134,6 +134,7 @@ const INSIDE: Inside[] = [
   { in: "/mi-dia", href: "/mi-dia/correo-tarde", es: "Correo de la tarde", en: "Evening email", also: ["correo de cierre", "correo del cierre", "correo del dia", "correo diario", "closing email", "daily email"], kw: "cierre dia recibir dejar de recibir enviar prueba" },
   { in: "/mi-dia", href: "/mi-dia#tablero", es: "Mi tablero", en: "My board", also: ["tablero"] },
   { in: "/mi-plan", href: "/mi-plan/cierre", es: "Cierre de la semana", en: "Closing of the week", also: ["cierre semanal", "weekly closing"], kw: "planeado real mejora" },
+  { in: "/mi-plan", href: "/mi-plan/correo-semanal", es: "Mi semana por correo", en: "My week by email", also: ["correo de la semana", "correo semanal", "correo de mi semana", "weekly email", "email of the week"], kw: "semana viernes recibir dejar de recibir enviar prueba objetivos resultados" },
   { in: "/mi-plan", href: "/mi-plan/equipo", es: "Semana de mi equipo", en: "My team's week", also: ["semana del equipo", "team week"], kw: "capacidad carga lideres" },
   { in: "/mi-dia/reuniones", href: "/mi-dia/reuniones#nueva", es: "Pedir al asistente que entre a una reunión", en: "Ask the assistant to join a meeting", also: ["nueva reunion", "agendar reunion", "pedir asistente"] },
   { in: "/mi-dia/reuniones", href: "/mi-dia/reuniones#conexion", es: "Conexión del asistente", en: "Assistant connection", also: ["conectar asistente"], only: (u) => isGerencia(u) },

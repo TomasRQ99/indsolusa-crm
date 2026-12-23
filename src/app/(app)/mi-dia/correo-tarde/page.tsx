@@ -6,6 +6,8 @@ import { makeI18n } from "@/lib/i18n";
 import { isSamplePerson } from "@/lib/panorama";
 import { canManageAll } from "@/lib/permissions";
 import { eveningMailOn } from "@/lib/sales-insight";
+import { getWeekMailSettings } from "@/lib/week-mail";
+import { WEEK_MAIL_PATH } from "@/lib/week-mail-rules";
 import { sendMine, setMine, setTeam } from "./actions";
 
 // CORREO DE LA TARDE (owner, 2026-12-23). The email SOLU sends each person at the closing hour of a working day,
@@ -16,7 +18,10 @@ export default async function CorreoTardePage({ searchParams }: { searchParams: 
   const [sp, user] = await Promise.all([searchParams, requireUser()]);
   const i = makeI18n(user.lang);
   const { t } = i;
-  const [built, on, hour, settings, last] = await Promise.all([buildDayMail(user, "look"), eveningMailOn(), dayMailHour(), getDayMailSettings(), lastDayMailRound()]);
+  const [built, on, hour, settings, last, week] = await Promise.all([buildDayMail(user, "look"), eveningMailOn(), dayMailHour(), getDayMailSettings(), lastDayMailRound(), getWeekMailSettings()]);
+  // «Mi semana por correo» takes this email's place on the person's last working day of the week, when it is on
+  // for the team and the person has not stopped it.
+  const weekly = week.value.own && !week.value.off.includes(user.id);
   const from = dayMailFrom();
   const sample = isSamplePerson(user.email);
   const stopped = settings.value.off.includes(user.id);
@@ -63,7 +68,10 @@ export default async function CorreoTardePage({ searchParams }: { searchParams: 
               : <span className="src"> {t("Lo encienden o apagan Gerencia y la Dirección Comercial.", "Management and the Commercial Director turn it on or off.")}</span>}
           </dd>
           <dt>{t("Cuándo sale", "When it goes out")}</dt>
-          <dd>{t(`Los días hábiles a las ${hour} (hora de Colombia), una vez por día. Es la «Hora del cierre diario de gestión» de la empresa.`, `On working days at ${hour} (Colombia time), once a day. It is the company's “Daily management close time”.`)}</dd>
+          <dd>
+            {t(`Los días hábiles a las ${hour} (hora de Colombia), una vez por día. Es la «Hora del cierre diario de gestión» de la empresa.`, `On working days at ${hour} (Colombia time), once a day. It is the company's “Daily management close time”.`)}
+            {weekly && <>{" "}{t("El último día hábil de tu semana recibes «Mi semana por correo» en lugar de este: un solo correo ese día.", "On the last working day of your week you receive “My week by email” instead of this one: one email that day.")}{" "}<Link href={WEEK_MAIL_PATH}>{t("Ver Mi semana por correo", "See My week by email")}</Link></>}
+          </dd>
           <dt>{t("A quién", "To whom")}</dt>
           <dd>{t("A cada persona que trabaja en SOLU y tiene algo que contar ese día: bloques planeados, tiempo registrado, resultados, pendientes o un presupuesto. Si no hay nada, o la persona tiene una ausencia aprobada, ese día no sale. Cada quien recibe solo el suyo.", "To each person who works in SOLU and has something to tell that day: planned blocks, time on record, results, to-dos or a budget. With nothing to tell, or with an approved absence, it does not go out that day. Each person receives only their own.")}</dd>
           <dt>{t("Desde dónde", "From where")}</dt>

@@ -81,18 +81,22 @@ export const dayMailHour = async () => (await getFocusPolicy()).value.closeTime;
  * The evening round: one email per person who works in SOLU and has something to tell today. Off until Gerencia or
  * Dirección Comercial turn it on. Each person gets it once per day: the day is marked before sending, so an email
  * that may have gone out is never sent again; only a send that clearly failed frees the mark. One person failing
- * never stops the rest.
+ * never stops the rest. On a person's last working day of the week the email of their week goes out instead of this
+ * one, when that one is turned on and they have not stopped it: one email that day (owner's OK, 2026-12-23).
  */
 export async function dayMailRound(now = new Date()): Promise<string> {
   if (!(await eveningMailOn())) return "off";
   const day = dayMailDue(now, await dayMailHour());
   if (!day || day !== localDay(now)) return "nothing due now";
   const off = new Set((await getDayMailSettings()).value.off);
+  // week-mail.ts reads this file's settings, so it is loaded here and not at the top.
+  const weekly = await import("./week-mail").then((m) => m.weekMailTonight(now)).catch((e) => { console.error("day mail: could not read who gets the email of the week", e instanceof Error ? e.message : e); return new Set<string>(); });
   const people = await db.user.findMany({ where: { role: { in: WORK_ROLES }, active: true }, orderBy: { name: "asc" }, select: PERSON });
-  let sent = 0, quiet = 0, away = 0, stopped = 0, failed = 0, unsure = 0;
+  let sent = 0, quiet = 0, away = 0, stopped = 0, failed = 0, unsure = 0, week = 0;
   for (const p of people) {
     if (!p.email || isSamplePerson(p.email)) continue;
     if (off.has(p.id)) { stopped++; continue; }
+    if (weekly.has(p.id)) { week++; continue; }
     try {
       const had = await db.salesInsight.findUnique({ where: { userId_day: { userId: p.id, day } }, select: { mailedAt: true } });
       if (had?.mailedAt) continue;
@@ -113,7 +117,7 @@ export async function dayMailRound(now = new Date()): Promise<string> {
     } catch (e) { failed++; console.error("day mail: one person failed", e instanceof Error ? e.message : e); }
   }
   const part = (n: number, label: string) => (n ? `, ${label} ${n}` : "");
-  return `${day}: sent ${sent}${part(quiet, "nothing to tell")}${part(away, "away")}${part(stopped, "stopped by the person")}${part(unsure, "uncertain")}${part(failed, "failed")}`;
+  return `${day}: sent ${sent}${part(quiet, "nothing to tell")}${part(away, "away")}${part(stopped, "stopped by the person")}${part(week, "email of the week instead")}${part(unsure, "uncertain")}${part(failed, "failed")}`;
 }
 
 /** The last time the worker sent the round, for the screen. */

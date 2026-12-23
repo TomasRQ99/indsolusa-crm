@@ -81,6 +81,7 @@ model User {
   workEntries        WorkEntry[]           @relation("WorkEntryOf")
   workCloses         WorkClose[]           @relation("WorkCloseOf")
   workGoals          WorkGoal[]            @relation("WorkGoalOf")
+  weekMails          WeekMailSend[]        @relation("WeekMailTo")
   /// the phone under this person's name in the emails they send from SOLU; empty = the company's
   signaturePhone     String?
   /// Authorisation level of the person (company ranges by level): EMPRENDEDOR | JUNIOR | SENIOR, or null when not set
@@ -1087,6 +1088,38 @@ model WorkGoal {
   updatedAt      DateTime  @updatedAt
 
   @@index([userId, week])
+}
+
+/// MI SEMANA POR CORREO (owner, 2026-12-23): one row per recipient, week and kind of weekly email, so each person
+/// receives each one once per week whatever happens to the server. The row is written BEFORE the email leaves: a
+/// send that may have gone out is never repeated by itself, it is shown to Gerencia.
+model WeekMailSend {
+  id             String    @id @default(cuid())
+  /// OWN: the person's own week (Email 1). The leader's report is another kind.
+  kind           String
+  /// the Monday of the week the email is about
+  week           DateTime
+  userId         String
+  user           User      @relation("WeekMailTo", fields: [userId], references: [id], onDelete: Cascade)
+  /// SENDING | SENT | UNCERTAIN | FAILED
+  status         String    @default("SENDING")
+  attempts       Int       @default(1)
+  toAddr         String?
+  subject        String?
+  sentAt         DateTime?
+  error          String?
+  /// The week as it was told in that email, kept when it is sent: the figures and lines of that moment, so the
+  /// person can open it later in SOLU exactly as it went out. Read only by its own recipient.
+  data           Json?
+  /// Gerencia looked at a send that was uncertain or failed: who, when and what they decided (RESENT | LEFT)
+  reviewedByName String?
+  reviewedAt     DateTime?
+  review         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([kind, week, userId])
+  @@index([week, status])
 }
 
 model Activity {

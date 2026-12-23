@@ -586,5 +586,11 @@
  "agregar buzon": "Add mailbox",
  "guardar quien lo abre": "Save who opens it",
  "quitar de solu": "Take out of SOLU",
- "probar conexion": "Test connection"
+ "probar conexion": "Test connection",
+ "dejar de recibirlo por correo": "Stop receiving it by email",
+ "volver a recibirlo por correo": "Receive it by email again",
+ "encender mi semana por correo": "Turn My week by email on",
+ "apagar mi semana por correo": "Turn My week by email off",
+ "volver a enviar": "Send again",
+ "dejar asi": "Leave as it is"
 }

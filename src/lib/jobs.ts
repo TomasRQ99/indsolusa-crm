@@ -13,10 +13,10 @@ import { panoramaDue } from "./panorama-rules";
 //   4. runs them within a time budget; a failure retries later with backoff, then stays FAILED for a person.
 // Every call is recorded in WorkerRun. Nothing here sends money. The emails it sends on its own are all internal,
 // never to a customer: the monthly reminder to Gerencia that the Business Pulse is ready (decision 2026-11-11), the
-// executive close, each person's evening email (the day's closing, 2026-12-23) and each person's panorama with its
-// weekly copy to the leader (2026-12-18).
+// executive close, each person's evening email (the day's closing, 2026-12-23), each person's panorama with its
+// weekly copy to the leader (2026-12-18) and each person's email of their own week (2026-12-23).
 
-export const JOB_KINDS = ["MAIL_REPLIES", "CUSTOMER_MAIL", "CATALOG_SYNC", "PAY_BEHAVIOR", "PAY_BEHAVIOR_ALL", "HOUSEKEEPING", "PULSE_REMINDER", "ADMIN_DAILY", "GERENCIA_DAILY", "GERENCIA_BRIEF", "FX_RATES", "BUDGET_EVENING", "PANORAMA"] as const;
+export const JOB_KINDS = ["MAIL_REPLIES", "CUSTOMER_MAIL", "CATALOG_SYNC", "PAY_BEHAVIOR", "PAY_BEHAVIOR_ALL", "HOUSEKEEPING", "PULSE_REMINDER", "ADMIN_DAILY", "GERENCIA_DAILY", "GERENCIA_BRIEF", "FX_RATES", "BUDGET_EVENING", "PANORAMA", "WEEK_MAIL", "WEEK_MAIL_ONE"] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 export const JOB_LABEL: Record<JobKind, [string, string]> = {
@@ -33,6 +33,8 @@ export const JOB_LABEL: Record<JobKind, [string, string]> = {
   FX_RATES: ["Actualizar las tasas de cambio del mercado (Yahoo Finance)", "Update market exchange rates (Yahoo Finance)"],
   BUDGET_EVENING: ["Enviar a cada persona el correo de la tarde con el cierre de su día (si está encendido)", "Send each person the evening email with the closing of their day (when turned on)"],
   PANORAMA: ["Enviar Mi panorama: a cada persona cada día hábil y a su líder una vez por semana", "Send My outlook: to each person every working day and to their leader once a week"],
+  WEEK_MAIL: ["Preparar «Mi semana por correo»: una tarea por cada persona a la que le toca hoy (si está encendido)", "Prepare “My week by email”: one job for each person due today (when turned on)"],
+  WEEK_MAIL_ONE: ["Enviar a una persona el correo de su semana, una sola vez", "Send one person the email of their week, once"],
 };
 
 /** Slot keys contain "@": they stay forever (a slot runs once). Plain keys are released when the job ends. */
@@ -109,6 +111,14 @@ const HANDLERS: Record<JobKind, Handler> = {
     const { panoramaRound } = await import("./panorama");
     return panoramaRound();
   },
+  async WEEK_MAIL() {
+    const { weekMailRound } = await import("./week-mail");
+    return weekMailRound();
+  },
+  async WEEK_MAIL_ONE(p) {
+    const { weekMailJob } = await import("./week-mail");
+    return weekMailJob(p);
+  },
   async FX_RATES() {
     const { refreshMarket } = await import("./fx-market");
     const r = await refreshMarket();
@@ -140,6 +150,9 @@ export async function planRecurring(now = new Date()) {
   const closeTime = await import("./focus").then((m) => m.getFocusPolicy()).then((p) => p.value.closeTime, () => null);
   const evening = dayMailDue(now, closeTime);
   if (evening) await enqueue("BUDGET_EVENING", {}, { dedupeKey: `BUDGET_EVENING@${evening}`, maxAttempts: 1 });
+  // The same hour, every working day: each person's email of their own week goes out on THEIR last working day of
+  // the week (a Friday holiday or an absence moves it), so the job looks every day and queues one job per person due.
+  if (evening) await enqueue("WEEK_MAIL", {}, { dedupeKey: `WEEK_MAIL@${evening}`, maxAttempts: 2 });
   // Working days from 7 in the morning, company time: each person's outlook; the job reads the switches itself.
   const pan = panoramaDue(now);
   if (pan) await enqueue("PANORAMA", {}, { dedupeKey: `PANORAMA@${pan.day}`, maxAttempts: 1 });

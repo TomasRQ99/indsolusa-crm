@@ -6,6 +6,7 @@ import { absentOn } from "./admin-rules";
 import { bogotaTime, listEvents, OutlookError, type OutlookEvent } from "./outlook";
 import { focusViews, getFocusPolicy } from "./focus";
 import { buildPanorama } from "./panorama";
+import type { Panorama } from "./panorama-rules";
 import {
   bySuggest, dayCapacity, DAY_START_MIN, DEFAULT_MINUTES, familyOf, firstGap, familyOfPanorama, FAMILIES, hiddenByMark, iso, nameOfPanorama, QUIET_CUSTOMER_DAYS, QUIET_SHOWN,
   seriesDays, weekLoad, weekStartOf, type Busy, type Family, type Mark, type Suggestion, type WeekLoad,
@@ -97,8 +98,11 @@ const blockSelect = {
 } as const;
 
 /** `opts.agenda`: Outlook events someone already read for these days («Hoy» reads today's once and shares them),
- *  so the calendar is not asked twice for the same page. */
-export async function buildWeek(user: Who, weekStart: Date, now: Date = today(), opts: { agenda?: Promise<{ events: OutlookEvent[]; error: string | null }> } = {}): Promise<Week> {
+ *  so the calendar is not asked twice for the same page.
+ *  `opts.look`: only read. The week's repeating blocks are not made: a background email must never put a block in
+ *  a person's week that the person has not seen.
+ *  `opts.panorama`: the person's panorama when the caller already read it, so it is not read twice. */
+export async function buildWeek(user: Who, weekStart: Date, now: Date = today(), opts: { agenda?: Promise<{ events: OutlookEvent[]; error: string | null }>; look?: boolean; panorama?: Promise<Panorama | null> } = {}): Promise<Week> {
   const es = user.lang === "ES";
   const t = (a: string, b: string) => (es ? a : b);
   const weekEnd = addDays(weekStart, 7);
@@ -106,7 +110,7 @@ export async function buildWeek(user: Who, weekStart: Date, now: Date = today(),
   const ds = (d: Date) => new Intl.DateTimeFormat(es ? "es-CO" : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(d);
   const usd = (n: number) => `US$ ${new Intl.NumberFormat(es ? "es-CO" : "en-US", { maximumFractionDigits: 0 }).format(n)}`;
 
-  await ensureSeries(user, weekStart, now);
+  if (!opts.look) await ensureSeries(user, weekStart, now);
 
   const outlookRead: Promise<{ events: OutlookEvent[]; error: string | null }> = opts.agenda ? opts.agenda : user.outlookConnectedAt
     ? listEvents(user.email, bogotaTime(weekStart, 0), bogotaTime(weekEnd, 0)).then((events) => ({ events, error: null as string | null }), (e) => ({ events: [] as OutlookEvent[], error: e instanceof OutlookError ? e.code : "OTHER" }))
@@ -126,7 +130,7 @@ export async function buildWeek(user: Who, weekStart: Date, now: Date = today(),
     db.task.findMany({ where: { assigneeId: user.id, status: "OPEN", OR: [{ plannedFor: null }, { plannedFor: { lt: weekStart < now ? weekStart : now } }] }, select: blockSelect, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }], take: 80 }),
     db.task.findMany({ where: { status: "OPEN", sourceKey: { not: null } }, select: { sourceKey: true, assigneeId: true } }),
     db.user.findMany({ where: { active: true, id: { not: user.id }, role: { not: "JUNTA" } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    buildPanorama(user.id, user.lang, now),
+    opts.panorama ?? buildPanorama(user.id, user.lang, now),
     getFocusPolicy(),
     // Mi día: what happened on this week's blocks, and the real time of each day of the week on any block.
     db.workEntry.findMany({ where: { userId: user.id, OR: [{ day: { gte: weekStart, lt: weekEnd }, kind: "TIME" }, { task: { assigneeId: user.id, ...inWeek } }] }, orderBy: { createdAt: "desc" }, take: 600 }),
