@@ -7,7 +7,7 @@
 // stands, how the progress of an objective is counted and what SOLU suggests. The tone is support: facts and
 // questions, no orders, no blame, no ranking between people.
 import { isHoliday } from "./holidays";
-import { QUIET_CUSTOMER_DAYS, weekStartOf } from "./week-rules";
+import { hm, QUIET_CUSTOMER_DAYS, weekStartOf } from "./week-rules";
 
 type Txt = { es: string; en: string };
 const DAY = 864e5;
@@ -288,6 +288,113 @@ export function suggestGoals(i: SuggestIn): Suggested[] {
   if (i.avgProposals != null && i.avgProposals > 0) out.push({ kind: "PROPOSALS", target: Math.max(1, Math.ceil(i.avgProposals)), why: { es: `En tus semanas anteriores enviaste en promedio ${fig(i.avgProposals, true)} propuestas por semana.`, en: `In your earlier weeks you sent ${fig(i.avgProposals, false)} proposals a week on average.` } });
   return out.filter((s) => !i.have.includes(s.kind)).slice(0, MONDAY.goalsSuggest);
 }
+
+// ---------- The review of the week (delivery 2: inside «Cierre de la semana») ----------
+
+/** The progress as the review tells it: the same figures, without «llevas» (the week may be over). */
+export function reviewProgressText(p: Progress, es: boolean) {
+  const rest = progressText(p, es).split(" · ").slice(1).join(" · ");
+  const head = es ? `Avance: ${p.total} de ${p.target}` : `Progress: ${p.total} of ${p.target}`;
+  return rest ? `${head} · ${rest}` : head;
+}
+
+export const RESULTS = ["MET", "PARTIAL", "MISSED"] as const;
+export type GoalResult = (typeof RESULTS)[number];
+export const isResult = (v: unknown): v is GoalResult => typeof v === "string" && (RESULTS as readonly string[]).includes(v);
+/** The owner's three words. `sig`: the tone of the mark — «No cumplido» is a fact, never an alarm, so it is grey. */
+export const RESULT: Record<GoalResult, { name: Txt; sig: "ok" | "info" | "wait" }> = {
+  MET: { name: { es: "Cumplido", en: "Met" }, sig: "ok" },
+  PARTIAL: { name: { es: "Parcial", en: "Partly met" }, sig: "info" },
+  MISSED: { name: { es: "No cumplido", en: "Not met" }, sig: "wait" },
+};
+
+/** The person's last working day of a week (Monday to Friday, no holiday, not away). Null = the week has none. */
+export function lastWorkDay(weekStart: Date, away: (d: Date) => boolean = () => false): Date | null {
+  for (let k = 4; k >= 0; k--) {
+    const d = new Date(weekStart.getTime() + k * DAY);
+    if (!isHoliday(d) && !away(d)) return d;
+  }
+  return null;
+}
+
+/** The week is ending or over: from the person's last working day of it on (Friday, when the week has none). */
+export function weekEnding(weekStart: Date, today: Date, away: (d: Date) => boolean = () => false): boolean {
+  const last = lastWorkDay(weekStart, away) ?? new Date(weekStart.getTime() + 4 * DAY);
+  return today.getTime() >= last.getTime();
+}
+
+/** What SOLU proposes for an objective; the person confirms it or says otherwise. Reached is met, at any moment.
+ *  For the rest SOLU waits until the week is ending (before that it is still going), and it proposes nothing where
+ *  it has no fact and nothing was marked: only the person knows how that one went. */
+export function proposeResult(p: Pick<Progress, "total" | "target" | "counted">, ending: boolean): GoalResult | null {
+  if (p.total >= p.target) return "MET";
+  if (!ending) return null;
+  if (p.total > 0) return "PARTIAL";
+  return p.counted ? "MISSED" : null;
+}
+
+/** Only what was partly met or not met can go on to the next Monday. */
+export const canCarry = (state: GoalResult | null) => state === "PARTIAL" || state === "MISSED";
+
+/** The week an objective goes on to: the one after the week reviewed, never one already gone. */
+export function carryWeek(weekStart: Date, thisWeek: Date): Date {
+  const next = new Date(weekStart.getTime() + 7 * DAY);
+  return next.getTime() > thisWeek.getTime() ? next : thisWeek;
+}
+
+/** The objective that goes on asks for what was left (never less than 1). Its words follow the new number when
+ *  they were SOLU's own; the person's own words stay as they wrote them. */
+export function carriedGoal(g: { kind: string; text: string; target: number }, total: number, es: boolean): { text: string; target: number } {
+  const target = clampTarget(Math.max(1, g.target - Math.max(0, total)));
+  const k = isGoalKind(g.kind) ? GOAL[g.kind] : null;
+  const was = k ? k.text(g.target) : null;
+  const solus = !!was && !!was.es && (g.text === was.es || g.text === was.en);
+  return { text: solus ? (es ? k!.text(target).es : k!.text(target).en) : g.text, target };
+}
+
+/** The figures kept when the week was closed, read back as progress. Null = that week was not closed with them. */
+export function frozenProgress(g: { target: number; closedAt: Date | null; closedRecorded: number | null; closedManual: number | null; closedCounted: boolean | null }): Progress | null {
+  if (g.closedAt == null || g.closedRecorded == null || g.closedManual == null) return null;
+  return { recorded: g.closedRecorded, manual: g.closedManual, total: g.closedRecorded + g.closedManual, target: g.target, counted: g.closedCounted ?? true };
+}
+
+/** How the objectives of a week stand: confirmed by the person, by result, and still to confirm. */
+export function reviewTally(states: (GoalResult | null)[]) {
+  const n = (r: GoalResult) => states.filter((s) => s === r).length;
+  return { all: states.length, met: n("MET"), partial: n("PARTIAL"), missed: n("MISSED"), open: states.filter((s) => s == null).length };
+}
+export function tallyText(states: (GoalResult | null)[], es: boolean): string {
+  const t = reviewTally(states);
+  if (!t.all) return "";
+  const parts = [
+    t.met ? (es ? `${t.met} ${plural(t.met, "cumplido", "cumplidos")}` : `${t.met} met`) : "",
+    t.partial ? (es ? `${t.partial} ${plural(t.partial, "parcial", "parciales")}` : `${t.partial} partly met`) : "",
+    t.missed ? (es ? `${t.missed} no ${plural(t.missed, "cumplido", "cumplidos")}` : `${t.missed} not met`) : "",
+    t.open ? (es ? `${t.open} por confirmar` : `${t.open} to confirm`) : "",
+  ].filter(Boolean);
+  return `${es ? `${t.all} ${plural(t.all, "objetivo", "objetivos")}` : `${t.all} ${plural(t.all, "objective", "objectives")}`}: ${parts.join(" · ")}`;
+}
+
+/** The time of the session in one sentence: what was committed and what it really took. Facts only. */
+export function reviewTime(i: { committed: number | null; real: number; held: boolean; state: SessionState; paused: boolean; isCurrent: boolean }, es: boolean): string {
+  if (i.state === "off") return es ? "Esa semana no tuvo un día hábil para ti, así que no hubo sesión." : "That week had no working day for you, so there was no session.";
+  if (i.committed == null) {
+    if (!i.isCurrent) return es ? "Esa semana no tenías un compromiso en marcha." : "That week you had no commitment under way.";
+    return i.paused ? (es ? "Tu compromiso está en pausa." : "Your commitment is paused.") : es ? "Aún no has definido tu compromiso." : "You have not set your commitment yet.";
+  }
+  const c = hm(i.committed);
+  if (i.real > 0) return es ? `Te comprometiste a ${c} y tu sesión tuvo ${hm(i.real)} de tiempo real.` : `You committed ${c} and your session took ${hm(i.real)} of real time.`;
+  if (i.held) return es ? `Te comprometiste a ${c}. Cerraste la sesión sin anotar tiempo real.` : `You committed ${c}. You closed the session with no real time noted.`;
+  if (i.state === "removed") return es ? `Te comprometiste a ${c}. Quitaste el bloque de esta semana y la sesión no tiene tiempo real.` : `You committed ${c}. You took this week's block out and the session has no real time.`;
+  if (i.isCurrent) return es ? `Te comprometiste a ${c}. La sesión aún no tiene tiempo real; la semana sigue.` : `You committed ${c}. The session has no real time yet; the week is still going.`;
+  return es ? `Te comprometiste a ${c}. La sesión de esa semana no tiene tiempo real anotado.` : `You committed ${c}. That week's session has no real time noted.`;
+}
+
+/** What the person reads about who else sees the review. The words they add stay with them. */
+export const WHO_SEES_REVIEW: Txt = {
+  es: "Tu líder y Gerencia solo podrán ver el tiempo comprometido y real de tu sesión, tus objetivos y cómo quedaron. Lo que escribes en «¿Qué pasó?» y lo que anotas al cerrar es solo para ti.",
+  en: "Your leader and Management will only be able to see the committed and real time of your session, your objectives and how they ended. What you write under \"What happened?\" and what you note when closing is only for you.",
+};
 
 // ---------- Words ----------
 

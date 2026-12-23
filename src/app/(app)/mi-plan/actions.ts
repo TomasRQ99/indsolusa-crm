@@ -15,8 +15,8 @@ import { isResult, parseWorked, RESULT, resultName, timerReading, type Result } 
 import { readSaid, type VoiceBlock, type VoiceRead } from "@/lib/day-voice";
 import { protectKey } from "@/lib/close-rules";
 import { saidNote } from "@/lib/voice-rules";
-import { blockUntouched, clampTarget, GOAL, INVITE_KEY, isGoalKind, LIST, listOf, MONDAY, removedThisWeek, SERIES_KIND, SESSION_TITLE } from "@/lib/monday-rules";
-import { goalOfLine, sessionLine, sessionOf, sessionTask } from "@/lib/monday";
+import { blockUntouched, carriedGoal, clampTarget, GOAL, INVITE_KEY, isGoalKind, isResult as isGoalResult, LIST, listOf, MONDAY, removedThisWeek, RESULT as GOAL_RESULT, SERIES_KIND, SESSION_TITLE, type GoalResult } from "@/lib/monday-rules";
+import { freezeMonday, goalOfLine, mondayReview, sessionLine, sessionOf, sessionTask } from "@/lib/monday";
 
 // MI SEMANA: what each button does. A work block is a to-do with time, so everything here writes Task; the
 // calendar in Outlook follows when the person connected it, and a failure there never loses the block.
@@ -688,7 +688,11 @@ export async function closeWeek(w: string, input: CloseDayInput): Promise<Done> 
   const v = f.data, note = v.note?.trim() || null;
   const prev = await db.workClose.findUnique({ where: { userId_kind_day: { userId: user.id, kind: "WEEK", day } } });
   const made = note && v.todo && !prev?.noteTaskId ? await noteTask(user, note, "WEEK", now) : null;
-  const data = { closedAt: new Date(), note, noteVia: note ? (v.via ?? "TEXT") : null, figures: v.figures ?? undefined, ...(made ? { noteTaskId: made.id } : {}) };
+  // «Lunes de prospección»: the committed and real time of the session and each objective's figures are kept as
+  // they are at this moment. They are worked out here, never taken from what the page sent.
+  const at = new Date();
+  const monday = await freezeMonday(user.id, day, now, at);
+  const data = { closedAt: at, note, noteVia: note ? (v.via ?? "TEXT") : null, figures: { ...(v.figures ?? {}), monday }, ...(made ? { noteTaskId: made.id } : {}) };
   await db.workClose.upsert({ where: { userId_kind_day: { userId: user.id, kind: "WEEK", day } }, create: { userId: user.id, kind: "WEEK", day, ...data }, update: data });
   refreshApp();
   return { ok: true, msg: say(user, `Semana cerrada.${note ? " SOLU guardó lo que anotaste" : ""}${made ? ` y lo dejó como pendiente para el ${dayText(user, iso(made.day))}` : ""}${note ? "." : ""}`, `Week closed.${note ? " SOLU kept what you noted" : ""}${made ? ` and left it as a to-do for ${dayText(user, iso(made.day))}` : ""}${note ? "." : ""}`) };
@@ -1066,4 +1070,64 @@ export async function attendReply(key: string): Promise<Done> {
   await db.workSuggestionMark.upsert({ where: { userId_key: { userId: user.id, key } }, create: { userId: user.id, key, ...data }, update: data });
   refreshApp();
   return { ok: true, msg: say(user, "Anotado: ya la atendiste. Si tienes un objetivo de responder correos, cuenta como marcada a mano.", "Noted: you already attended it. If you have an objective of answering emails, it counts as marked by hand.") };
+}
+
+// ----- Lunes de prospección · the review of the week (inside «Cierre de la semana») -----
+
+/** An objective of the person in a week that already started: the review also reaches the weeks gone. */
+const reviewGoal = async (user: SessionUser, id: string) => (isId(id) ? db.workGoal.findFirst({ where: { id, userId: user.id, week: { lte: thisWeek() } } }) : null);
+const noReviewGoal = (user: SessionUser): Done => ({ ok: false, msg: say(user, "Ese objetivo ya no está entre los tuyos.", "That objective is no longer among yours.") });
+const resultSchema = z.object({ result: z.string().refine(isGoalResult), note: z.string().trim().max(500).optional() });
+
+/** «Confirmar»: how the objective ended, in the person's own word, and what happened when they want to say it.
+ *  SOLU only proposes; this is what stays. */
+export async function confirmGoal(id: string, input: { result: string; note?: string }): Promise<Done> {
+  const user = await requireUser();
+  const g = await reviewGoal(user, id);
+  if (!g) return noReviewGoal(user);
+  const f = resultSchema.safeParse(input);
+  if (!f.success) return { ok: false, msg: say(user, "Elige cómo quedó el objetivo: cumplido, parcial o no cumplido. Lo que pasó cabe en 500 letras.", "Choose how the objective ended: met, partly met or not met. What happened fits in 500 characters.") };
+  const result = f.data.result as GoalResult, note = f.data.note?.trim() || null;
+  await db.workGoal.update({ where: { id: g.id }, data: { result, resultNote: note, resultAt: new Date() } });
+  refreshApp();
+  return { ok: true, msg: say(user, `Confirmado: «${g.text}» quedó como ${GOAL_RESULT[result].name.es.toLowerCase()}.`, `Confirmed: "${g.text}" ended as ${GOAL_RESULT[result].name.en.toLowerCase()}.`) };
+}
+
+/** «Pasar al lunes siguiente»: what was left becomes an objective of the next week and keeps where it comes from.
+ *  Only what was partly met or not met, and only once. */
+export async function carryGoal(id: string): Promise<Done> {
+  const user = await requireUser();
+  const g = await reviewGoal(user, id);
+  if (!g) return noReviewGoal(user);
+  const review = await mondayReview(user.id, g.week, today());
+  const row = review.goals.find((x) => x.id === g.id);
+  if (!row) return noReviewGoal(user);
+  const weekName = (w: string) => dayText(user, w);
+  if (row.carriedTo) return { ok: true, msg: say(user, `Ya está entre tus objetivos de la semana del ${weekName(row.carriedTo)}.`, `It is already among your objectives of the week of ${weekName(row.carriedTo)}.`) };
+  if (!row.canCarry) {
+    return (row.result ?? row.proposed) === "MET"
+      ? { ok: false, msg: say(user, "Ese objetivo quedó cumplido: no queda nada por pasar.", "That objective was met: there is nothing left to pass on.") }
+      : { ok: false, msg: say(user, "Primero confirma cómo quedó este objetivo; después puedes pasar lo que faltó.", "First confirm how this objective ended; then you can pass on what was left.") };
+  }
+  const to = new Date(`${review.carryTo}T00:00:00.000Z`);
+  if ((await db.workGoal.count({ where: { userId: user.id, week: to } })) >= MONDAY.goalsMax) return { ok: false, msg: say(user, `La semana del ${weekName(review.carryTo)} ya tiene ${MONDAY.goalsMax} objetivos. Quita uno allí antes de pasar otro.`, `The week of ${weekName(review.carryTo)} already has ${MONDAY.goalsMax} objectives. Remove one there before passing another.`) };
+  const next = carriedGoal(g, row.progress.total, es(user));
+  await db.workGoal.create({ data: { userId: user.id, week: to, kind: g.kind, text: next.text, target: next.target, refKind: g.refKind, refId: g.refId, refLabel: g.refLabel, sourceKey: g.sourceKey, fromGoalId: g.id } });
+  refreshApp();
+  return { ok: true, msg: say(user, `Listo: «${next.text}» pasa a tus objetivos de la semana del ${weekName(review.carryTo)}, con meta ${next.target}. Allí dirá de qué semana viene.`, `Done: "${next.text}" goes on to your objectives of the week of ${weekName(review.carryTo)}, with target ${next.target}. There it will say which week it comes from.`) };
+}
+
+/** «Deshacer» on an objective that went on: it is taken back while the person has not worked on it there. */
+export async function uncarryGoal(id: string): Promise<Done> {
+  const user = await requireUser();
+  const g = await reviewGoal(user, id);
+  if (!g) return noReviewGoal(user);
+  const next = await db.workGoal.findFirst({ where: { userId: user.id, fromGoalId: g.id } });
+  if (!next) return { ok: true, msg: say(user, "Ese objetivo no estaba en otra semana.", "That objective was not in another week.") };
+  if (next.manual > 0 || next.result || (await db.workGoal.count({ where: { userId: user.id, fromGoalId: next.id } }))) {
+    return { ok: false, msg: say(user, "En su nueva semana ese objetivo ya tiene avance marcado o un resultado, así que se queda allí. Puedes quitarlo desde Lunes de prospección.", "In its new week that objective already has progress marked or a result, so it stays there. You can remove it from Prospecting Monday.") };
+  }
+  await db.workGoal.delete({ where: { id: next.id } });
+  refreshApp();
+  return { ok: true, msg: say(user, "Deshecho: ese objetivo ya no pasa a otra semana.", "Undone: that objective no longer goes on to another week.") };
 }

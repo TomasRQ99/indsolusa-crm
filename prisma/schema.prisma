@@ -1054,27 +1054,37 @@ model WorkClose {
 /// Progress is counted only from facts SOLU has on record (contacts, Needs, proposals, emails, purchases); what the
 /// person adds by hand is kept apart («marcado a mano»). It is the person's own commitment, never a ranking.
 model WorkGoal {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation("WorkGoalOf", fields: [userId], references: [id], onDelete: Cascade)
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation("WorkGoalOf", fields: [userId], references: [id], onDelete: Cascade)
   /// the Monday of the week the objective belongs to
-  week       DateTime
+  week           DateTime
   /// QUIET_CUSTOMERS | PROSPECTS | SUPPLIERS | MAIL_REPLIES | NEEDS | PROPOSALS | OTHER
-  kind       String
-  text       String
-  target     Int
+  kind           String
+  text           String
+  target         Int
   /// what the person marked by hand, apart from what SOLU counted
-  manual     Int      @default(0)
+  manual         Int       @default(0)
   /// the record it is about, when there is one: ACCOUNT | SUPPLIER | PROSPECT | DEAL | MAIL, its id and the name shown
-  refKind    String?
-  refId      String?
-  refLabel   String?
+  refKind        String?
+  refId          String?
+  refLabel       String?
   /// the line of the session it came from (prospect:…, quiet:…, supplier:…, mail:…)
-  sourceKey  String?
+  sourceKey      String?
   /// the objective of the week before that it continues
-  fromGoalId String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  fromGoalId     String?
+  /// how it ended, in the person's own confirmation: MET | PARTIAL | MISSED (null = not confirmed yet)
+  result         String?
+  /// what happened, in their words (optional; only the person reads it)
+  resultNote     String?
+  resultAt       DateTime?
+  /// the figures when the week was closed: counted from records, marked by hand, and whether SOLU could count it
+  closedRecorded Int?
+  closedManual   Int?
+  closedCounted  Boolean?
+  closedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([userId, week])
 }

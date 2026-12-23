@@ -6,6 +6,7 @@ import { isHoliday } from "../src/lib/holidays";
 import {
   answeredAt, blockUntouched, bogotaDay, clampTarget, commitmentFor, commitState, commitText, GOAL, GOAL_KINDS, GOAL_OF_LIST, goalProgress, LIST, listOf, MONDAY, NO_FACTS, progressText,
   removedThisWeek, sessionDay, sessionHeld, sessionState, suggestGoals, supplierQuiet, wasQuiet, WHO_SEES, type CommitRow, type GoalFacts, type SessionBlock,
+  canCarry, carriedGoal, carryWeek, frozenProgress, lastWorkDay, proposeResult, RESULT, RESULTS, reviewTally, reviewTime, tallyText, weekEnding, WHO_SEES_REVIEW,
 } from "../src/lib/monday-rules";
 
 let passed = 0;
@@ -294,12 +295,108 @@ test("the commitment reads as the person set it", () => {
   assert.equal(commitText(45, 840, false), "Every Monday, 45 min from 14:00");
 });
 
+// ---------- The review of the week ----------
+
+test("the last working day of a week: Friday; a holiday Friday or an absence moves it back", () => {
+  assert.equal(iso(lastWorkDay(d("2027-01-04"))), "2027-01-08");
+  assert.ok(isHoliday(d("2026-12-25")), "Friday 25 Dec 2026 is a holiday");
+  assert.equal(iso(lastWorkDay(d("2026-12-21"))), "2026-12-24");
+  assert.equal(iso(lastWorkDay(d("2026-12-21"), (x) => iso(x) === "2026-12-24")), "2026-12-23");
+  assert.equal(lastWorkDay(d("2027-01-04"), () => true), null);
+});
+
+test("the week is ending from the person's last working day on, and stays so afterwards", () => {
+  assert.equal(weekEnding(d("2026-12-21"), d("2026-12-23")), false);
+  assert.equal(weekEnding(d("2026-12-21"), d("2026-12-24")), true);
+  assert.equal(weekEnding(d("2026-12-21"), d("2026-12-28")), true);
+  assert.equal(weekEnding(d("2027-01-04"), d("2027-01-07")), false);
+  assert.equal(weekEnding(d("2027-01-04"), d("2027-01-08")), true);
+  // a whole week away: there is no working day, so Friday
+  assert.equal(weekEnding(d("2027-01-04"), d("2027-01-07"), () => true), false);
+  assert.equal(weekEnding(d("2027-01-04"), d("2027-01-08"), () => true), true);
+});
+
+test("SOLU proposes met as soon as the target is reached, and waits for the end of the week for the rest", () => {
+  const p = (total: number, target: number, counted = true) => ({ total, target, counted });
+  assert.equal(proposeResult(p(3, 3), false), "MET");
+  assert.equal(proposeResult(p(5, 3), false), "MET");
+  assert.equal(proposeResult(p(1, 3), false), null, "the week is still going");
+  assert.equal(proposeResult(p(0, 3), false), null);
+  assert.equal(proposeResult(p(1, 3), true), "PARTIAL");
+  assert.equal(proposeResult(p(0, 3), true), "MISSED");
+});
+
+test("where SOLU has no fact and nothing was marked, it proposes nothing: the person says how it went", () => {
+  assert.equal(proposeResult({ total: 0, target: 2, counted: false }, true), null);
+  assert.equal(proposeResult({ total: 1, target: 2, counted: false }, true), "PARTIAL", "what the person marked by hand is their own word");
+  assert.equal(proposeResult({ total: 2, target: 2, counted: false }, true), "MET");
+});
+
+test("only what was partly met or not met can go on to the next Monday", () => {
+  assert.equal(canCarry("PARTIAL"), true);
+  assert.equal(canCarry("MISSED"), true);
+  assert.equal(canCarry("MET"), false);
+  assert.equal(canCarry(null), false);
+});
+
+test("it goes on to the week after the one reviewed, never to a week already gone", () => {
+  const now = d("2027-01-11");
+  assert.equal(iso(carryWeek(d("2027-01-11"), now)), "2027-01-18", "reviewing this week on its last day");
+  assert.equal(iso(carryWeek(d("2027-01-04"), now)), "2027-01-11", "reviewing last week on Monday");
+  assert.equal(iso(carryWeek(d("2026-12-14"), now)), "2027-01-11", "reviewing an older week");
+});
+
+test("the objective that goes on asks for what was left; SOLU's own words follow the number, the person's stay", () => {
+  assert.deepEqual(carriedGoal({ kind: "QUIET_CUSTOMERS", text: "Contactar 3 clientes inactivos", target: 3 }, 1, true), { text: "Contactar 2 clientes inactivos", target: 2 });
+  assert.deepEqual(carriedGoal({ kind: "QUIET_CUSTOMERS", text: "Contactar 3 clientes inactivos", target: 3 }, 2, true), { text: "Contactar 1 cliente inactivo", target: 1 });
+  assert.deepEqual(carriedGoal({ kind: "PROSPECTS", text: "Explore 5 prospects", target: 5 }, 0, false), { text: "Explore 5 prospects", target: 5 });
+  assert.deepEqual(carriedGoal({ kind: "PROSPECTS", text: "Explorar 5 prospectos", target: 5 }, 3, false), { text: "Explore 2 prospects", target: 2 }, "the words go to the person's language of today");
+  assert.deepEqual(carriedGoal({ kind: "QUIET_CUSTOMERS", text: "Llamar a los de Barranquilla", target: 4 }, 1, true), { text: "Llamar a los de Barranquilla", target: 3 });
+  assert.deepEqual(carriedGoal({ kind: "OTHER", text: "ZZ llamar a dos referidos", target: 2 }, 1, true), { text: "ZZ llamar a dos referidos", target: 1 });
+  assert.deepEqual(carriedGoal({ kind: "PROSPECTS", text: "Explorar a Ana Ruiz (Planta 3)", target: 1 }, 0, true), { text: "Explorar a Ana Ruiz (Planta 3)", target: 1 });
+  assert.equal(carriedGoal({ kind: "NEEDS", text: "Generar 2 Necesidades", target: 2 }, 9, true).target, 1, "never less than 1");
+});
+
+test("the figures kept when the week was closed are read back as they were", () => {
+  const g = { target: 3, closedAt: null as Date | null, closedRecorded: null as number | null, closedManual: null as number | null, closedCounted: null as boolean | null };
+  assert.equal(frozenProgress(g), null, "a week not closed has nothing kept");
+  assert.deepEqual(frozenProgress({ ...g, closedAt: at("2027-01-08 17:10"), closedRecorded: 1, closedManual: 1, closedCounted: true }), { recorded: 1, manual: 1, total: 2, target: 3, counted: true });
+  assert.deepEqual(frozenProgress({ ...g, closedAt: at("2027-01-08 17:10"), closedRecorded: 0, closedManual: 2, closedCounted: false }), { recorded: 0, manual: 2, total: 2, target: 3, counted: false });
+  assert.equal(frozenProgress({ ...g, closedAt: at("2027-01-08 17:10") }), null, "an objective added after the closing has no kept figures");
+});
+
+test("how the week's objectives stand is told in one line, the ones still to confirm apart", () => {
+  assert.deepEqual(reviewTally(["MET", "PARTIAL", null, "MISSED", "MET"]), { all: 5, met: 2, partial: 1, missed: 1, open: 1 });
+  assert.equal(tallyText(["MET", "PARTIAL", null, "MISSED", "MET"], true), "5 objetivos: 2 cumplidos · 1 parcial · 1 no cumplido · 1 por confirmar");
+  assert.equal(tallyText(["MET"], true), "1 objetivo: 1 cumplido");
+  assert.equal(tallyText([null, null], false), "2 objectives: 2 to confirm");
+  assert.equal(tallyText([], true), "");
+});
+
+test("the time of the session is told as it was: committed and real, and plainly when there is none", () => {
+  const base = { committed: 60 as number | null, real: 0, held: false, state: "past" as const, paused: false, isCurrent: false };
+  assert.equal(reviewTime({ ...base, real: 45, held: true, state: "done" }, true), "Te comprometiste a 1 h y tu sesión tuvo 45 min de tiempo real.");
+  assert.equal(reviewTime({ ...base, real: 75, held: true, state: "done" }, false), "You committed 1 h and your session took 1 h 15 of real time.");
+  assert.equal(reviewTime({ ...base, held: true, state: "done" }, true), "Te comprometiste a 1 h. Cerraste la sesión sin anotar tiempo real.");
+  assert.equal(reviewTime(base, true), "Te comprometiste a 1 h. La sesión de esa semana no tiene tiempo real anotado.");
+  assert.equal(reviewTime({ ...base, isCurrent: true, state: "late" }, true), "Te comprometiste a 1 h. La sesión aún no tiene tiempo real; la semana sigue.");
+  assert.equal(reviewTime({ ...base, isCurrent: true, state: "removed" }, true), "Te comprometiste a 1 h. Quitaste el bloque de esta semana y la sesión no tiene tiempo real.");
+  assert.equal(reviewTime({ ...base, state: "off" }, true), "Esa semana no tuvo un día hábil para ti, así que no hubo sesión.");
+  assert.equal(reviewTime({ ...base, committed: null, state: "none" }, true), "Esa semana no tenías un compromiso en marcha.");
+  assert.equal(reviewTime({ ...base, committed: null, state: "none", isCurrent: true }, true), "Aún no has definido tu compromiso.");
+  assert.equal(reviewTime({ ...base, committed: null, state: "none", isCurrent: true, paused: true }, true), "Tu compromiso está en pausa.");
+});
+
 test("the tone: support, never control — no orders, no blame, no ranking between people", () => {
   const words: string[] = [WHO_SEES.es, WHO_SEES.en];
   for (const l of Object.values(LIST)) words.push(l.name.es, l.name.en, l.empty.es, l.empty.en);
   for (const k of GOAL_KINDS) words.push(GOAL[k].name.es, GOAL[k].name.en, GOAL[k].text(2).es, GOAL[k].text(2).en, GOAL[k].one("X").es, GOAL[k].one("X").en, GOAL[k].counts?.es ?? "", GOAL[k].counts?.en ?? "");
   for (const s of suggestGoals({ replies: 7, quiet: 12, prospects: 40, suppliers: 9, avgNeeds: 2.4, avgProposals: 1, have: [] })) words.push(s.why.es, s.why.en);
   for (const s of suggestGoals({ replies: 1, quiet: 1, prospects: 1, suppliers: 1, avgNeeds: null, avgProposals: 3, have: [] })) words.push(s.why.es, s.why.en);
+  // the review of the week
+  words.push(WHO_SEES_REVIEW.es, WHO_SEES_REVIEW.en, tallyText(["MET", "PARTIAL", "MISSED", null], true), tallyText(["MET", "PARTIAL", "MISSED", null], false));
+  for (const r of RESULTS) words.push(RESULT[r].name.es, RESULT[r].name.en);
+  for (const state of ["done", "past", "late", "removed", "off", "none"] as const) for (const committed of [60, null]) for (const isCurrent of [true, false]) for (const real of [0, 45]) for (const paused of [true, false]) for (const es of [true, false]) words.push(reviewTime({ committed, real, held: real > 0, state, paused, isCurrent }, es));
   assert.doesNotMatch(words.join(" "), /\b(debes|deberías|tienes que|falla|fallaste|mal|incumpl\w*|atrasad\w*|peor|mejor que|ranking|puesto|must|should have|failed|bad|worse|behind|rank\w*)\b/i);
 });
 

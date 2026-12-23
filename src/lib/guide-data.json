@@ -426,7 +426,7 @@
    "steps": [
     "En [[Mi semana]], haz clic en [[Cierre de la semana]], junto a los botones para cambiar de semana. El último día hábil de la semana también llegas desde «Mi cierre de hoy».",
     "«Tu tiempo: planeado y real, por familia» compara, familia por familia, lo planeado (barra clara) con el tiempo real (barra llena). [[Ver como tabla]] muestra las mismas cifras en una tabla.",
-    "«Lo que produjo la semana» cuenta Necesidades generadas, propuestas enviadas, presentaciones, decisiones del cliente, negocios ganados, Eságara ganada, entregas, facturación y recaudo, y dice si vas por encima, por debajo o como tu promedio de las semanas anteriores.",
+    "«Lo que produjo la semana» cuenta Necesidades generadas, propuestas enviadas, presentaciones, decisiones del cliente, negocios ganados, Eságara ganada, entregas, facturación y recaudo, y dice si vas por encima, por debajo o como tu promedio de las semanas anteriores. Debajo, «Tu Lunes de prospección: compromiso y objetivos» muestra el tiempo comprometido y real de tu sesión y cada objetivo de la semana, para confirmar cómo quedó.",
     "«Oportunidades de mejora» muestra hasta tres hechos de tu propio registro, cada uno con una pregunta. Si te sirve, [[Proteger 2 bloques de 1 hora]] reserva una hora en dos días distintos de la próxima semana (si ya los protegiste, dice «Ya protegido para la próxima semana» y [[Ver en Mi semana]] te lleva a ellos); [[Revisar mi reserva en Mi perfil]] y [[Planear la próxima semana]] te llevan a donde se decide. [[Ver tu camino de los últimos 90 días]] abre Mejora.",
     "Al final, «Cerrar la semana» hace la misma pregunta del día: [[🎙 Hablar]], [[Escribir]] o [[No, cerrar semana]]. Lo que anotaste al cerrar cada día también aparece en esta página."
    ],
@@ -492,7 +492,22 @@
     "Durante la semana el avance sube solo, cuando queda el registro en SOLU. Lo que SOLU no puede contar lo anotas con [[+1 a mano]].",
     "Si un objetivo ya no aplica, haz clic en [[Quitar]]."
    ],
-   "expect": "Cada objetivo muestra «Llevas X de N» y, debajo, cómo lo cuenta SOLU. Lo que marcas tú aparece siempre aparte, como «marcado a mano», y en la barra con rayas. Al llegar a la meta dice «Meta alcanzada». Los tipos son: contactar clientes inactivos, explorar prospectos, retomar proveedores, responder correos, generar Necesidades, enviar propuestas y otro. SOLU nunca inventa ni estima un avance, y no sugiere un objetivo si no hay un dato detrás. Los objetivos se fijan y se cambian en la semana en curso; las semanas anteriores se pueden ver, no cambiar."
+   "expect": "Cada objetivo muestra «Llevas X de N» y, debajo, cómo lo cuenta SOLU. Lo que marcas tú aparece siempre aparte, como «marcado a mano», y en la barra con rayas. Al llegar a la meta dice «Meta alcanzada». Los tipos son: contactar clientes inactivos, explorar prospectos, retomar proveedores, responder correos, generar Necesidades, enviar propuestas y otro. SOLU nunca inventa ni estima un avance, y no sugiere un objetivo si no hay un dato detrás. Los objetivos se fijan y se cambian en la semana en curso; las semanas anteriores se pueden ver, no cambiar. Al final de la semana confirmas cómo quedó cada uno en «Cierre de la semana», y lo que faltó puede pasar al lunes siguiente."
+  },
+  {
+   "id": "lunes-revision",
+   "m": "midia",
+   "t": "Lunes de prospección: revisa cómo quedaron tus objetivos",
+   "path": "MI DÍA → Mi semana → Cierre de la semana",
+   "why": "Al final de la semana miras cuánto tiempo te comprometiste y cuánto le diste de verdad, y cómo quedó cada objetivo. SOLU propone con lo que tiene registrado; tú confirmas con tu propia palabra. Es para aprender y planear mejor, no para medirte.",
+   "steps": [
+    "En [[Mi semana]], haz clic en [[Cierre de la semana]] y baja a «Tu Lunes de prospección: compromiso y objetivos».",
+    "Arriba lees el «Tiempo comprometido» y el «Tiempo real de la sesión» de esa semana. Debajo está cada objetivo con su avance: lo registrado en SOLU y, aparte, lo marcado a mano.",
+    "En cada objetivo SOLU propone cómo quedó: [[Cumplido]], [[Parcial]] o [[No cumplido]]. Deja el que propone o elige otro; si quieres, escribe en «¿Qué pasó?»; y haz clic en [[Confirmar cómo quedó]].",
+    "Si algo quedó parcial o no cumplido, [[Pasar al lunes siguiente]] lo lleva a los objetivos de la semana siguiente, con lo que faltó como meta. [[Deshacer]] lo devuelve.",
+    "Al terminar, baja a «Cerrar la semana» y ciérrala con [[No, cerrar semana]], o con [[Escribir]] si quieres anotar algo: SOLU guarda las cifras de ese momento."
+   ],
+   "expect": "SOLU propone «Cumplido» apenas un objetivo llega a su meta; para los demás espera a tu último día hábil de la semana. Donde no tiene un dato para contar, no propone nada: tú dices cómo quedó. Lo que confirmas se puede cambiar con «Cambiar». Un objetivo que pasaste aparece en su nueva semana con la marca «Viene de la semana del…». Después de cerrar, la revisión muestra las cifras guardadas en el cierre; si el registro cambia después, «Guardar las cifras de ahora» las actualiza con un clic. También puedes revisar una semana anterior. Tu líder y Gerencia solo podrán ver el tiempo comprometido y real de tu sesión, tus objetivos y cómo quedaron; lo que escribes en «¿Qué pasó?» y lo que anotas al cerrar es solo para ti."
   },
   {
    "id": "tasks",

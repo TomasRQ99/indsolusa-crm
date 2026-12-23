@@ -158,6 +158,8 @@ const EN_ES: Record<string, string> = {
   accounting: "contabilidad", exception: "excepcion", approve: "aprobar", approval: "aprobar", reply: "respuesta", replies: "respuesta", profile: "perfil",
   development: "desarrollo", succession: "sucesion", talent: "talento", board: "junta", strategy: "estrategica", account: "cuenta", accounts: "cuenta", money: "dinero",
   note: "remision", po: "oc", rfq: "cotizacion", job: "trabajo", cost: "costo", costs: "costo", price: "precio", refund: "devolucion", recovery: "recovery",
+  // Lunes de prospección and the closing of the week, as a person working in English names them
+  monday: "lunes", prospecting: "prospeccion", commitment: "compromiso", objective: "objetivo", objectives: "objetivo", week: "semana", closing: "cierre", review: "revisar", my: "mi",
 };
 // Other ways people name the same thing in Spanish.
 const ES_ES: Record<string, string> = { pedido: "necesidad", pedidos: "necesidad", negocio: "necesidad", negocios: "necesidad", oportunidad: "necesidad", caso: "necesidad", casos: "necesidad", journey: "necesidad", journeys: "necesidad", necessity: "necesidad", necessities: "necesidad", needs: "necesidad", necesidades: "necesidad", cartera: "cobrar", recaudo: "cobrar", margen: "esagara", utilidad: "esagara", vendedor: "negociador", despachar: "despacho", comprar: "compra", pagar: "pagar", orden: "oc", usuario: "persona", usuarios: "persona", calendario: "agenda", tarea: "pendiente", tareas: "pendiente", whatsapp: "comunicacion", reunion: "conversacion", viaticos: "viaje" };

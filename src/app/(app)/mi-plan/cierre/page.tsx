@@ -5,10 +5,12 @@ import { addDays, today } from "@/lib/domain";
 import { makeI18n } from "@/lib/i18n";
 import { buildWeek } from "@/lib/week";
 import { weekClose } from "@/lib/my-close";
+import { mondayReview } from "@/lib/monday";
 import { familyRows, OUTCOME, OUTCOMES, outcomeText, protectKey, versusAvg } from "@/lib/close-rules";
 import { dayOf, FAMILY, hm, iso, parseWeek, weekStartOf } from "@/lib/week-rules";
 import { FamIcon } from "../BlockDialog";
 import { ProtectButton, WeekAsk } from "./WeekCloseActions";
+import { MondayReview } from "./MondayReview";
 
 // MI SEMANA · «Cierre de la semana» (owner's document §25–§27): planned against real time in each family, what the
 // week produced against the person's own average, and «Oportunidades de mejora» told as questions. It is the
@@ -23,7 +25,8 @@ export default async function CierreSemanaPage({ searchParams }: { searchParams:
   const asked = parseWeek(sp.w, now);
   const start = asked > thisWeek ? thisWeek : asked;
   const [week, me] = await Promise.all([buildWeek(user, start, now), db.user.findUnique({ where: { id: user.id }, select: { createdAt: true } })]);
-  const c = await weekClose(user, week, now, me?.createdAt ?? addDays(now, -365));
+  // «Lunes de prospección»: the review of the commitment and the objectives is part of this closing, not another screen.
+  const [c, monday] = await Promise.all([weekClose(user, week, now, me?.createdAt ?? addDays(now, -365)), mondayReview(user.id, start, now)]);
 
   const dm = new Intl.DateTimeFormat(es ? "es-CO" : "en-US", { day: "numeric", month: "short", timeZone: "UTC" });
   const dw = new Intl.DateTimeFormat(es ? "es-CO" : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -42,6 +45,9 @@ export default async function CierreSemanaPage({ searchParams }: { searchParams:
     const avg = `${outcomeText(k, c.avg![k], es)} ${t("por semana", "a week")}`;
     return v === "up" ? t(`↑ por encima de tu promedio (${avg})`, `↑ above your average (${avg})`) : v === "down" ? t(`↓ por debajo de tu promedio (${avg})`, `↓ below your average (${avg})`) : t(`≈ como tu promedio (${avg})`, `≈ like your average (${avg})`);
   };
+
+  // what a closing keeps of the week: the same for «Cerrar la semana» and for «Guardar las cifras de ahora»
+  const figures = { planned: c.planned, executed: c.executed, moved: c.moved, plannedMin: c.plannedTotal, real: c.realTotal };
 
   return (
     <>
@@ -107,6 +113,8 @@ export default async function CierreSemanaPage({ searchParams }: { searchParams:
         </dl>
       </section>
 
+      <MondayReview es={es} r={monday} again={c.closed ? { w: c.start, note: c.closed.note, via: c.closed.via, figures } : null} />
+
       <section className="card mblock" aria-labelledby="h-mejora">
         <div className="bhead">
           <b id="h-mejora">{t("OPORTUNIDADES DE MEJORA", "IMPROVEMENT OPPORTUNITIES")}</b>
@@ -144,7 +152,7 @@ export default async function CierreSemanaPage({ searchParams }: { searchParams:
 
       <section className="card mblock cz" aria-labelledby="h-cerrar">
         <div className="bhead"><b id="h-cerrar">{t("CERRAR LA SEMANA", "CLOSE THE WEEK")}</b></div>
-        <WeekAsk es={es} w={c.start} closed={c.closed} figures={{ planned: c.planned, executed: c.executed, moved: c.moved, plannedMin: c.plannedTotal, real: c.realTotal }} />
+        <WeekAsk es={es} w={c.start} closed={c.closed} figures={figures} />
       </section>
     </>
   );

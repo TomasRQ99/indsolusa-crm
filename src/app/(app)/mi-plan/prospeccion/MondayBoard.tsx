@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import type { GoalRow, KeptLine, MondayView, SessionLine } from "@/lib/monday";
 import { clock, hm, QUIET_CUSTOMER_DAYS, QUIET_SHOWN } from "@/lib/week-rules";
-import { commitText, GOAL, GOAL_KINDS, isGoalKind, LIST, LISTS, listOf, MONDAY, progressText, WHO_SEES, type GoalKind, type ListKey } from "@/lib/monday-rules";
+import { commitText, GOAL, GOAL_KINDS, isGoalKind, LIST, LISTS, listOf, MONDAY, progressText, RESULT, WHO_SEES, type GoalKind, type ListKey } from "@/lib/monday-rules";
 import { DURATIONS, Tick } from "../BlockDialog";
 import {
   addGoal, attendReply, bumpGoal, closeBlock, dismissProspect, editGoal, lineGoal, markSuggestion, passProspect, pauseCommitment, removeGoal, reopenBlock, resumeCommitment,
@@ -23,6 +23,7 @@ export function MondayBoard({ view, lang, links }: { view: MondayView; lang: "ES
   const tx = (x: { es: string; en: string }) => (es ? x.es : x.en);
   const asDate = (s: string) => new Date(`${s}T00:00:00Z`);
   const dayLong = new Intl.DateTimeFormat(es ? "es-CO" : "en-US", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+  const dm = new Intl.DateTimeFormat(es ? "es-CO" : "en-US", { day: "numeric", month: "short", timeZone: "UTC" });
   const day = (s: string | null) => (s ? dayLong.format(asDate(s)) : "");
 
   const [pending, start] = useTransition();
@@ -241,7 +242,8 @@ export function MondayBoard({ view, lang, links }: { view: MondayView; lang: "ES
         <div className="lp-goal-h">
           <b>{g.text}</b>
           <span className="sig wait">{tx((isGoalKind(g.kind) ? GOAL[g.kind] : GOAL.OTHER).name)}</span>
-          {g.carried && <span className="sig info">{t("Viene de la semana anterior", "Carried from last week")}</span>}
+          {g.carried && <span className="sig info">{g.from ? t(`Viene de la semana del ${dm.format(new Date(`${g.from}T00:00:00Z`))}`, `Comes from the week of ${dm.format(new Date(`${g.from}T00:00:00Z`))}`) : t("Viene de una semana anterior", "Comes from an earlier week")}</span>}
+          {g.result && <span className={`sig ${RESULT[g.result].sig}`}>{t(`${RESULT[g.result].name.es} · confirmado por ti`, `${RESULT[g.result].name.en} · confirmed by you`)}</span>}
           {met && <span className="sig ok">{t("Meta alcanzada", "Target reached")}</span>}
         </div>
         {g.refLabel && <span className="small">{t("Sobre", "About")}: {href ? <Link href={href}>{g.refLabel}</Link> : g.refLabel}</span>}

@@ -7,13 +7,13 @@ import type { Family } from "@/lib/week-rules";
 
 // The two buttons of «Cierre de la semana»: «Proteger 2 bloques» on an opportunity, and the closing question.
 
-function useToast() {
+export function useToast() {
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   useEffect(() => { if (!msg) return; const id = setTimeout(() => setMsg(null), 9000); return () => clearTimeout(id); }, [msg]);
   const node = <div className="wk-toast" role="status" aria-live="polite" data-ok={msg ? (msg.ok ? "1" : "0") : undefined}>{msg?.text}</div>;
   return { setMsg, node };
 }
-const failed = (es: boolean) => ({ text: es ? "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo." : "It could not be saved. Check your connection and try again.", ok: false });
+export const failed = (es: boolean) => ({ text: es ? "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo." : "It could not be saved. Check your connection and try again.", ok: false });
 
 export function ProtectButton({ es, family, activity, w, already }: { es: boolean; family: Family; activity: string | null; w: string; already: boolean }) {
   const [pending, start] = useTransition();

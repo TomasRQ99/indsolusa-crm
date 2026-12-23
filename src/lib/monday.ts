@@ -4,12 +4,12 @@ import { addDays, daysBetween, today } from "./domain";
 import { absentOn } from "./admin-rules";
 import { canProspect } from "./permissions";
 import { dayOfInstant, type Week } from "./week";
-import { hiddenByMark, iso, type Mark, type Suggestion, type SuggestTone } from "./week-rules";
+import { hiddenByMark, iso, weekStartOf, type Mark, type Suggestion, type SuggestTone } from "./week-rules";
 import { weeksBack } from "./close-rules";
 import { period } from "./my-close";
 import {
-  answeredAt, blockUntouched, bogotaDay, commitState, goalProgress, GOAL_OF_LIST, INVITE_KEY, LIST, LISTS, MONDAY, removedThisWeek, replyHref, SERIES_KIND, sessionDay, sessionHeld,
-  sessionState, suggestGoals, supplierQuiet, wasQuiet, type CommitRow, type GoalFacts, type ListKey, type Progress, type RefKind, type SessionState, type Suggested,
+  answeredAt, blockUntouched, bogotaDay, canCarry, carryWeek, commitState, frozenProgress, goalProgress, GOAL_OF_LIST, isResult, lastWorkDay, proposeResult, weekEnding, INVITE_KEY, LIST, LISTS, MONDAY, removedThisWeek, replyHref, SERIES_KIND, sessionDay, sessionHeld,
+  sessionState, suggestGoals, supplierQuiet, wasQuiet, type CommitRow, type GoalFacts, type GoalResult, type ListKey, type Progress, type RefKind, type SessionState, type Suggested,
 } from "./monday-rules";
 
 // LUNES DE PROSPECCIÓN (owner, 2026-12-22): what the session reads. Nothing here is a second agenda or a second list
@@ -23,7 +23,7 @@ const CONTACT = ["CALL", "MEETING", "EMAIL"] as const;
 
 export type SessionLine = Suggestion & { list: ListKey; refKind: RefKind; refId: string; refLabel: string; /** an objective of this week already speaks of it */ goal?: boolean };
 export type KeptLine = { key: string; title: string; /** ATTENDED: a reply the person says they answered outside SOLU */ state: "SNOOZED" | "DISMISSED" | "DELEGATED" | "ATTENDED"; until: string | null };
-export type GoalRow = { id: string; kind: string; text: string; target: number; /** what the person marked by hand on the objective itself */ manual: number; refKind: string | null; refId: string | null; refLabel: string | null; sourceKey: string | null; carried: boolean; progress: Progress };
+export type GoalRow = { id: string; kind: string; text: string; target: number; /** what the person marked by hand on the objective itself */ manual: number; refKind: string | null; refId: string | null; refLabel: string | null; sourceKey: string | null; carried: boolean; /** the week of the objective it continues */ from: string | null; /** how the person confirmed it ended */ result: GoalResult | null; progress: Progress };
 export type MondayView = {
   week: string; isCurrent: boolean; isPast: boolean;
   commit: { state: "on" | "paused" | "none"; minutes: number; startMin: number; /** paused: the day it was paused */ pausedOn: string | null };
@@ -68,7 +68,7 @@ export async function sessionOf(userId: string, weekStart: Date, now: Date = tod
   const day = sessionDay(weekStart, (d) => absentOn(away, d));
   const moved: "holiday" | "absence" | null = !day || day.getTime() === weekStart.getTime() ? null : absentOn(away, weekStart) ? "absence" : "holiday";
   const state = sessionState({ hasCommit: c.state === "on", block, day, removed: c.state === "on" && removedThisWeek(c.row, weekStart), today: now, weekStart });
-  return { rows, commit: c, block, day, moved, state };
+  return { rows, commit: c, block, day, moved, state, away };
 }
 
 // ---------- The lines ----------
@@ -286,6 +286,8 @@ export async function mondayView(user: Who, week: Week, now: Date = today()): Pr
     have: goals.filter((g) => !g.refId).map((g) => g.kind),
   });
 
+  const fromIds = goals.map((g) => g.fromGoalId).filter((x): x is string => !!x);
+  const cameFrom = new Map((fromIds.length ? await db.workGoal.findMany({ where: { userId: user.id, id: { in: fromIds } }, select: { id: true, week: true } }) : []).map((g) => [g.id, iso(g.week)]));
   const c = s.commit, b = s.block;
   return {
     week: week.start, isCurrent: week.isCurrent, isPast,
@@ -296,9 +298,95 @@ export async function mondayView(user: Who, week: Week, now: Date = today()): Pr
       held: sessionHeld(b), minutes: b ? b.minutes : c.state === "on" ? c.row.minutes : null,
     },
     lists, kept,
-    goals: goals.map((g) => ({ id: g.id, kind: g.kind, text: g.text, target: g.target, manual: g.manual, refKind: g.refKind, refId: g.refId, refLabel: g.refLabel, sourceKey: g.sourceKey, carried: !!g.fromGoalId, progress: goalProgress(g, facts) })),
+    goals: goals.map((g) => ({ id: g.id, kind: g.kind, text: g.text, target: g.target, manual: g.manual, refKind: g.refKind, refId: g.refId, refLabel: g.refLabel, sourceKey: g.sourceKey, carried: !!g.fromGoalId, from: g.fromGoalId ? cameFrom.get(g.fromGoalId) ?? null : null, result: isResult(g.result) ? g.result : null,
+      // a week gone and closed shows the figures kept at its closing
+      progress: (isPast ? frozenProgress(g) : null) ?? goalProgress(g, facts),
+    })),
     suggested, people,
   };
+}
+
+// ---------- The review of the week (delivery 2: inside «Cierre de la semana») ----------
+
+export type ReviewGoal = {
+  id: string; kind: string; text: string; target: number; refLabel: string | null;
+  /** it continues an objective of a week before · that week (null when that objective is gone) */ carried: boolean; from: string | null;
+  /** the figures shown: the ones kept when the week was closed, else what is on record now */ progress: Progress; frozen: boolean;
+  /** what SOLU proposes · what the person confirmed · their own words about it */ proposed: GoalResult | null; result: GoalResult | null; note: string | null;
+  /** it already goes on to that week */ carriedTo: string | null; canCarry: boolean;
+};
+export type MondayReview = {
+  week: string; isCurrent: boolean; /** the week is ending or over: SOLU proposes how each objective ended */ ending: boolean; /** the person's last working day of that week */ lastDay: string | null;
+  time: { committed: number | null; real: number; held: boolean; state: SessionState; paused: boolean };
+  goals: ReviewGoal[];
+  /** the week was closed: the figures are the ones of that moment */ frozenAt: string | null; /** …and what is on record moved since */ changed: boolean;
+  /** the week what was left goes on to */ carryTo: string;
+};
+/** What a closing keeps about the session (WorkClose.figures.monday). */
+export type MondayKept = { v: 1; committed: number | null; real: number; held: boolean; state: SessionState; paused: boolean; goals: number };
+const keptOf = (figures: unknown): MondayKept | null => {
+  const m = figures && typeof figures === "object" ? (figures as { monday?: unknown }).monday : null;
+  if (!m || typeof m !== "object") return null;
+  const k = m as Partial<MondayKept>;
+  return typeof k.real === "number" && typeof k.held === "boolean" && typeof k.state === "string" ? { v: 1, committed: typeof k.committed === "number" ? k.committed : null, real: k.real, held: k.held, state: k.state as SessionState, paused: !!k.paused, goals: typeof k.goals === "number" ? k.goals : 0 } : null;
+};
+
+/** The session's time and the objectives of one week as they are on record at this moment. */
+async function reviewNow(userId: string, weekStart: Date, now: Date) {
+  const [s, goals, facts] = await Promise.all([
+    sessionOf(userId, weekStart, now),
+    db.workGoal.findMany({ where: { userId, week: weekStart }, orderBy: { createdAt: "asc" } }),
+    goalFacts(userId, weekStart),
+  ]);
+  const b = s.block, c = s.commit;
+  const time = { committed: b ? b.minutes : c.state === "on" ? c.row.minutes : null, real: b?.real ?? 0, held: sessionHeld(b), state: s.state, paused: c.state === "paused" };
+  return { s, time, goals: goals.map((g) => ({ g, live: goalProgress(g, facts) })) };
+}
+
+/** The weekly review of «Lunes de prospección»: committed against real time, each objective with its target and
+ *  progress, what SOLU proposes and what the person confirmed. Once the week is closed the figures are the ones kept
+ *  then. Only ever the person's own. */
+export async function mondayReview(userId: string, weekStart: Date, now: Date = today()): Promise<MondayReview> {
+  const thisWeek = weekStartOf(now);
+  const [r, closed] = await Promise.all([
+    reviewNow(userId, weekStart, now),
+    db.workClose.findUnique({ where: { userId_kind_day: { userId, kind: "WEEK", day: weekStart } }, select: { closedAt: true, figures: true } }),
+  ]);
+  const ids = r.goals.map((x) => x.g.id), fromIds = r.goals.map((x) => x.g.fromGoalId).filter((x): x is string => !!x);
+  const [next, before] = await Promise.all([
+    ids.length ? db.workGoal.findMany({ where: { userId, fromGoalId: { in: ids } }, select: { fromGoalId: true, week: true } }) : Promise.resolve([]),
+    fromIds.length ? db.workGoal.findMany({ where: { userId, id: { in: fromIds } }, select: { id: true, week: true } }) : Promise.resolve([]),
+  ]);
+  const goesTo = new Map(next.map((n) => [n.fromGoalId!, iso(n.week)])), cameFrom = new Map(before.map((n) => [n.id, iso(n.week)]));
+  const away = (d: Date) => absentOn(r.s.away, d);
+  const ending = weekEnding(weekStart, now, away), last = lastWorkDay(weekStart, away);
+  const kept = closed ? keptOf(closed.figures) : null;
+  let changed = !!kept && (kept.real !== r.time.real || kept.committed !== r.time.committed);
+  const goals: ReviewGoal[] = r.goals.map(({ g, live }) => {
+    const fz = closed ? frozenProgress(g) : null;
+    if (closed && (!fz || fz.total !== live.total)) changed = true;
+    const progress = fz ?? live, proposed = proposeResult(progress, ending), result = isResult(g.result) ? g.result : null, to = goesTo.get(g.id) ?? null;
+    return {
+      id: g.id, kind: g.kind, text: g.text, target: g.target, refLabel: g.refLabel, carried: !!g.fromGoalId, from: g.fromGoalId ? cameFrom.get(g.fromGoalId) ?? null : null,
+      progress, frozen: !!fz, proposed, result, note: g.resultNote, carriedTo: to, canCarry: !to && canCarry(result ?? proposed),
+    };
+  });
+  const frozen = !!closed && (!!kept || goals.some((g) => g.frozen));
+  return {
+    week: iso(weekStart), isCurrent: weekStart.getTime() === thisWeek.getTime(), ending, lastDay: last ? iso(last) : null,
+    time: kept ? { committed: kept.committed, real: kept.real, held: kept.held, state: kept.state, paused: kept.paused } : r.time,
+    // a week closed before these figures were kept reads what is on record now, and says nothing about a closing
+    goals, frozenAt: frozen ? closed!.closedAt.toISOString() : null, changed: frozen && changed,
+    carryTo: iso(carryWeek(weekStart, thisWeek)),
+  };
+}
+
+/** «Cerrar la semana» keeps the figures of that moment: on each objective what was counted and what was marked by
+ *  hand, and on the closing the committed and real time of the session. Closing again keeps the new moment. */
+export async function freezeMonday(userId: string, weekStart: Date, now: Date, at: Date): Promise<MondayKept> {
+  const r = await reviewNow(userId, weekStart, now);
+  await Promise.all(r.goals.map(({ g, live }) => db.workGoal.update({ where: { id: g.id }, data: { closedRecorded: live.recorded, closedManual: live.manual, closedCounted: live.counted, closedAt: at } })));
+  return { v: 1, ...r.time, goals: r.goals.length };
 }
 
 /** The type of objective a line becomes, and what it is about. */

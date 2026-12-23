@@ -151,7 +151,7 @@
   "steps": [
    "In [[Mi semana]], click [[Cierre de la semana]], next to the buttons that change the week. On the last working day of the week you also get there from “My closing today”.",
    "“Your time: planned and real, by family” compares, family by family, what was planned (light bar) with the real time (solid bar). [[Ver como tabla]] shows the same figures in a table.",
-   "“What the week produced” counts Needs created, proposals sent, presentations, customer decisions, deals won, Eságara won, deliveries, invoicing and collected, and says whether you are above, below or like your average of the weeks before.",
+   "“What the week produced” counts Needs created, proposals sent, presentations, customer decisions, deals won, Eságara won, deliveries, invoicing and collected, and says whether you are above, below or like your average of the weeks before. Below it, “Your Prospecting Monday: commitment and objectives” shows the committed and real time of your session and each objective of the week, to confirm how it ended.",
    "“Improvement opportunities” shows up to three facts from your own record, each with a question. If it helps, [[Proteger 2 bloques de 1 hora]] reserves an hour on two different days of next week (if you already protected them, it says “Already protected for next week” and [[Ver en Mi semana]] takes you to them); [[Revisar mi reserva en Mi perfil]] and [[Planear la próxima semana]] take you where it is decided. [[Ver tu camino de los últimos 90 días]] opens Improvement.",
    "At the end, “Close the week” asks the same question as the day: [[🎙 Hablar]], [[Escribir]] or [[No, cerrar semana]]. What you noted when closing each day also shows on this page."
   ],
@@ -205,7 +205,19 @@
    "During the week the progress goes up by itself, when the record is made in SOLU. What SOLU cannot count you note with [[+1 a mano]].",
    "If an objective no longer applies, click [[Quitar]]."
   ],
-  "expect": "Each objective shows “X of N so far” and, below, how SOLU counts it. What you mark yourself always shows apart, as “marked by hand”, and hatched on the bar. On reaching the target it says “Target reached”. The types are: contact inactive customers, explore prospects, pick suppliers up again, answer emails, create Needs, send proposals and other. SOLU never invents or estimates progress, and it does not suggest an objective with no fact behind it. Objectives are set and changed in the week in course; earlier weeks can be seen, not changed."
+  "expect": "Each objective shows “X of N so far” and, below, how SOLU counts it. What you mark yourself always shows apart, as “marked by hand”, and hatched on the bar. On reaching the target it says “Target reached”. The types are: contact inactive customers, explore prospects, pick suppliers up again, answer emails, create Needs, send proposals and other. SOLU never invents or estimates progress, and it does not suggest an objective with no fact behind it. Objectives are set and changed in the week in course; earlier weeks can be seen, not changed. At the end of the week you confirm how each one ended in “Closing of the week”, and what was left can go on to the next Monday."
+ },
+ "lunes-revision": {
+  "t": "Prospecting Monday: review how your objectives ended",
+  "why": "At the end of the week you look at how much time you committed and how much you really gave it, and how each objective ended. SOLU proposes from what is on record; you confirm in your own word. It is to learn and plan better, not to measure you.",
+  "steps": [
+   "In [[Mi semana]], click [[Cierre de la semana]] and go down to “Your Prospecting Monday: commitment and objectives”.",
+   "At the top you read the “Committed time” and the “Real time of the session” of that week. Below is each objective with its progress: what is on record in SOLU and, apart, what was marked by hand.",
+   "On each objective SOLU proposes how it ended: [[Cumplido]], [[Parcial]] or [[No cumplido]]. Leave the one it proposes or choose another; if you want, write under “What happened?”; and click [[Confirmar cómo quedó]].",
+   "If something was partly met or not met, [[Pasar al lunes siguiente]] takes it to the objectives of the next week, with what was left as its target. [[Deshacer]] brings it back.",
+   "When you finish, go down to “Close the week” and close it with [[No, cerrar semana]], or with [[Escribir]] if you want to note something: SOLU keeps the figures of that moment."
+  ],
+  "expect": "SOLU proposes “Met” as soon as an objective reaches its target; for the others it waits for your last working day of the week. Where it has no fact to count, it proposes nothing: you say how it ended. What you confirm can be changed with “Change”. An objective you passed on shows in its new week with the mark “Comes from the week of…”. After closing, the review shows the figures kept at the closing; if the record changes afterwards, “Save the current figures” updates them with one click. You can also review an earlier week. Your leader and Management will only be able to see the committed and real time of your session, your objectives and how they ended; what you write under “What happened?” and what you note when closing is only for you."
  },
  "tasks": {
   "t": "To-dos",
