@@ -150,7 +150,7 @@ export function MondayReview({ es, r, again }: { es: boolean; r: Review; again: 
         </>
       )}
 
-      <p className="src lp-who">{es ? WHO_SEES_REVIEW.es : WHO_SEES_REVIEW.en}</p>
+      <p className="src lp-who">{es ? WHO_SEES_REVIEW.es : WHO_SEES_REVIEW.en} <Link href={`${door}#lo-que-ven`}>{t("Ver lo que ven de mí", "See what is seen of me")}</Link></p>
       {toast.node}
     </section>
   );

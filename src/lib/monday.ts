@@ -9,7 +9,7 @@ import { weeksBack } from "./close-rules";
 import { period } from "./my-close";
 import {
   answeredAt, blockUntouched, bogotaDay, canCarry, carryWeek, commitState, frozenProgress, goalProgress, GOAL_OF_LIST, isResult, lastWorkDay, proposeResult, weekEnding, INVITE_KEY, LIST, LISTS, MONDAY, removedThisWeek, replyHref, SERIES_KIND, sessionDay, sessionHeld,
-  sessionState, suggestGoals, supplierQuiet, wasQuiet, type CommitRow, type GoalFacts, type GoalResult, type ListKey, type Progress, type RefKind, type SessionState, type Suggested,
+  sessionState, suggestGoals, supplierQuiet, wasQuiet, weekTime, type CommitRow, type GoalFacts, type GoalResult, type ListKey, type Progress, type RefKind, type SessionState, type Suggested,
 } from "./monday-rules";
 
 // LUNES DE PROSPECCIÓN (owner, 2026-12-22): what the session reads. Nothing here is a second agenda or a second list
@@ -52,6 +52,10 @@ export async function sessionTask(userId: string, weekStart: Date) {
   });
   if (!k) return null;
   const real = (await db.workEntry.aggregate({ where: { taskId: k.id, kind: "TIME" }, _sum: { minutes: true } }))._sum.minutes ?? 0;
+  return toBlock(k, real, weekStart);
+}
+/** A session's block as the rules read it: its day, its minutes, whether it is done and its real time. */
+export function toBlock<K extends { id: string; status: string; result: string | null; plannedFor: Date | null; scheduledAt: Date | null; estimateMinutes: number | null; timerAt: Date | null }>(k: K, real: number, weekStart: Date) {
   const day = k.scheduledAt ? dayOfInstant(k.scheduledAt) : k.plannedFor ?? weekStart;
   const start = k.scheduledAt ? Math.round((k.scheduledAt.getTime() - (day.getTime() + 5 * 3600000)) / 60000) : null;
   return { ...k, day, start, minutes: k.estimateMinutes ?? MONDAY.suggestMinutes, done: k.status === "DONE", real, running: !!k.timerAt };
@@ -250,8 +254,9 @@ async function ownPace(userId: string, weekStart: Date) {
 
 // ---------- The whole session ----------
 
-/** `week`: the person's week as Mi semana reads it (the block, and the customers with no contact). */
-export async function mondayView(user: Who, week: Week, now: Date = today()): Promise<MondayView> {
+/** `week`: the person's week as Mi semana reads it (the block, and the customers with no contact).
+ *  `known`: the facts of that week when the page already asked for them (it also draws the person's own row). */
+export async function mondayView(user: Who, week: Week, now: Date = today(), known?: Promise<GoalFacts>): Promise<MondayView> {
   const weekStart = new Date(`${week.start}T00:00:00.000Z`);
   const isPast = addDays(weekStart, 7) <= now;
   const [s, own, marks, goals, facts, people] = await Promise.all([
@@ -259,7 +264,7 @@ export async function mondayView(user: Who, week: Week, now: Date = today()): Pr
     isPast ? Promise.resolve({ lines: [] as SessionLine[], closed: !canProspect(user) }) : ownLines(user),
     db.workSuggestionMark.findMany({ where: { userId: user.id, OR: LISTS.filter((l) => l !== "quiet").map((l) => ({ key: { startsWith: LIST[l].prefix } })) } }),
     db.workGoal.findMany({ where: { userId: user.id, week: weekStart }, orderBy: { createdAt: "asc" } }),
-    goalFacts(user.id, weekStart),
+    known ?? goalFacts(user.id, weekStart),
     db.user.findMany({ where: { active: true, id: { not: user.id }, role: { in: ["GERENCIA", "DIRECTOR_COMERCIAL", "NEGOCIADOR_COMERCIAL", "MARKETING"] } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
 
@@ -324,7 +329,7 @@ export type MondayReview = {
 };
 /** What a closing keeps about the session (WorkClose.figures.monday). */
 export type MondayKept = { v: 1; committed: number | null; real: number; held: boolean; state: SessionState; paused: boolean; goals: number };
-const keptOf = (figures: unknown): MondayKept | null => {
+export const keptOf = (figures: unknown): MondayKept | null => {
   const m = figures && typeof figures === "object" ? (figures as { monday?: unknown }).monday : null;
   if (!m || typeof m !== "object") return null;
   const k = m as Partial<MondayKept>;
@@ -338,8 +343,8 @@ async function reviewNow(userId: string, weekStart: Date, now: Date) {
     db.workGoal.findMany({ where: { userId, week: weekStart }, orderBy: { createdAt: "asc" } }),
     goalFacts(userId, weekStart),
   ]);
-  const b = s.block, c = s.commit;
-  const time = { committed: b ? b.minutes : c.state === "on" ? c.row.minutes : null, real: b?.real ?? 0, held: sessionHeld(b), state: s.state, paused: c.state === "paused" };
+  // the same reading the leader's view makes of this week (monday-team.ts)
+  const time = weekTime(s.commit, s.block, s.state);
   return { s, time, goals: goals.map((g) => ({ g, live: goalProgress(g, facts) })) };
 }
 

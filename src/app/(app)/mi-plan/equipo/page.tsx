@@ -32,6 +32,7 @@ export default async function SemanaEquipoPage({ searchParams }: { searchParams:
       <Link className="btn sm secondary" href={`/mi-plan/equipo?w=${iso(addDays(start, 7))}`}>{t("Semana siguiente ›", "Next week ›")}</Link>
       {start.getTime() !== thisWeek.getTime() && <Link className="small" href="/mi-plan/equipo">{t("Volver a esta semana", "Back to this week")}</Link>}
       <Link className="small" href={`/mi-plan?w=${wk}`}>{t("Volver a Mi semana", "Back to My week")}</Link>
+      {start <= thisWeek && <Link className="small" href={`/mi-plan/prospeccion/equipo${start.getTime() === thisWeek.getTime() ? "" : `?w=${wk}`}`}>{t("Lunes de mi equipo", "My team's Monday")}</Link>}
     </nav>
   );
   const head = (

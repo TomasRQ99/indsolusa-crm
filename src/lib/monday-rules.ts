@@ -30,6 +30,8 @@ export const MONDAY = {
   goalsSuggest: 5, goalsMax: 12, targetMax: 500,
   /** «Ahora no» on the invitation keeps it out for this many days. */
   inviteSnoozeDays: 28,
+  /** The leader's view shows this many earlier weeks of each person, beside the one in view. */
+  teamWeeks: 6,
 } as const;
 
 /** The company calendar day (Bogotá, UTC−5) an instant falls on, as a UTC-midnight day. */
@@ -392,9 +394,91 @@ export function reviewTime(i: { committed: number | null; real: number; held: bo
 
 /** What the person reads about who else sees the review. The words they add stay with them. */
 export const WHO_SEES_REVIEW: Txt = {
-  es: "Tu líder y Gerencia solo podrán ver el tiempo comprometido y real de tu sesión, tus objetivos y cómo quedaron. Lo que escribes en «¿Qué pasó?» y lo que anotas al cerrar es solo para ti.",
-  en: "Your leader and Management will only be able to see the committed and real time of your session, your objectives and how they ended. What you write under \"What happened?\" and what you note when closing is only for you.",
+  es: "Tu líder, Dirección Comercial y Gerencia ven solo el tiempo comprometido y real de tu sesión, tus objetivos y cómo quedaron. Lo que escribes en «¿Qué pasó?» y lo que anotas al cerrar es solo para ti.",
+  en: "Your leader, the Commercial Director and Management see only the committed and real time of your session, your objectives and how they ended. What you write under \"What happened?\" and what you note when closing is only for you.",
 };
+
+// ---------- What the leader sees (delivery 3) ----------
+// One line per person: the time they chose, the real time of their session, whether it was held, their objectives
+// and how they ended, and their own earlier weeks. Never the agenda, another block or a note. Facts in neutral words:
+// «sin compromiso definido» and «no ha cerrado la semana» are states, not faults; nobody is set beside anybody.
+
+/** The time of one week's session, as the person's review and the leader's view both read it. */
+export type WeekTime = { committed: number | null; real: number; held: boolean; state: SessionState; paused: boolean };
+export function weekTime(commit: CommitState, block: SessionBlock | null, state: SessionState): WeekTime {
+  return { committed: block ? block.minutes : commit.state === "on" ? commit.row.minutes : null, real: block?.real ?? 0, held: sessionHeld(block), state, paused: commit.state === "paused" };
+}
+/** Where the session of one week stands, from the rows alone: the same steps the person's own page follows. */
+export function weekSession(i: { rows: CommitRow[]; block: SessionBlock | null; weekStart: Date; today: Date; away: (d: Date) => boolean }): WeekTime {
+  const c = commitState(i.rows, i.weekStart);
+  const day = sessionDay(i.weekStart, i.away);
+  const state = sessionState({ hasCommit: c.state === "on", block: i.block, day, removed: c.state === "on" && removedThisWeek(c.row, i.weekStart), today: i.today, weekStart: i.weekStart });
+  return weekTime(c, i.block, state);
+}
+
+/** One person in one week, as the leader reads it. `goals` = how each objective ended (null = not confirmed yet). */
+export type TeamCell = WeekTime & { week: string; isCurrent: boolean; goals: (GoalResult | null)[]; closed: boolean };
+
+/** «1 h», «Sin compromiso definido» or «Compromiso en pausa». */
+export function teamCommitted(c: Pick<TeamCell, "committed" | "paused" | "isCurrent">, es: boolean): { text: string; none: boolean } {
+  if (c.committed != null) return { text: hm(c.committed), none: false };
+  if (c.isCurrent && c.paused) return { text: es ? "Compromiso en pausa" : "Commitment paused", none: true };
+  return { text: es ? "Sin compromiso definido" : "No commitment set", none: true };
+}
+/** The real time of the session. A session closed with no time told says so; it is not shown as zero. */
+export function teamReal(c: Pick<TeamCell, "real" | "held">, es: boolean): string {
+  return c.real > 0 ? hm(c.real) : c.held ? (es ? "Sin tiempo anotado" : "No time noted") : "—";
+}
+/** Whether the session was held, as a fact. A week still going is «aún no», never a miss. */
+export function teamSession(c: Pick<TeamCell, "committed" | "held" | "state" | "isCurrent">, es: boolean): { text: string; held: boolean } {
+  if (c.held) return { text: es ? "Hecha" : "Held", held: true };
+  if (c.state === "off") return { text: c.isCurrent ? (es ? "Sin día hábil esta semana" : "No working day this week") : es ? "Sin día hábil esa semana" : "No working day that week", held: false };
+  if (c.committed == null) return { text: "—", held: false };
+  return { text: c.isCurrent ? (es ? "Aún no; la semana sigue" : "Not yet; the week is still going") : es ? "Sin sesión esa semana" : "No session that week", held: false };
+}
+/** The objectives of the week in one line, or that there are none. */
+export function teamGoals(c: Pick<TeamCell, "goals" | "isCurrent">, es: boolean): string {
+  return c.goals.length ? tallyText(c.goals, es) : c.isCurrent ? (es ? "Sin objetivos esta semana" : "No objectives this week") : es ? "Sin objetivos esa semana" : "No objectives that week";
+}
+/** The closing of the week, said as it is: not having closed is not having closed, and nothing else. */
+export function teamClosed(c: Pick<TeamCell, "closed" | "isCurrent">, es: boolean): string {
+  if (c.closed) return es ? "Cerró la semana" : "Closed the week";
+  return c.isCurrent ? (es ? "No ha cerrado la semana" : "Has not closed the week") : es ? "No cerró la semana" : "Did not close the week";
+}
+/** The team in four counts. Counts of people, never an order of people. */
+export function teamCounts(cells: TeamCell[]) {
+  return { people: cells.length, committed: cells.filter((c) => c.committed != null).length, held: cells.filter((c) => c.held).length, withGoals: cells.filter((c) => c.goals.length > 0).length, closed: cells.filter((c) => c.closed).length };
+}
+/** The earlier weeks worth showing for one person: from their first week with a commitment or with an objective.
+ *  A week before that says nothing about them, so it is not shown as «sin compromiso». `weeks` come newest first. */
+export function historyWeeks(weeks: string[], firstCommit: Date | null, goalWeeks: string[]): string[] {
+  const starts = [firstCommit ? key(weekStartOf(firstCommit)) : null, ...goalWeeks].filter((x): x is string => !!x).sort();
+  return starts.length ? weeks.filter((w) => w >= starts[0]) : [];
+}
+
+/** What the leader reads at the top of the view: what is there, and what is not. */
+export const LEADER_SEES: Txt = {
+  es: "Aquí ves solo el compromiso de cada persona, el tiempo de su sesión del lunes, sus objetivos y cómo quedaron. No ves su agenda, sus otros bloques, lo que escribió en «¿Qué pasó?» ni sus notas de cierre. Cada persona lee en su propia pantalla lo mismo que tú ves de ella.",
+  en: "Here you see only each person's commitment, the time of their Monday session, their objectives and how they ended. You do not see their agenda, their other blocks, what they wrote under \"What happened?\" or their closing notes. Each person reads on their own screen the same you see about them.",
+};
+/** Why the view exists, in one line. */
+export const TEAM_PURPOSE: Txt = {
+  es: "Es el compromiso de cada persona consigo misma. Esta pantalla sirve para acompañar y conversar; las personas van en orden alfabético y cada una se lee frente a sus propias semanas.",
+  en: "It is each person's commitment to themselves. This screen is for accompanying and talking; people are in alphabetical order and each one is read against their own weeks.",
+};
+/** Who reads the person's row, by name where SOLU has one: their leader(s) on record in Equipo, and the two roles. */
+export function seenBy(leaders: string[], es: boolean): string {
+  const names = leaders.length ? new Intl.ListFormat(es ? "es" : "en", { style: "long", type: "conjunction" }).format(leaders) : "";
+  if (!leaders.length) return es ? "La leen Dirección Comercial y Gerencia. Hoy no tienes un líder registrado en Equipo." : "The Commercial Director and Management read it. You have no leader on record in Team today.";
+  return es ? `La leen ${names} (${leaders.length === 1 ? "tu líder" : "tus líderes"} en Equipo), Dirección Comercial y Gerencia.` : `${names} (your ${leaders.length === 1 ? "leader" : "leaders"} in Team), the Commercial Director and Management read it.`;
+}
+/** What the person reads above their own row. */
+export const OWN_ROW: Txt = {
+  es: "Es exactamente lo que ven de tu Lunes de prospección, con las mismas palabras y las mismas cifras. Nada más sale de tu pantalla: ni tu agenda, ni tus otros bloques, ni lo que escribes en «¿Qué pasó?», ni tus notas de cierre.",
+  en: "It is exactly what is seen of your Prospecting Monday, in the same words and with the same figures. Nothing else leaves your screen: not your agenda, not your other blocks, not what you write under \"What happened?\", not your closing notes.",
+};
+/** How an objective nobody confirmed reads to the leader: SOLU's proposal is between SOLU and the person. */
+export const UNCONFIRMED: Txt = { es: "Por confirmar", en: "To confirm" };
 
 // ---------- Words ----------
 
@@ -410,6 +494,6 @@ export function commitText(minutes: number, startMin: number, es: boolean) {
 export const SESSION_TITLE: Txt = { es: "Lunes de prospección", en: "Prospecting Monday" };
 /** What the person reads about who else sees this: their own commitment, said plainly. */
 export const WHO_SEES: Txt = {
-  es: "Es tu compromiso contigo. Tu líder y Gerencia solo podrán ver cuánto tiempo te comprometiste, tus objetivos de la semana y su resultado; nunca tu agenda, tus otros bloques ni lo que anotas en tus cierres.",
-  en: "It is your commitment to yourself. Your leader and Management will only be able to see how much time you committed, your objectives of the week and their result; never your agenda, your other blocks or what you note in your closings.",
+  es: "Es tu compromiso contigo. Tu líder, Dirección Comercial y Gerencia ven solo cuánto tiempo te comprometiste, el tiempo real de tu sesión del lunes, tus objetivos de la semana y cómo quedaron; nunca tu agenda, tus otros bloques, lo que escribes en «¿Qué pasó?» ni lo que anotas en tus cierres.",
+  en: "It is your commitment to yourself. Your leader, the Commercial Director and Management see only how much time you committed, the real time of your Monday session, your objectives of the week and how they ended; never your agenda, your other blocks, what you write under \"What happened?\" or what you note in your closings.",
 };

@@ -7,7 +7,9 @@ import {
   answeredAt, blockUntouched, bogotaDay, clampTarget, commitmentFor, commitState, commitText, GOAL, GOAL_KINDS, GOAL_OF_LIST, goalProgress, LIST, listOf, MONDAY, NO_FACTS, progressText,
   removedThisWeek, sessionDay, sessionHeld, sessionState, suggestGoals, supplierQuiet, wasQuiet, WHO_SEES, type CommitRow, type GoalFacts, type SessionBlock,
   canCarry, carriedGoal, carryWeek, frozenProgress, lastWorkDay, proposeResult, RESULT, RESULTS, reviewTally, reviewTime, tallyText, weekEnding, WHO_SEES_REVIEW,
+  historyWeeks, LEADER_SEES, OWN_ROW, seenBy, TEAM_PURPOSE, teamClosed, teamCommitted, teamCounts, teamGoals, teamReal, teamSession, UNCONFIRMED, weekSession, weekTime, type TeamCell,
 } from "../src/lib/monday-rules";
+import { hm } from "../src/lib/week-rules";
 
 let passed = 0;
 const test = (name: string, f: () => void) => { try { f(); passed++; } catch (e) { console.error(`FAIL ${name}\n  ${(e as Error).message}`); process.exitCode = 1; } };
@@ -387,8 +389,122 @@ test("the time of the session is told as it was: committed and real, and plainly
   assert.equal(reviewTime({ ...base, committed: null, state: "none", isCurrent: true, paused: true }, true), "Tu compromiso está en pausa.");
 });
 
+// ---------- What the leader sees (delivery 3) ----------
+
+const cell = (o: Partial<TeamCell> = {}): TeamCell => ({ committed: 60, real: 0, held: false, state: "late", paused: false, week: "2027-01-04", isCurrent: true, goals: [], closed: false, ...o });
+const never = () => false;
+
+test("the time of a week is read from the rows alone, the same way for the person and for their leader", () => {
+  const rows = [row("a", "2027-01-04")], w = d("2027-01-04"), wed = d("2027-01-06");
+  // a commitment and no block yet: the committed time is the commitment's, nothing real, still to hold
+  assert.deepEqual(weekSession({ rows, block: null, weekStart: w, today: wed, away: never }), { committed: 60, real: 0, held: false, state: "late", paused: false });
+  // the block of that week speaks for the week: its own minutes, its real time
+  assert.deepEqual(weekSession({ rows, block: block({ minutes: 90, done: true, result: "DONE", real: 45 }), weekStart: w, today: wed, away: never }), { committed: 90, real: 45, held: true, state: "done", paused: false });
+  // real time told and the block still open: held, and not yet done
+  assert.equal(weekSession({ rows, block: block({ real: 20 }), weekStart: w, today: wed, away: never }).held, true);
+  // closed as «No fue necesario» with no time: not held
+  assert.equal(weekSession({ rows, block: block({ done: true, result: "UNNEEDED" }), weekStart: w, today: wed, away: never }).held, false);
+  // nobody is given a commitment they did not make
+  assert.deepEqual(weekSession({ rows: [], block: null, weekStart: w, today: wed, away: never }), { committed: null, real: 0, held: false, state: "none", paused: false });
+  // paused before the week: no committed time, and it says paused
+  const paused = weekSession({ rows: [row("a", "2026-12-07", { pausedAt: at("2026-12-28 09:00") })], block: null, weekStart: w, today: wed, away: never });
+  assert.equal(paused.committed, null);
+  assert.equal(paused.paused, true);
+  // a week before the commitment started has none
+  assert.equal(weekSession({ rows, block: null, weekStart: d("2026-12-28"), today: wed, away: never }).committed, null);
+  // a holiday Monday: the session waits for Tuesday, so on Monday it is still to come
+  assert.equal(weekSession({ rows, block: null, weekStart: d("2027-01-11"), today: d("2027-01-11"), away: never }).state, "upcoming");
+  // away the whole week: no working day, no session
+  assert.equal(weekSession({ rows, block: null, weekStart: w, today: wed, away: () => true }).state, "off");
+  // a week gone with no session
+  assert.equal(weekSession({ rows, block: null, weekStart: w, today: d("2027-01-13"), away: never }).state, "past");
+  // weekTime is the one definition both readings share
+  const c = commitState(rows, w);
+  assert.deepEqual(weekTime(c, null, "late"), { committed: 60, real: 0, held: false, state: "late", paused: false });
+});
+
+test("the committed time: a figure, «sin compromiso definido» in neutral words, or paused", () => {
+  assert.deepEqual(teamCommitted(cell(), true), { text: hm(60), none: false });
+  assert.deepEqual(teamCommitted(cell({ committed: null, state: "none" }), true), { text: "Sin compromiso definido", none: true });
+  assert.deepEqual(teamCommitted(cell({ committed: null, state: "none" }), false), { text: "No commitment set", none: true });
+  assert.deepEqual(teamCommitted(cell({ committed: null, state: "none", paused: true }), true), { text: "Compromiso en pausa", none: true });
+  // a week gone only says there was none then: the pause of today is not carried back
+  assert.equal(teamCommitted(cell({ committed: null, state: "none", paused: true, isCurrent: false }), true).text, "Sin compromiso definido");
+});
+
+test("the session and its real time, as facts: a week still going is «aún no», never a miss", () => {
+  assert.deepEqual(teamSession(cell({ held: true, state: "done", real: 45 }), true), { text: "Hecha", held: true });
+  assert.equal(teamSession(cell({ held: true, state: "done" }), false).text, "Held");
+  assert.equal(teamSession(cell(), true).text, "Aún no; la semana sigue");
+  assert.equal(teamSession(cell({ isCurrent: false, state: "past" }), true).text, "Sin sesión esa semana");
+  assert.equal(teamSession(cell({ state: "off" }), true).text, "Sin día hábil esta semana");
+  assert.equal(teamSession(cell({ state: "off", isCurrent: false }), true).text, "Sin día hábil esa semana");
+  assert.equal(teamSession(cell({ committed: null, state: "none" }), true).text, "—");
+  assert.equal(teamReal(cell({ real: 45, held: true }), true), hm(45));
+  // closed with no time told: said as it is, not shown as zero
+  assert.equal(teamReal(cell({ held: true }), true), "Sin tiempo anotado");
+  assert.equal(teamReal(cell({ held: true }), false), "No time noted");
+  assert.equal(teamReal(cell(), true), "—");
+});
+
+test("the objectives and the closing of the week, in one line each", () => {
+  assert.equal(teamGoals(cell(), true), "Sin objetivos esta semana");
+  assert.equal(teamGoals(cell({ isCurrent: false }), true), "Sin objetivos esa semana");
+  assert.equal(teamGoals(cell({ isCurrent: false }), false), "No objectives that week");
+  assert.equal(teamGoals(cell({ goals: ["MET", "PARTIAL", null] }), true), tallyText(["MET", "PARTIAL", null], true));
+  assert.equal(teamGoals(cell({ goals: ["MET", "PARTIAL", null] }), true), "3 objetivos: 1 cumplido · 1 parcial · 1 por confirmar");
+  assert.equal(teamClosed(cell({ closed: true }), true), "Cerró la semana");
+  assert.equal(teamClosed(cell(), true), "No ha cerrado la semana");
+  assert.equal(teamClosed(cell({ isCurrent: false }), true), "No cerró la semana");
+  assert.equal(teamClosed(cell({ isCurrent: false }), false), "Did not close the week");
+});
+
+test("the team in counts of people: nobody is set beside anybody", () => {
+  const cells = [cell({ held: true, goals: ["MET"], closed: true }), cell({ committed: null, state: "none" }), cell({ goals: [null, null] }), cell({ committed: null, state: "none", goals: ["MISSED"] })];
+  assert.deepEqual(teamCounts(cells), { people: 4, committed: 2, held: 1, withGoals: 3, closed: 1 });
+  assert.deepEqual(teamCounts([]), { people: 0, committed: 0, held: 0, withGoals: 0, closed: 0 });
+});
+
+test("a person's earlier weeks start at their first week with a commitment or with an objective", () => {
+  const weeks = ["2027-01-25", "2027-01-18", "2027-01-11", "2027-01-04", "2026-12-28", "2026-12-21"];
+  // the commitment started on a Wednesday: its week counts, the ones before say nothing about the person
+  assert.deepEqual(historyWeeks(weeks, d("2027-01-13"), []), ["2027-01-25", "2027-01-18", "2027-01-11"]);
+  // an objective set before any commitment also counts
+  assert.deepEqual(historyWeeks(weeks, d("2027-01-13"), ["2027-01-04"]), ["2027-01-25", "2027-01-18", "2027-01-11", "2027-01-04"]);
+  assert.deepEqual(historyWeeks(weeks, null, ["2027-01-18"]), ["2027-01-25", "2027-01-18"]);
+  // neither: no earlier week is shown as «sin compromiso»
+  assert.deepEqual(historyWeeks(weeks, null, []), []);
+  // a commitment older than the weeks in view: all of them
+  assert.deepEqual(historyWeeks(weeks, d("2026-06-01"), []), weeks);
+  assert.equal(MONDAY.teamWeeks, 6);
+});
+
+test("each side reads what the other sees: the same list on the person's screen and on the leader's", () => {
+  // what the person reads names what travels…
+  for (const s of [WHO_SEES.es, WHO_SEES_REVIEW.es]) { assert.match(s, /Tu líder, Dirección Comercial y Gerencia ven solo/); assert.match(s, /real/); assert.match(s, /objetivos/); assert.match(s, /cómo quedaron/); }
+  for (const s of [WHO_SEES.en, WHO_SEES_REVIEW.en]) { assert.match(s, /Your leader, the Commercial Director and Management see only/); assert.match(s, /real time/); assert.match(s, /objectives/); }
+  // …and what never does
+  for (const s of [WHO_SEES.es, LEADER_SEES.es, OWN_ROW.es]) { assert.match(s, /agenda/); assert.match(s, /otros bloques/); assert.match(s, /¿Qué pasó\?/); }
+  for (const s of [WHO_SEES.en, LEADER_SEES.en, OWN_ROW.en]) { assert.match(s, /agenda/); assert.match(s, /other blocks/); assert.match(s, /What happened\?/); }
+  assert.match(LEADER_SEES.es, /notas de cierre/);
+  assert.match(LEADER_SEES.es, /lee en su propia pantalla lo mismo que tú ves/);
+  // who reads the row, by name when Equipo has a leader on record
+  assert.equal(seenBy([], true), "La leen Dirección Comercial y Gerencia. Hoy no tienes un líder registrado en Equipo.");
+  assert.equal(seenBy(["Ana Ruiz"], true), "La leen Ana Ruiz (tu líder en Equipo), Dirección Comercial y Gerencia.");
+  assert.equal(seenBy(["Ana Ruiz", "Luis Mora"], true), "La leen Ana Ruiz y Luis Mora (tus líderes en Equipo), Dirección Comercial y Gerencia.");
+  assert.equal(seenBy(["Ana Ruiz"], false), "Ana Ruiz (your leader in Team), the Commercial Director and Management read it.");
+  assert.equal(seenBy(["Ana Ruiz", "Luis Mora"], false), "Ana Ruiz and Luis Mora (your leaders in Team), the Commercial Director and Management read it.");
+  assert.equal(UNCONFIRMED.es, "Por confirmar");
+});
+
 test("the tone: support, never control — no orders, no blame, no ranking between people", () => {
   const words: string[] = [WHO_SEES.es, WHO_SEES.en];
+  // the leader's view
+  words.push(LEADER_SEES.es, LEADER_SEES.en, TEAM_PURPOSE.es, TEAM_PURPOSE.en, OWN_ROW.es, OWN_ROW.en, UNCONFIRMED.es, UNCONFIRMED.en, seenBy([], true), seenBy([], false), seenBy(["A", "B"], true), seenBy(["A", "B"], false));
+  for (const es of [true, false]) for (const isCurrent of [true, false]) for (const committed of [60, null]) for (const paused of [true, false]) for (const held of [true, false]) for (const state of ["done", "past", "late", "removed", "off", "none", "upcoming", "today"] as const) for (const closed of [true, false]) for (const goals of [[], ["MET", "PARTIAL", "MISSED", null]] as TeamCell["goals"][]) {
+    const c = cell({ isCurrent, committed, paused, held, state, closed, goals });
+    words.push(teamCommitted(c, es).text, teamSession(c, es).text, teamReal(c, es), teamGoals(c, es), teamClosed(c, es));
+  }
   for (const l of Object.values(LIST)) words.push(l.name.es, l.name.en, l.empty.es, l.empty.en);
   for (const k of GOAL_KINDS) words.push(GOAL[k].name.es, GOAL[k].name.en, GOAL[k].text(2).es, GOAL[k].text(2).en, GOAL[k].one("X").es, GOAL[k].one("X").en, GOAL[k].counts?.es ?? "", GOAL[k].counts?.en ?? "");
   for (const s of suggestGoals({ replies: 7, quiet: 12, prospects: 40, suppliers: 9, avgNeeds: 2.4, avgProposals: 1, have: [] })) words.push(s.why.es, s.why.en);

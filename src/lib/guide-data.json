@@ -445,7 +445,7 @@
     "«Lo que conviene mirar» trae un hecho y una pregunta para conversar con la persona: alguien por encima de su capacidad, poco tiempo para construir futuro, mucha carga operativa, negocios grandes sin tiempo (con un enlace a cada Necesidad) o una semana todavía sin bloques. También reconoce a quien dedica buena parte de su semana a construir futuro.",
     "Con [[‹ Semana anterior]] y [[Semana siguiente ›]] ves otras semanas; [[Volver a Mi semana]] te devuelve a la tuya."
    ],
-   "expect": "El líder ve a las personas que acompaña; el Director Comercial ve además a toda la función comercial, y Gerencia a todas las personas. Nadie se ve a sí mismo aquí. Las reuniones de Outlook y las ausencias aprobadas se descuentan de la capacidad sin mostrar cuáles son. Las cifras son de lo planeado: el tiempo real de cada persona sigue siendo suyo."
+   "expect": "El líder ve a las personas que acompaña; el Director Comercial ve además a toda la función comercial, y Gerencia a todas las personas. Nadie se ve a sí mismo aquí. Las reuniones de Outlook y las ausencias aprobadas se descuentan de la capacidad sin mostrar cuáles son. Las cifras son de lo planeado: el tiempo real de cada persona sigue siendo suyo. La única excepción es su sesión del lunes: «Lunes de mi equipo», junto a los botones para cambiar de semana, muestra el compromiso, el tiempo real de esa sesión y los objetivos de cada persona."
   },
   {
    "id": "lunes-compromiso",
@@ -460,7 +460,7 @@
     "Para cambiarlo, haz clic en [[Cambiar]], ajusta el tiempo o la hora y confirma con [[Guardar el cambio]]. El cambio vale desde esta semana; las semanas anteriores quedan como estaban.",
     "Si necesitas parar un tiempo, haz clic en [[Pausar]]. Cuando quieras volver, [[Reanudar]] lo deja igual que antes y [[Reanudar con otro tiempo]] te deja elegir de nuevo."
    ],
-   "expect": "Debajo del compromiso lees quién más lo ve: tu líder y Gerencia solo podrán ver cuánto tiempo te comprometiste, tus objetivos de la semana y su resultado; nunca tu agenda, tus otros bloques ni lo que anotas en tus cierres. Si ya empezaste la sesión de esta semana, un cambio vale desde la próxima. En «Mi semana», bajo «Bloques que se repiten», el compromiso aparece con el botón «Cambiar o pausar», que te trae a esta pantalla. Si no tienes compromiso, el primer día hábil de la semana «Hoy» te lo propone una sola vez; con «Ahora no» no vuelve a preguntar en cuatro semanas."
+   "expect": "Debajo del compromiso lees quién más lo ve: tu líder, Dirección Comercial y Gerencia ven solo cuánto tiempo te comprometiste, el tiempo real de tu sesión del lunes, tus objetivos de la semana y cómo quedaron; nunca tu agenda, tus otros bloques, lo que escribes en «¿Qué pasó?» ni lo que anotas en tus cierres. Con «Ver lo que ven de mí» lees tu fila tal como la ven. Si ya empezaste la sesión de esta semana, un cambio vale desde la próxima. En «Mi semana», bajo «Bloques que se repiten», el compromiso aparece con el botón «Cambiar o pausar», que te trae a esta pantalla. Si no tienes compromiso, el primer día hábil de la semana «Hoy» te lo propone una sola vez; con «Ahora no» no vuelve a preguntar en cuatro semanas."
   },
   {
    "id": "lunes-sesion",
@@ -507,7 +507,37 @@
     "Si algo quedó parcial o no cumplido, [[Pasar al lunes siguiente]] lo lleva a los objetivos de la semana siguiente, con lo que faltó como meta. [[Deshacer]] lo devuelve.",
     "Al terminar, baja a «Cerrar la semana» y ciérrala con [[No, cerrar semana]], o con [[Escribir]] si quieres anotar algo: SOLU guarda las cifras de ese momento."
    ],
-   "expect": "SOLU propone «Cumplido» apenas un objetivo llega a su meta; para los demás espera a tu último día hábil de la semana. Donde no tiene un dato para contar, no propone nada: tú dices cómo quedó. Lo que confirmas se puede cambiar con «Cambiar». Un objetivo que pasaste aparece en su nueva semana con la marca «Viene de la semana del…». Después de cerrar, la revisión muestra las cifras guardadas en el cierre; si el registro cambia después, «Guardar las cifras de ahora» las actualiza con un clic. También puedes revisar una semana anterior. Tu líder y Gerencia solo podrán ver el tiempo comprometido y real de tu sesión, tus objetivos y cómo quedaron; lo que escribes en «¿Qué pasó?» y lo que anotas al cerrar es solo para ti."
+   "expect": "SOLU propone «Cumplido» apenas un objetivo llega a su meta; para los demás espera a tu último día hábil de la semana. Donde no tiene un dato para contar, no propone nada: tú dices cómo quedó. Lo que confirmas se puede cambiar con «Cambiar». Un objetivo que pasaste aparece en su nueva semana con la marca «Viene de la semana del…». Después de cerrar, la revisión muestra las cifras guardadas en el cierre; si el registro cambia después, «Guardar las cifras de ahora» las actualiza con un clic. También puedes revisar una semana anterior. Tu líder, Dirección Comercial y Gerencia ven solo el tiempo comprometido y real de tu sesión, tus objetivos y cómo quedaron; lo que escribes en «¿Qué pasó?» y lo que anotas al cerrar es solo para ti. Con «Ver lo que ven de mí» lees tu fila tal como la ven."
+  },
+  {
+   "id": "lunes-equipo",
+   "m": "midia",
+   "t": "Lunes de mi equipo: el compromiso, la sesión y los objetivos de las personas que acompañas",
+   "path": "MI DÍA → Mi semana",
+   "why": "Si acompañas a otras personas, lees en una sola pantalla cuánto tiempo se comprometió cada una, cuánto le dio de verdad a su sesión, sus objetivos de la semana y cómo quedaron. Es para acompañar y conversar, no para controlar: no muestra la agenda de nadie ni sus notas personales.",
+   "steps": [
+    "Abre [[Mi semana]], haz clic en [[Lunes de prospección]] y luego en [[Lunes de mi equipo]], junto a los botones para cambiar de semana. El enlace aparece si alguien te tiene como su líder, si lideras un equipo, o si eres Director Comercial o Gerencia. También está en «Semana de mi equipo».",
+    "Arriba lees qué ves y qué no. Debajo está el equipo en cinco cifras: «Personas», «Con compromiso», «Sesión hecha», «Con objetivos» y «Cerraron la semana».",
+    "En «Cada persona: su compromiso, su sesión y sus objetivos» cada persona tiene una fila con «Tiempo comprometido», «Tiempo real de la sesión», «Sesión del lunes», «Objetivos y resultado» y «Cierre de la semana». Quien no ha definido su compromiso aparece como «Sin compromiso definido».",
+    "Haz clic en «Ver los objetivos de la semana», dentro de la fila, para leer cada objetivo con su avance y cómo quedó: «Cumplido», «Parcial», «No cumplido», o «Por confirmar» si la persona aún no lo ha dicho.",
+    "Haz clic en «Sus semanas anteriores» para ver hasta seis semanas de esa misma persona. Sirve para leerla frente a sus propias semanas, no frente a otras personas.",
+    "Con [[‹ Semana anterior]] ves otra semana y con [[Volver a esta semana]] regresas a la actual. [[Mi Lunes de prospección]] te lleva al tuyo."
+   ],
+   "expect": "El líder ve solo a las personas que acompaña; Dirección Comercial y Gerencia ven a todas las personas que trabajan en SOLU. Nadie se ve a sí mismo aquí: lo tuyo está en tu Lunes de prospección, en «Lo que ven de ti». No se muestra la agenda de nadie, ni sus otros bloques, ni lo que escribió en «¿Qué pasó?», ni sus notas de cierre. Las personas van en orden alfabético: no es una clasificación. «Sin compromiso definido» y «No ha cerrado la semana» son hechos, no una calificación. El resultado de un objetivo es el que confirmó la persona. Una semana cerrada muestra las cifras guardadas en ese cierre. Las semanas anteriores de cada persona se cuentan desde su primera semana con compromiso o con objetivos. Si no acompañas a nadie, la página lo dice y no muestra a ninguna persona."
+  },
+  {
+   "id": "lunes-lo-que-ven",
+   "m": "midia",
+   "t": "Lunes de prospección: lo que ven de ti tu líder y Gerencia, y lo que no ve nadie",
+   "path": "MI DÍA → Mi semana",
+   "why": "Tu compromiso es contigo. Para que no haya dudas, en tu propia pantalla lees exactamente lo que ven de él las personas que te acompañan: lo mismo, con las mismas palabras y las mismas cifras.",
+   "steps": [
+    "Abre [[Mi semana]] y haz clic en [[Lunes de prospección]].",
+    "Debajo de «Tu compromiso», haz clic en [[Ver lo que ven de mí]]. Te lleva al final de la página, a «Lo que ven de ti».",
+    "Ahí lees quién la lee (tu líder por su nombre, Dirección Comercial y Gerencia) y «Tu fila»: «Tiempo comprometido», «Tiempo real de la sesión», «Sesión del lunes», «Objetivos y resultado» y «Cierre de la semana».",
+    "Haz clic en «Ver los objetivos de la semana» y en «Tus semanas anteriores» para leer el detalle, tal como lo ven."
+   ],
+   "expect": "Es la misma fila que aparece en «Lunes de prospección de mi equipo» para quien te acompaña. Nada más sale de tu pantalla: ni tu agenda, ni tus otros bloques, ni lo que escribes en «¿Qué pasó?», ni tus notas de cierre. De cada objetivo ven el resultado que tú confirmaste; mientras no lo confirmes aparece «Por confirmar», y no ven lo que SOLU te propone. Si no tienes un líder registrado en Equipo, la leen Dirección Comercial y Gerencia. El mismo enlace «Ver lo que ven de mí» está en «Cierre de la semana», bajo tu revisión."
   },
   {
    "id": "tasks",

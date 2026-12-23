@@ -4261,5 +4261,42 @@ ul.cancel-has { display: grid; gap: 6px; margin: 0 0 6px; padding-left: 16px; li
 .lp-rv-note { max-width: 560px; }
 .lp-rv-done { display: flex; flex-direction: column; gap: 4px; }
 .lp-rv-carry { margin-top: 0; }
+/* Lunes de prospección de mi equipo: one row per person, the same piece on the person's own page. Nothing red: «sin compromiso» and «no ha cerrado» are facts, drawn in the quiet grey. */
+.lt-sees { margin-bottom: 12px; }
+.lt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lt-p { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
+.lt-p:first-child { border-top: 0; padding-top: 2px; }
+.lt-top { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
+.lt-name { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
+.lt-facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.lt-facts > div { background: var(--surface-sunken); border-radius: var(--radius); padding: 8px 10px; min-width: 0; }
+.lt-facts dt { font-size: 11px; line-height: 15px; color: var(--ink-3); }
+.lt-facts dd { margin: 2px 0 0; font: 600 13px/18px var(--font-sans), sans-serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lt-facts dd.lt-none { font-weight: 400; color: var(--ink-2); }
+.lt-more > summary { cursor: pointer; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--brand); width: fit-content; padding: 5px 0; }
+.lt-more[open] > summary { margin-bottom: 6px; }
+.lt-goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lt-goals > li { display: flex; flex-direction: column; gap: 3px; padding: 8px 0; border-top: 1px solid var(--line); min-width: 0; }
+.lt-goal-h { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; }
+.lt-goal-h b { font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.lt-goal-h .sig.wait { padding: 0 8px; }
+.lt-hist { min-width: 620px; }
+.lt-hist tbody tr:last-child th, .lt-hist tbody tr:last-child td { border-bottom: 0; }
+.lt-first { margin: 0; }
+.lt-own { margin-top: 16px; }
+.lt-own-p { margin: 0; font-size: 13px; line-height: 19px; color: var(--ink-2); max-width: 860px; }
+@media (max-width: 1100px) { .lt-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 599px) {
+  .lt-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lt-facts > div[data-k="session"], .lt-facts > div[data-k="goals"], .lt-facts > div[data-k="closed"] { grid-column: 1 / -1; }
+  .lt-more > summary { padding: 9px 0; }
+  /* an earlier week is a small block of its own: nothing to scroll sideways */
+  .lt-hist { min-width: 0; }
+  .lt-hist thead { display: none; }
+  .lt-hist tbody tr { display: block; padding: 8px 0; border-top: 1px solid var(--line); }
+  .lt-hist tbody tr:first-child { border-top: 0; padding-top: 2px; }
+  .lt-hist tbody th, .lt-hist tbody td { display: block; border: 0; padding: 1px 0; white-space: normal; }
+  .lt-hist tbody td::before { content: attr(data-label) ": "; color: var(--ink-3); }
+}
 @media (max-width: 900px) { .lp-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 599px) { .lp-rv-time .cw-out { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lp-form, .lp-form.lp-new { grid-template-columns: minmax(0, 1fr); } .lp-sugg li { flex-direction: column; align-items: flex-start; } }

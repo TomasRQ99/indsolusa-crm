@@ -167,7 +167,7 @@
    "“What is worth a look” brings a fact and a question to talk over with the person: someone over capacity, little time to build the future, a lot of operational load, big deals with no time (with a link to each Need) or a week with no blocks yet. It also recognises whoever gives a good part of the week to building the future.",
    "With [[‹ Semana anterior]] and [[Semana siguiente ›]] you see other weeks; [[Volver a Mi semana]] takes you back to yours."
   ],
-  "expect": "A leader sees the people they accompany; the Commercial Director also sees the whole commercial function, and Management everyone. Nobody sees themselves here. Outlook meetings and approved absences are taken out of capacity without showing which they are. The figures are what is planned: each person's real time stays their own."
+  "expect": "A leader sees the people they accompany; the Commercial Director also sees the whole commercial function, and Management everyone. Nobody sees themselves here. Outlook meetings and approved absences are taken out of capacity without showing which they are. The figures are what is planned: each person's real time stays their own. The only exception is their Monday session: “My team's Monday”, next to the buttons that change the week, shows each person's commitment, the real time of that session and their objectives."
  },
  "lunes-compromiso": {
   "t": "Prospecting Monday: set your commitment",
@@ -179,7 +179,7 @@
    "To change it, click [[Cambiar]], adjust the time or the hour and confirm with [[Guardar el cambio]]. The change applies from this week; the weeks before stay as they were.",
    "If you need to stop for a while, click [[Pausar]]. When you want it back, [[Reanudar]] leaves it as it was and [[Reanudar con otro tiempo]] lets you choose again."
   ],
-  "expect": "Under the commitment you read who else sees it: your leader and Management will only be able to see how much time you committed, your objectives of the week and their result; never your agenda, your other blocks or what you note in your closings. If you already started this week's session, a change applies from next week. In “My week”, under “Blocks that repeat”, the commitment shows with the button “Change or pause”, which brings you to this screen. If you have no commitment, on the first working day of the week “Today” proposes it once; with “Not now” it does not ask again for four weeks."
+  "expect": "Under the commitment you read who else sees it: your leader, the Commercial Director and Management see only how much time you committed, the real time of your Monday session, your objectives of the week and how they ended; never your agenda, your other blocks, what you write under “What happened?” or what you note in your closings. With “See what is seen of me” you read your row just as they see it. If you already started this week's session, a change applies from next week. In “My week”, under “Blocks that repeat”, the commitment shows with the button “Change or pause”, which brings you to this screen. If you have no commitment, on the first working day of the week “Today” proposes it once; with “Not now” it does not ask again for four weeks."
  },
  "lunes-sesion": {
   "t": "Prospecting Monday: the session and its four lists",
@@ -217,7 +217,31 @@
    "If something was partly met or not met, [[Pasar al lunes siguiente]] takes it to the objectives of the next week, with what was left as its target. [[Deshacer]] brings it back.",
    "When you finish, go down to “Close the week” and close it with [[No, cerrar semana]], or with [[Escribir]] if you want to note something: SOLU keeps the figures of that moment."
   ],
-  "expect": "SOLU proposes “Met” as soon as an objective reaches its target; for the others it waits for your last working day of the week. Where it has no fact to count, it proposes nothing: you say how it ended. What you confirm can be changed with “Change”. An objective you passed on shows in its new week with the mark “Comes from the week of…”. After closing, the review shows the figures kept at the closing; if the record changes afterwards, “Save the current figures” updates them with one click. You can also review an earlier week. Your leader and Management will only be able to see the committed and real time of your session, your objectives and how they ended; what you write under “What happened?” and what you note when closing is only for you."
+  "expect": "SOLU proposes “Met” as soon as an objective reaches its target; for the others it waits for your last working day of the week. Where it has no fact to count, it proposes nothing: you say how it ended. What you confirm can be changed with “Change”. An objective you passed on shows in its new week with the mark “Comes from the week of…”. After closing, the review shows the figures kept at the closing; if the record changes afterwards, “Save the current figures” updates them with one click. You can also review an earlier week. Your leader, the Commercial Director and Management see only the committed and real time of your session, your objectives and how they ended; what you write under “What happened?” and what you note when closing is only for you. With “See what is seen of me” you read your row just as they see it."
+ },
+ "lunes-equipo": {
+  "t": "My team's Monday: the commitment, the session and the objectives of the people you accompany",
+  "why": "If you accompany other people, you read on one screen how much time each one committed, how much they really gave their session, their objectives of the week and how they ended. It is for accompanying and talking, not for checking: it shows nobody's agenda or personal notes.",
+  "steps": [
+   "Open [[Mi semana]], click [[Lunes de prospección]] and then [[Lunes de mi equipo]], next to the buttons that change the week. The link shows if someone has you as their leader, if you lead a team, or if you are Commercial Director or Management. It is also on “My team's week”.",
+   "At the top you read what you see and what you do not. Below is the team in five figures: “People”, “With a commitment”, “Session held”, “With objectives” and “Closed the week”.",
+   "In “Each person: their commitment, their session and their objectives” each person has a row with “Committed time”, “Real time of the session”, “Monday session”, “Objectives and result” and “Closing of the week”. Whoever has not set their commitment shows as “No commitment set”.",
+   "Click “See the objectives of the week”, inside the row, to read each objective with its progress and how it ended: “Met”, “Partly met”, “Not met”, or “To confirm” if the person has not said it yet.",
+   "Click “Their earlier weeks” to see up to six weeks of that same person. It is for reading them against their own weeks, not against other people.",
+   "With [[‹ Semana anterior]] you see another week and with [[Volver a esta semana]] you go back to the current one. [[Mi Lunes de prospección]] takes you to yours."
+  ],
+  "expect": "A leader sees only the people they accompany; the Commercial Director and Management see everyone who works in SOLU. Nobody sees themselves here: yours is on your Prospecting Monday, under “What is seen of you”. Nobody's agenda is shown, nor their other blocks, nor what they wrote under “What happened?”, nor their closing notes. People are in alphabetical order: it is not a ranking. “No commitment set” and “Has not closed the week” are facts, not a grade. The result of an objective is the one the person confirmed. A closed week shows the figures kept at that closing. Each person's earlier weeks count from their first week with a commitment or with objectives. If you accompany nobody, the page says so and shows no person."
+ },
+ "lunes-lo-que-ven": {
+  "t": "Prospecting Monday: what your leader and Management see of you, and what nobody sees",
+  "why": "Your commitment is to yourself. So there is no doubt, on your own screen you read exactly what the people who accompany you see of it: the same, in the same words and with the same figures.",
+  "steps": [
+   "Open [[Mi semana]] and click [[Lunes de prospección]].",
+   "Under “Your commitment”, click [[Ver lo que ven de mí]]. It takes you to the end of the page, to “What is seen of you”.",
+   "There you read who reads it (your leader by name, the Commercial Director and Management) and “Your row”: “Committed time”, “Real time of the session”, “Monday session”, “Objectives and result” and “Closing of the week”.",
+   "Click “See the objectives of the week” and “Your earlier weeks” to read the detail, just as they see it."
+  ],
+  "expect": "It is the same row that shows on “My team's Prospecting Monday” for whoever accompanies you. Nothing else leaves your screen: not your agenda, not your other blocks, not what you write under “What happened?”, not your closing notes. Of each objective they see the result you confirmed; until you confirm it, it shows “To confirm”, and they do not see what SOLU proposes to you. If you have no leader on record in Team, the Commercial Director and Management read it. The same link “See what is seen of me” is on “Closing of the week”, under your review."
  },
  "tasks": {
   "t": "To-dos",

@@ -283,7 +283,7 @@ export function MondayBoard({ view, lang, links }: { view: MondayView; lang: "ES
         <div className="wk-sec-h"><h2 id="lp-c-h">{t("Tu compromiso", "Your commitment")}</h2></div>
         {commitBox}
         {sessionBox}
-        <p className="src lp-who">{tx(WHO_SEES)}</p>
+        <p className="src lp-who">{tx(WHO_SEES)} <a href="#lo-que-ven">{t("Ver lo que ven de mí", "See what is seen of me")}</a></p>
       </section>
 
       {cur && (
