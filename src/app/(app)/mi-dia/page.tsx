@@ -23,6 +23,8 @@ import { FamIcon } from "../mi-plan/BlockDialog";
 import { DayBoard } from "./DayBoard";
 import { DayClose } from "./DayClose";
 import { dayClose, startDayClose } from "@/lib/my-close";
+import { mondayCard } from "@/lib/monday";
+import { MondayHoy } from "./MondayHoy";
 
 const Spark = ({ s = 12 }: { s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" /></svg>
@@ -50,6 +52,7 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
   const day = week ? dayView(week) : null;
   // «Mi cierre de hoy» (document §23–§24): on a working day, at the closing hour it opens right under the greeting;
   // before that hour, and once the day is closed, it waits folded under «Tu día».
+  const monday = await mondayCard(user.id, now).catch((e) => { console.error("monday card failed", e); return null; });
   const close = week && day ? await dayClose(user, week, day, (v) => i.money(v), early).catch((e) => { console.error("day close failed", e); return null; }) : null;
   const closeOnTop = !!close && close.ready && !close.closed;
   const closeBlock = close && (close.working || close.closed || day!.blocks.length > 0) ? <DayClose c={close} lang={i.es ? "ES" : "EN"} open={closeOnTop} /> : null;
@@ -332,6 +335,8 @@ export default async function MiDiaPage({ searchParams }: { searchParams: Promis
       <OutlookNote code={sp.cal} t={t} />
       {sp.ok && okMsg[sp.ok] && <div className={`note${okAttn.has(sp.ok) ? " attn" : " okn"}`} role="status">{okMsg[sp.ok]}</div>}
       <Popovers />
+
+      {monday && <MondayHoy card={monday} lang={i.es ? "ES" : "EN"} />}
 
       {closeOnTop && closeBlock}
 

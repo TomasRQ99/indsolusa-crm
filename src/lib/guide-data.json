@@ -66,7 +66,7 @@
     "En una sugerencia: «Agendar» (con su duración) la pone en el primer espacio libre de hoy o de la semana; «Posponer» la esconde hasta el día que elijas; «Delegar» se la pasa a otra persona con [[Pasar]]; [[No requiere acción]] la saca de la lista.",
     "Lo de menor consecuencia espera debajo, en «asuntos más, de menor consecuencia»; haz clic para verlo."
    ],
-   "expect": "Arriba nunca hay más de siete asuntos, y una misma Necesidad aparece una sola vez. El saludo cuenta los mismos asuntos de la lista. Lo que agendas aparece abajo, en «Tu día». Lo pospuesto, delegado o sin acción queda a la vista en MI DÍA → Mi semana, en «Pospuestas, delegadas y sin acción»."
+   "expect": "Arriba nunca hay más de siete asuntos, y una misma Necesidad aparece una sola vez. El saludo cuenta los mismos asuntos de la lista. El día de tu sesión de «Lunes de prospección» (y después, mientras la semana siga y no la hayas hecho), debajo del saludo aparece una línea con «Abrir la sesión». Lo que agendas aparece abajo, en «Tu día». Lo pospuesto, delegado o sin acción queda a la vista en MI DÍA → Mi semana, en «Pospuestas, delegadas y sin acción»."
   },
   {
    "id": "midia-agenda",
@@ -338,7 +338,7 @@
     "Abre la pestaña [[Mi semana]]. Arriba hay cuatro cifras: «Capacidad disponible», «Programado», «Reserva para urgencias» y «Libre».",
     "Debajo, «¿A qué va tu semana?» muestra cuánto tiempo va a cada familia de trabajo: Construir futuro, Convertir futuro, Cumplir, Convertir en caja, y Recursos y administración.",
     "En «Tu semana por horas» está cada día con tus bloques de trabajo y tus reuniones. A la derecha, «SOLU sugiere» propone en qué vale la pena poner tiempo.",
-    "Para ver otra semana usa [[‹ Semana anterior]] o [[Semana siguiente ›]]. Con [[Volver a esta semana]] regresas a la actual. [[Cierre de la semana]] abre lo que planeaste y lo que pasó en esa semana. Si acompañas a otras personas, [[Semana de mi equipo]] muestra cómo está planeada su semana. [[Mi camino de valor]] abre tus Necesidades en los pasos del camino de valor, para ver dónde está el valor que mueve tu tiempo.",
+    "Para ver otra semana usa [[‹ Semana anterior]] o [[Semana siguiente ›]]. Con [[Volver a esta semana]] regresas a la actual. [[Cierre de la semana]] abre lo que planeaste y lo que pasó en esa semana. [[Lunes de prospección]] abre tu compromiso de cada lunes para prospectar, la sesión de la semana y los objetivos de la semana. Si acompañas a otras personas, [[Semana de mi equipo]] muestra cómo está planeada su semana. [[Mi camino de valor]] abre tus Necesidades en los pasos del camino de valor, para ver dónde está el valor que mueve tu tiempo.",
     "Para verla en Outlook: si tu calendario ya está conectado, haz clic en [[Enviar a mi Outlook]]. Si no, haz clic en [[Descargar .ics]] y abre el archivo, o conéctalo con [[Conectar Outlook]]."
    ],
    "expect": "Cada bloque aparece en su día y a su hora, con el color y el nombre de su familia. Los festivos y las ausencias aprobadas quedan sin capacidad. Esto sirve para planear; no se usa para medir a nadie. «Enviar a mi Outlook» solo aparece cuando tu calendario ya está conectado."
@@ -356,7 +356,7 @@
     "Para moverlo, arrástralo a otro día o a otra hora. Para cambiar cuánto dura, tira de su borde inferior.",
     "Haz clic en el bloque para abrirlo. Arriba están [[▶ Iniciar]], [[🎙 Registrar por voz]], [[Finalizar]], [[Registrar avance]], [[Añadir nota]], [[Reprogramar]] y [[Delegar]]. En «Cambiar el bloque» cambias lo escrito; ahí mismo [[Llevar a la próxima semana]] lo pasa a la semana siguiente, [[Quitar de la semana]] lo deja en tus pendientes sin hora y [[Borrar]] lo elimina."
    ],
-   "expect": "Las cifras de arriba cambian con cada movimiento. Si no eliges familia, SOLU la lee de lo que el bloque tiene atado (una cotización abierta es «Convertir futuro», un pedido aceptado es «Cumplir») y la puedes cambiar. Un bloque sin familia se cuenta como «Sin familia» hasta que le pongas una. Si tu Outlook está conectado, el evento sigue al bloque. Un bloque que ya tiene tiempo real no se borra: se cierra con «Finalizar»."
+   "expect": "Las cifras de arriba cambian con cada movimiento. Si no eliges familia, SOLU la lee de lo que el bloque tiene atado (una cotización abierta es «Convertir futuro», un pedido aceptado es «Cumplir») y la puedes cambiar. Un bloque sin familia se cuenta como «Sin familia» hasta que le pongas una. Si tu Outlook está conectado, el evento sigue al bloque. Un bloque que ya tiene tiempo real no se borra: se cierra con «Finalizar». El bloque de tu «Lunes de prospección» tiene además «Abrir la sesión»; no se delega ni se pasa a otra semana, porque cada semana tiene la suya."
   },
   {
    "id": "semana-sugerencias",
@@ -415,7 +415,7 @@
     "Para cambiarlos todos, haz clic en [[Cambiar todas]], ajusta lo que necesites y confirma con [[Guardar para todas]].",
     "Con [[Pausar]] deja de aparecer hasta que hagas clic en [[Reanudar]]. Con [[Terminar]] deja de repetirse."
    ],
-   "expect": "El bloque aparece cada semana en sus días con la marca «cada semana». No se crea en festivos ni en días de ausencia aprobada. Al pausar o terminar, lo que ya hiciste se conserva."
+   "expect": "El bloque aparece cada semana en sus días con la marca «cada semana». No se crea en festivos ni en días de ausencia aprobada. Al pausar o terminar, lo que ya hiciste se conserva. Tu «Lunes de prospección» también aparece en esta lista, con el botón «Cambiar o pausar»: se cambia desde su propia pantalla."
   },
   {
    "id": "semana-cierre",
@@ -446,6 +446,53 @@
     "Con [[‹ Semana anterior]] y [[Semana siguiente ›]] ves otras semanas; [[Volver a Mi semana]] te devuelve a la tuya."
    ],
    "expect": "El líder ve a las personas que acompaña; el Director Comercial ve además a toda la función comercial, y Gerencia a todas las personas. Nadie se ve a sí mismo aquí. Las reuniones de Outlook y las ausencias aprobadas se descuentan de la capacidad sin mostrar cuáles son. Las cifras son de lo planeado: el tiempo real de cada persona sigue siendo suyo."
+  },
+  {
+   "id": "lunes-compromiso",
+   "m": "midia",
+   "t": "Lunes de prospección: define tu compromiso",
+   "path": "MI DÍA → Mi semana",
+   "why": "Cada lunes puedes reservar un rato para prospectar y planear tu semana. Tú decides cuánto tiempo y desde qué hora: es un compromiso contigo, no una cuota. SOLU solo sugiere, y nada queda activo hasta que lo guardes.",
+   "steps": [
+    "Abre [[Mi semana]] y haz clic en [[Lunes de prospección]].",
+    "En «Tu compromiso», SOLU sugiere 1 h cada lunes desde las 08:00. Elige en «Cuánto tiempo, cada lunes» y en «Desde qué hora» lo que de verdad puedes darle (desde 15 minutos) y haz clic en [[Guardar mi compromiso]].",
+    "Desde ese momento, cada semana aparece un bloque «Lunes de prospección» en «Mi semana», el lunes a esa hora. Si el lunes es festivo o tienes una ausencia aprobada, SOLU lo pone en el siguiente día hábil de esa misma semana.",
+    "Para cambiarlo, haz clic en [[Cambiar]], ajusta el tiempo o la hora y confirma con [[Guardar el cambio]]. El cambio vale desde esta semana; las semanas anteriores quedan como estaban.",
+    "Si necesitas parar un tiempo, haz clic en [[Pausar]]. Cuando quieras volver, [[Reanudar]] lo deja igual que antes y [[Reanudar con otro tiempo]] te deja elegir de nuevo."
+   ],
+   "expect": "Debajo del compromiso lees quién más lo ve: tu líder y Gerencia solo podrán ver cuánto tiempo te comprometiste, tus objetivos de la semana y su resultado; nunca tu agenda, tus otros bloques ni lo que anotas en tus cierres. Si ya empezaste la sesión de esta semana, un cambio vale desde la próxima. En «Mi semana», bajo «Bloques que se repiten», el compromiso aparece con el botón «Cambiar o pausar», que te trae a esta pantalla. Si no tienes compromiso, el primer día hábil de la semana «Hoy» te lo propone una sola vez; con «Ahora no» no vuelve a preguntar en cuatro semanas."
+  },
+  {
+   "id": "lunes-sesion",
+   "m": "midia",
+   "t": "Lunes de prospección: la sesión y sus cuatro listas",
+   "path": "MI DÍA → Mi semana",
+   "why": "En tu sesión miras hacia adelante con cuatro listas cortas: prospectos por explorar, clientes sin contactar, proveedores sin compras recientes y correos pendientes. Cada línea dice por qué está ahí, y tú decides qué hacer con ella.",
+   "steps": [
+    "Abre [[Mi semana]] y haz clic en [[Lunes de prospección]]. El día de tu sesión también puedes entrar desde «Hoy», con el botón «Abrir la sesión», o abriendo el bloque en tu semana.",
+    "Haz clic en [[Empezar la sesión]]: arranca el cronómetro del bloque. Puedes salir de la página y volver; el cronómetro sigue. [[Detener]] cuenta el tiempo y deja la sesión abierta para continuarla después.",
+    "En «Qué mirar en tu sesión» recorre las cuatro listas. En cada línea, [[Abrir]] te lleva al registro, [[Agendar]] le reserva un bloque en tu semana y [[Convertir en objetivo]] la vuelve un objetivo de esta semana.",
+    "Si puede esperar, haz clic en [[Posponer]], elige el día y confirma con [[Posponer hasta ese día]]. Si no hay nada que hacer, usa [[Descartar]]; en los clientes se llama [[No requiere acción]].",
+    "En «Prospectos por explorar» también puedes pasárselo a otra persona que prospecta con [[Pasar a…]]. En «Correos pendientes», [[Ya la atendí]] dice que respondiste por fuera de SOLU y [[No requiere respuesta]] la saca de la lista.",
+    "Al terminar, haz clic en [[Finalizar la sesión]]. Si no usaste el cronómetro, escribe cuánto tiempo le dedicaste (por ejemplo «45 min») y confirma con [[Cerrar la sesión]]."
+   ],
+   "expect": "«Prospectos por explorar» trae los que revelaste en Explorar prospectos y aún no pasaste a Mercado ni descartaste, primero los que tienen correo verificado. «Clientes sin contactar» son tus clientes con 45 días o más sin llamada, reunión o correo registrado: los mismos que sugiere «Mi semana». «Proveedores sin compras recientes» son los que ya compraste en tus Necesidades y llevan 90 días o más sin una orden. «Correos pendientes» son las respuestas a correos enviados desde SOLU que aún no tienen una respuesta tuya desde SOLU; SOLU todavía no sabe qué correos marcaste o dejaste sin responder en tu buzón personal. Lo que pospones, descartas o atiendes queda abajo, en «Pospuestas, descartadas y atendidas», con «Traer de vuelta». Si el día de tu sesión ya pasó, la semana sigue: puedes hacerla cualquier día de esa semana. La sesión se queda en su semana y no se delega."
+  },
+  {
+   "id": "lunes-objetivos",
+   "m": "midia",
+   "t": "Lunes de prospección: objetivos de la semana",
+   "path": "MI DÍA → Mi semana",
+   "why": "De 3 a 5 objetivos claros le dan dirección a tu semana. SOLU sugiere con lo que tiene registrado; tú decides cuáles entran y con qué meta. El avance se cuenta solo con datos registrados.",
+   "steps": [
+    "Abre [[Mi semana]], haz clic en [[Lunes de prospección]] y baja a «Objetivos de la semana».",
+    "En «SOLU sugiere», cada propuesta dice de qué dato sale. Haz clic en [[Añadir]] en las que quieras. Para ajustar el texto o la meta de un objetivo, haz clic en [[Cambiar]] y confirma con [[Guardar]].",
+    "Para uno tuyo, haz clic en [[+ Objetivo propio]]: elige el «Tipo de objetivo», escribe la «Meta (número)» y, si quieres, tus palabras y con qué cliente, proveedor o Necesidad se relaciona. Confirma con [[Añadir objetivo]].",
+    "Desde una línea de las listas de la sesión, [[Convertir en objetivo]] crea un objetivo sobre ese cliente, prospecto, proveedor o correo.",
+    "Durante la semana el avance sube solo, cuando queda el registro en SOLU. Lo que SOLU no puede contar lo anotas con [[+1 a mano]].",
+    "Si un objetivo ya no aplica, haz clic en [[Quitar]]."
+   ],
+   "expect": "Cada objetivo muestra «Llevas X de N» y, debajo, cómo lo cuenta SOLU. Lo que marcas tú aparece siempre aparte, como «marcado a mano», y en la barra con rayas. Al llegar a la meta dice «Meta alcanzada». Los tipos son: contactar clientes inactivos, explorar prospectos, retomar proveedores, responder correos, generar Necesidades, enviar propuestas y otro. SOLU nunca inventa ni estima un avance, y no sugiere un objetivo si no hay un dato detrás. Los objetivos se fijan y se cambian en la semana en curso; las semanas anteriores se pueden ver, no cambiar."
   },
   {
    "id": "tasks",
@@ -548,7 +595,7 @@
     "Si ya encontraste a la persona en otro lado (la página de Apollo, LinkedIn, una tarjeta): en «Revelar a alguien que ya encontraste» pega el enlace de su perfil de LinkedIn, o escribe nombre, apellido y empresa, y haz clic en [[Pedir sus datos · 1 crédito]].",
     "Gerencia o Dirección: [[Probar qué permite la cuenta]] dice, sin gastar créditos, si la cuenta de Apollo deja buscar y revelar desde SOLU."
    ],
-   "expect": "Con el plan gratis de Apollo la búsqueda desde SOLU puede estar bloqueada: la pantalla lo dice con las palabras de Apollo, y se trabaja pegando el enlace de LinkedIn. Arriba ves los créditos usados en el mes y el tope. Revelar dos veces a la misma persona no gasta otro crédito. Si la empresa o la persona ya estaban en SOLU, se enlazan sin duplicar. Cada prospecto dice quién lo reveló, cuándo y con qué búsqueda. SOLU nunca pide correos personales ni teléfonos."
+   "expect": "Con el plan gratis de Apollo la búsqueda desde SOLU puede estar bloqueada: la pantalla lo dice con las palabras de Apollo, y se trabaja pegando el enlace de LinkedIn. Arriba ves los créditos usados en el mes y el tope. Revelar dos veces a la misma persona no gasta otro crédito. Si la empresa o la persona ya estaban en SOLU, se enlazan sin duplicar. Cada prospecto dice quién lo reveló, cuándo y con qué búsqueda. Si alguien se lo pasó a otra persona desde su Lunes de prospección, también dice «Lo explora» y el nombre. SOLU nunca pide correos personales ni teléfonos."
   },
   {
    "id": "economia",

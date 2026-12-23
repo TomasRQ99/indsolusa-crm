@@ -130,9 +130,10 @@ function BlockCard({ dlg, start, people, es, links, pending, close, run }: Commo
             <button type="button" className="sm secondary" aria-expanded={panel === "progress"} onClick={() => open("progress")}>{t("Registrar avance", "Log progress")}</button>
             <button type="button" className="sm secondary" aria-expanded={panel === "note"} onClick={() => open("note")}>{t("Añadir nota", "Add note")}</button>
             <button type="button" className="sm secondary" aria-expanded={panel === "close" && result === "MOVED"} onClick={() => { if (panel === "close" && result === "MOVED") setPanel(null); else { setPanel("close"); pick("MOVED"); } }}>{t("Reprogramar", "Reschedule")}</button>
-            {people.length > 0 && <button type="button" className="sm secondary" aria-expanded={panel === "delegate"} onClick={() => open("delegate")}>{t("Delegar", "Delegate")}</button>}
+            {people.length > 0 && !b.session && <button type="button" className="sm secondary" aria-expanded={panel === "delegate"} onClick={() => open("delegate")}>{t("Delegar", "Delegate")}</button>}
           </>
         )}
+        {b.session && <Link className="btn sm" href="/mi-plan/prospeccion">{t("Abrir la sesión", "Open the session")}</Link>}
         {b.href && <Link className="btn sm secondary" href={b.href}>{t("Abrir", "Open")} {tied ?? t("lo relacionado", "what it is tied to")}</Link>}
         {b.accountHref && b.accountHref !== b.href && <Link className="btn sm secondary" href={b.accountHref}>{t("Abrir cliente", "Open customer")}</Link>}
       </div>

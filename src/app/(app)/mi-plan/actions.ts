@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser, type SessionUser } from "@/lib/auth";
-import { canEdit } from "@/lib/permissions";
+import { canEdit, canManageAll, canProspect, PROSPECT_ROLES } from "@/lib/permissions";
 import { addDays, today } from "@/lib/domain";
 import { isWorkingDay } from "@/lib/holidays";
 import { refreshApp } from "@/lib/revalidate";
@@ -15,6 +15,8 @@ import { isResult, parseWorked, RESULT, resultName, timerReading, type Result } 
 import { readSaid, type VoiceBlock, type VoiceRead } from "@/lib/day-voice";
 import { protectKey } from "@/lib/close-rules";
 import { saidNote } from "@/lib/voice-rules";
+import { blockUntouched, clampTarget, GOAL, INVITE_KEY, isGoalKind, LIST, listOf, MONDAY, removedThisWeek, SERIES_KIND, SESSION_TITLE } from "@/lib/monday-rules";
+import { goalOfLine, sessionLine, sessionOf, sessionTask } from "@/lib/monday";
 
 // MI SEMANA: what each button does. A work block is a to-do with time, so everything here writes Task; the
 // calendar in Outlook follows when the person connected it, and a failure there never loses the block.
@@ -54,6 +56,14 @@ async function unfollow(user: SessionUser, eventId: string | null) {
   if (eventId && user.outlookConnectedAt) await deleteEvent(user.email, eventId).catch(() => {});
 }
 
+// «Lunes de prospección»: the session of a week stays inside that week (the next week has its own) and is the
+// person's own, so it is never handed to someone else.
+const isSession = async (task: { seriesId: string | null }) => !!task.seriesId && (await db.workSeries.count({ where: { id: task.seriesId, kind: SERIES_KIND } })) > 0;
+async function outOfItsWeek(user: SessionUser, task: { seriesId: string | null; seriesDay: Date | null }, to: Date): Promise<Done | null> {
+  if (!task.seriesDay || weekStartOf(to).getTime() === weekStartOf(task.seriesDay).getTime() || !(await isSession(task))) return null;
+  return { ok: false, msg: say(user, "La sesión de esta semana se queda en esta semana: la próxima ya tiene la suya. Si esta semana no la vas a hacer, puedes quitarla de la semana.", "This week's session stays in this week: next week already has its own. If you will not hold it this week, you can take it out of the week.") };
+}
+
 /** A block that leaves a day that already came for a later one was rescheduled. Mi día keeps the fact, to learn
  *  from it; it is never a mark against anyone. */
 function movedNote(user: SessionUser, task: { id: string; status: string; plannedFor: Date | null; scheduledAt: Date | null }, to: Date) {
@@ -69,6 +79,8 @@ export async function placeBlock(taskId: string, day: string, start: number | nu
   if (!task) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
   const f = placeSchema.safeParse({ day, start: start == null ? null : snap(start), minutes });
   if (!f.success) return { ok: false, msg: say(user, "No pude leer el día o la hora.", "I could not read the day or the hour.") };
+  const stays = await outOfItsWeek(user, task, dayOf(f.data.day));
+  if (stays) return stays;
   const mins = clampMinutes(f.data.minutes);
   const at = f.data.start == null ? null : bogotaTime(dayOf(f.data.day), Math.min(f.data.start, 24 * 60 - mins));
   await db.$transaction([db.task.update({ where: { id: task.id }, data: { plannedFor: dayOf(f.data.day), scheduledAt: at, estimateMinutes: mins } }), ...movedNote(user, task, dayOf(f.data.day))]);
@@ -145,6 +157,8 @@ export async function editBlock(taskId: string, input: EditInput): Promise<Done>
   const f = editSchema.safeParse(input);
   if (!f.success) return { ok: false, msg: say(user, "Falta el nombre del bloque.", "The block needs a name.") };
   const v = f.data;
+  const stays = await outOfItsWeek(user, task, dayOf(v.day));
+  if (stays) return stays;
   const minutes = clampMinutes(v.minutes);
   const start = minutesOf(v.time);
   const at = start == null ? null : bogotaTime(dayOf(v.day), start);
@@ -204,6 +218,8 @@ export async function removeBlock(taskId: string, how: "unplan" | "delete"): Pro
 export async function toNextWeek(taskId: string): Promise<Done> {
   const { user, task } = await ownBlock(taskId);
   if (!task || !task.plannedFor) return { ok: false, msg: say(user, "Ese bloque ya no está en tu semana.", "That block is no longer in your week.") };
+  const stays = await outOfItsWeek(user, task, addDays(task.plannedFor, 7));
+  if (stays) return stays;
   let day = addDays(task.plannedFor, 7), shift = 7;
   while (!isWorkingDay(day) && shift < 14) { day = addDays(day, 1); shift++; }
   const at = task.scheduledAt ? addDays(task.scheduledAt, shift) : null;
@@ -223,6 +239,7 @@ export async function delegateBlock(taskId: string, toId: string): Promise<Done>
   const { user, task } = await ownBlock(taskId);
   const to = await teammate(user, toId);
   if (!task || !to) return { ok: false, msg: say(user, "Elige a quién se lo pasas.", "Choose who you hand it to.") };
+  if (await isSession(task)) return { ok: false, msg: say(user, "Tu Lunes de prospección es tu compromiso contigo: no se delega. Si esta semana no lo vas a hacer, puedes quitarlo de la semana.", "Your Prospecting Monday is your commitment to yourself: it is not delegated. If you will not hold it this week, you can take it out of the week.") };
   await unfollow(user, task.outlookEventId);
   await db.task.update({ where: { id: task.id }, data: { assigneeId: to.id, plannedFor: null, scheduledAt: null, outlookEventId: null, seriesId: null, seriesDay: null, delegatedByName: user.name, timerAt: null } });
   refreshApp();
@@ -234,7 +251,9 @@ export async function delegateBlock(taskId: string, toId: string): Promise<Done>
 const weekOf = (w: string) => parseWeek(w, today());
 async function mySuggestion(user: SessionUser, key: string, w: string) {
   const week = await buildWeek(user, weekOf(w));
-  return { week, s: week.suggestions.find((x) => x.key === key) ?? null };
+  // «Lunes de prospección»: its lines (prospects, suppliers, replies) are scheduled with this same button.
+  const s: (typeof week.suggestions)[number] | null = week.suggestions.find((x) => x.key === key) ?? (await sessionLine(user, key));
+  return { week, s };
 }
 
 async function makeBlock(user: SessionUser, s: NonNullable<Awaited<ReturnType<typeof mySuggestion>>["s"]>, at: { day: string; start: number }, minutes: number) {
@@ -466,6 +485,8 @@ export async function closeBlock(taskId: string, input: CloseInput): Promise<Don
 
   if (result === "MOVED") {
     if (!isDay(v.day)) return { ok: false, msg: say(user, "Elige el día al que pasa el bloque.", "Choose the day the block moves to.") };
+    const stays = await outOfItsWeek(user, task, dayOf(v.day));
+    if (stays) return stays;
     const day = dayOf(v.day), start = minutesOf(v.time), mins = task.estimateMinutes ?? DEFAULT_MINUTES;
     const when = start == null ? null : bogotaTime(day, Math.min(start, 24 * 60 - mins));
     const from = task.scheduledAt ? dayOfInstant(task.scheduledAt) : task.plannedFor;
@@ -722,6 +743,7 @@ export async function saveSeries(id: string, input: SeriesInput): Promise<Done> 
   if (!f.success || start == null) return { ok: false, msg: say(user, "Revisa el nombre, los días y la hora.", "Check the name, the days and the hour.") };
   const s = await db.workSeries.findFirst({ where: { id, userId: user.id, endedAt: null } });
   if (!s) return { ok: false, msg: say(user, "Ese bloque repetido ya no existe.", "That repeating block no longer exists.") };
+  if (s.kind === SERIES_KIND) return ownPage(user);
   const v = f.data, minutes = clampMinutes(v.minutes), weekdays = [...new Set(v.weekdays)].sort(), now = today();
   const activity = activityOf(v.activity)?.key ?? null;
   await db.workSeries.update({ where: { id: s.id }, data: { title: v.title, family: v.family, activity, weekdays, startMin: start, minutes } });
@@ -742,6 +764,7 @@ export async function setSeries(id: string, what: "pause" | "resume" | "end"): P
   const user = await requireUser();
   const s = await db.workSeries.findFirst({ where: { id, userId: user.id, endedAt: null } });
   if (!s) return { ok: false, msg: say(user, "Ese bloque repetido ya no existe.", "That repeating block no longer exists.") };
+  if (s.kind === SERIES_KIND) return ownPage(user);
   const now = today();
   if (what === "resume") {
     await db.workSeries.update({ where: { id: s.id }, data: { pausedAt: null } });
@@ -796,4 +819,251 @@ export async function pushPlanToOutlook(formData: FormData) {
   }
   refreshApp();
   redirect(target);
+}
+
+// ---------- Lunes de prospección (owner, 2026-12-22) ----------
+// The person's weekly commitment to prospect and plan the week, the session of that week, and the objectives of the
+// week. Everything here is the person's own: every write is narrowed to whoever is signed in.
+
+const ownPage = (user: SessionUser): Done => ({ ok: false, msg: say(user, "Este bloque es tu Lunes de prospección: se cambia, se pausa y se reanuda desde su página.", "This block is your Prospecting Monday: change, pause or resume it from its own page.") });
+const thisWeek = () => weekStartOf(today());
+
+/** A new commitment from this week on. The row in force is stopped, never rewritten, so the weeks before keep what
+ *  was committed then. This week's block follows only while the person has not started it. */
+async function applyCommitment(user: SessionUser, startMin: number, minutes: number): Promise<{ from: "this" | "next"; cal?: string }> {
+  const now = today(), w0 = weekStartOf(now);
+  const [rows, block] = await Promise.all([db.workSeries.findMany({ where: { userId: user.id, kind: SERIES_KIND, endedAt: null } }), sessionTask(user.id, w0)]);
+  const fresh = await db.$transaction(async (tx) => {
+    await tx.workSeries.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { endedAt: new Date() } });
+    return tx.workSeries.create({ data: { userId: user.id, kind: SERIES_KIND, title: say(user, SESSION_TITLE.es, SESSION_TITLE.en), family: "FUTURO", activity: "prospeccion", weekdays: [1], startMin, minutes, startsOn: w0, skipped: rows.flatMap((r) => r.skipped).filter((d) => d >= w0) } });
+  });
+  // Blocks of later weeks that were already made (the person looked ahead) are made again with the new hours.
+  const ahead = await db.task.findMany({ where: { assigneeId: user.id, seriesId: { in: rows.map((r) => r.id) }, seriesDay: { gt: w0 }, status: "OPEN", timerAt: null, entries: { none: { kind: "TIME" } } }, select: { id: true, outlookEventId: true } });
+  for (const k of ahead) await unfollow(user, k.outlookEventId);
+  if (ahead.length) await db.task.deleteMany({ where: { id: { in: ahead.map((k) => k.id) } } });
+
+  let cal: string | undefined, from: "this" | "next" = "this";
+  if (block && blockUntouched(block)) {
+    const at = bogotaTime(block.day, Math.min(startMin, 24 * 60 - minutes));
+    await db.task.update({ where: { id: block.id }, data: { seriesId: fresh.id, title: fresh.title, plannedFor: block.day, scheduledAt: at, estimateMinutes: minutes } });
+    cal = await follow(user, block, at, minutes);
+  } else if (block) from = "next";
+  else await ensureSeries(user, w0, now);
+  // A row that never reached a week of its own (made and replaced in the same week) leaves no history behind.
+  const idle = rows.filter((r) => weekStartOf(r.startsOn) >= w0).map((r) => r.id);
+  if (idle.length) await db.workSeries.deleteMany({ where: { id: { in: idle }, tasks: { none: {} } } });
+  return { from, cal };
+}
+
+const commitSchema = z.object({ minutes: z.coerce.number().min(1).max(24 * 60), time: z.string() });
+
+/** «Guardar mi compromiso» / «Cambiar»: how many minutes and from what hour, every Monday. The person decides: SOLU
+ *  only suggests 60 minutes at 8:00 and never turns it on by itself. */
+export async function saveCommitment(input: { minutes: number | string; time: string }): Promise<Done> {
+  const user = await requireUser();
+  const f = commitSchema.safeParse(input);
+  const start = f.success ? minutesOf(f.data.time) : null;
+  if (!f.success || start == null) return { ok: false, msg: say(user, "Escribe los minutos y la hora de inicio, por ejemplo 60 y 08:00.", "Write the minutes and the starting hour, for example 60 and 08:00.") };
+  const minutes = clampMinutes(f.data.minutes);
+  const cur = (await sessionOf(user.id, thisWeek())).commit;
+  if (cur.state === "on" && cur.row.minutes === minutes && cur.row.startMin === start) return { ok: true, msg: say(user, "Tu compromiso ya estaba así.", "Your commitment was already like that.") };
+  const r = await applyCommitment(user, start, minutes);
+  refreshApp();
+  const what = say(user, `${hm(minutes)} cada lunes desde las ${hour(start)}`, `${hm(minutes)} every Monday from ${hour(start)}`);
+  return {
+    ok: true, cal: r.cal,
+    msg: r.from === "next"
+      ? say(user, `Guardado: ${what}. La sesión de esta semana ya la empezaste, así que queda como estaba; el cambio vale desde la próxima.`, `Saved: ${what}. You already started this week's session, so it stays as it was; the change applies from next week.`)
+      : cur.state === "on" ? say(user, `Guardado: ${what}, desde esta semana. Las semanas anteriores quedan como estaban.`, `Saved: ${what}, from this week. The weeks before stay as they were.`)
+      : say(user, `Listo: ${what}. Es tu compromiso; puedes cambiarlo o pausarlo cuando quieras.`, `Done: ${what}. It is your commitment; you can change or pause it whenever you want.`),
+  };
+}
+
+/** «Pausar»: the block stops appearing from this week until the person resumes it. What was already done stays. */
+export async function pauseCommitment(): Promise<Done> {
+  const user = await requireUser();
+  const w0 = thisWeek();
+  const rows = await db.workSeries.findMany({ where: { userId: user.id, kind: SERIES_KIND, endedAt: null, pausedAt: null }, select: { id: true } });
+  if (!rows.length) return { ok: false, msg: say(user, "No tienes un compromiso activo que pausar.", "You have no active commitment to pause.") };
+  const open = await db.task.findMany({ where: { assigneeId: user.id, seriesId: { in: rows.map((r) => r.id) }, seriesDay: { gte: w0 }, status: "OPEN", timerAt: null, entries: { none: { kind: "TIME" } } }, select: { id: true, outlookEventId: true } });
+  for (const k of open) await unfollow(user, k.outlookEventId);
+  await db.$transaction([
+    db.task.deleteMany({ where: { id: { in: open.map((k) => k.id) } } }),
+    db.workSeries.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { pausedAt: new Date() } }),
+  ]);
+  refreshApp();
+  return { ok: true, msg: say(user, "En pausa. No aparece en tus semanas hasta que lo reanudes; lo que ya hiciste se conserva.", "Paused. It stays out of your weeks until you resume it; what you already did is kept.") };
+}
+
+/** «Reanudar»: the same minutes and hour, from this week. */
+export async function resumeCommitment(): Promise<Done> {
+  const user = await requireUser();
+  const c = (await sessionOf(user.id, thisWeek())).commit;
+  if (c.state !== "paused") return { ok: false, msg: say(user, "Tu compromiso no está en pausa.", "Your commitment is not paused.") };
+  const r = await applyCommitment(user, c.row.startMin, c.row.minutes);
+  refreshApp();
+  return { ok: true, cal: r.cal, msg: say(user, `Reanudado: ${hm(c.row.minutes)} cada lunes desde las ${hour(c.row.startMin)}, desde esta semana.`, `Resumed: ${hm(c.row.minutes)} every Monday from ${hour(c.row.startMin)}, from this week.`) };
+}
+
+/** «Empezar la sesión»: the timer of this week's block starts. When its day already passed and the block was never
+ *  made (nobody opened SOLU that day), or the person had taken it out, the block is made today. */
+export async function startSession(): Promise<Done> {
+  const user = await requireUser();
+  const now = today(), w0 = weekStartOf(now);
+  const s = await sessionOf(user.id, w0, now);
+  if (s.commit.state !== "on") return { ok: false, msg: say(user, "Primero define tu compromiso: cuántos minutos y a qué hora.", "First set your commitment: how many minutes and at what hour.") };
+  if (s.block?.done) return { ok: false, msg: say(user, "La sesión de esta semana ya está cerrada. Puedes abrirla de nuevo desde el bloque, en Mi semana.", "This week's session is already closed. You can open it again from the block, in My week.") };
+  let id = s.block?.id;
+  if (!id) {
+    const row = s.commit.row;
+    if (removedThisWeek(row, w0)) await db.workSeries.update({ where: { id: row.id }, data: { skipped: row.skipped.filter((d) => iso(d) !== iso(w0)) } });
+    id = (await db.task.create({ data: { title: say(user, SESSION_TITLE.es, SESSION_TITLE.en), family: "FUTURO", activity: "prospeccion", assigneeId: user.id, dueDate: now, plannedFor: now, estimateMinutes: row.minutes, seriesId: row.id, seriesDay: w0 } })).id;
+  }
+  return startTimer(id);
+}
+
+/** «Ahora no» on the invitation of Hoy: it stays out for four weeks. */
+export async function snoozeInvite(): Promise<Done> {
+  const user = await requireUser();
+  const until = addDays(today(), MONDAY.inviteSnoozeDays);
+  await db.workSuggestionMark.upsert({ where: { userId_key: { userId: user.id, key: INVITE_KEY } }, create: { userId: user.id, key: INVITE_KEY, state: "SNOOZED", until }, update: { state: "SNOOZED", until } });
+  // No refresh here: the card hides itself and says its one kind line; a refresh would take the card (and the line) away at once.
+  return { ok: true, msg: say(user, "De acuerdo. Cuando quieras, lo defines desde Mi semana → Lunes de prospección.", "All right. Whenever you want, set it from My week → Prospecting Monday.") };
+}
+
+// ----- Objectives of the week -----
+
+const goalSchema = z.object({ kind: z.string().refine(isGoalKind), text: z.string().trim().max(160).optional(), target: z.coerce.number(), link: z.string().trim().max(160).optional() });
+export type GoalInput = z.input<typeof goalSchema>;
+const fullWeek = (user: SessionUser): Done => ({ ok: false, msg: say(user, `Ya tienes ${MONDAY.goalsMax} objetivos esta semana. Quita uno antes de añadir otro.`, `You already have ${MONDAY.goalsMax} objectives this week. Remove one before adding another.`) });
+
+/** What an objective is about, from what the person wrote: one of their Needs by its code, a customer or a supplier
+ *  by its name. Anything else stays as a note on the objective. */
+async function goalRef(user: SessionUser, link: string | undefined) {
+  const text = (link ?? "").trim();
+  if (!text) return {};
+  const code = /^[A-Z]{1,3}-\d{4}-\d{3,}/.exec(text)?.[0];
+  if (code) {
+    const deal = await db.deal.findFirst({ where: { code }, select: { id: true, code: true, ownerId: true, account: { select: { name: true } } } });
+    if (deal && canEdit(user, deal.ownerId)) return { refKind: "DEAL", refId: deal.id, refLabel: `${deal.code} · ${deal.account.name}` };
+  }
+  const name = text.split(" · ")[0];
+  const account = await db.account.findFirst({ where: { name: { equals: name, mode: "insensitive" }, internal: false }, select: { id: true, name: true } });
+  if (account) return { refKind: "ACCOUNT", refId: account.id, refLabel: account.name };
+  const supplier = await db.supplier.findFirst({ where: { name: { equals: name, mode: "insensitive" } }, select: { id: true, name: true } });
+  if (supplier) return { refKind: "SUPPLIER", refId: supplier.id, refLabel: supplier.name };
+  return { refLabel: text };
+}
+
+/** «Añadir» on one of SOLU's suggestions, or «+ Objetivo propio». Always for the week in course. */
+export async function addGoal(input: GoalInput): Promise<Done> {
+  const user = await requireUser();
+  const f = goalSchema.safeParse(input);
+  if (!f.success || !Number.isFinite(f.data.target) || f.data.target < 1) return { ok: false, msg: say(user, "Elige el tipo de objetivo y una meta en número, de 1 en adelante.", "Choose the type of objective and a target number, 1 or more.") };
+  const v = f.data, kind = v.kind as keyof typeof GOAL, target = clampTarget(v.target), week = thisWeek();
+  const text = (v.text ?? "").trim() || say(user, GOAL[kind].text(target).es, GOAL[kind].text(target).en);
+  if (!text) return { ok: false, msg: say(user, "Escribe qué quieres lograr.", "Write what you want to achieve.") };
+  if ((await db.workGoal.count({ where: { userId: user.id, week } })) >= MONDAY.goalsMax) return fullWeek(user);
+  await db.workGoal.create({ data: { userId: user.id, week, kind, text: text.slice(0, 160), target, ...(await goalRef(user, v.link)) } });
+  refreshApp();
+  return { ok: true, msg: say(user, "Objetivo añadido a tu semana.", "Objective added to your week.") };
+}
+
+/** «Convertir en objetivo» on a line of the session: an objective about that one customer, prospect, supplier or reply. */
+export async function lineGoal(key: string): Promise<Done> {
+  const user = await requireUser();
+  const week = thisWeek();
+  const gone: Done = { ok: false, code: "gone", msg: say(user, "Esa línea ya no está: algo cambió desde que abriste la pantalla.", "That line is gone: something changed since you opened the screen.") };
+  if (!isId(key) || !listOf(key)) return gone;
+  const line = key.startsWith(LIST.quiet.prefix)
+    ? await (async () => { const s = (await buildWeek(user, week)).suggestions.find((x) => x.key === key); return s?.accountId ? { ...s, list: "quiet" as const, refKind: "ACCOUNT" as const, refId: s.accountId, refLabel: s.who } : null; })()
+    : await sessionLine(user, key);
+  if (!line) return gone;
+  if (await db.workGoal.count({ where: { userId: user.id, week, sourceKey: key } })) return { ok: true, msg: say(user, "Eso ya es un objetivo de esta semana.", "That is already an objective of this week.") };
+  if ((await db.workGoal.count({ where: { userId: user.id, week } })) >= MONDAY.goalsMax) return fullWeek(user);
+  const g = goalOfLine(line);
+  await db.workGoal.create({ data: { userId: user.id, week, kind: g.kind, text: say(user, GOAL[g.kind].one(g.refLabel).es, GOAL[g.kind].one(g.refLabel).en).slice(0, 160), target: 1, refKind: g.refKind, refId: g.refId, refLabel: g.refLabel.slice(0, 160), sourceKey: key } });
+  refreshApp();
+  return { ok: true, msg: say(user, "Ahora es un objetivo de tu semana.", "It is now an objective of your week.") };
+}
+
+/** The person's own objective of the week in course, or nothing. */
+// What a button sends is checked like anything typed: an id that is not a text is simply "not yours".
+const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length < 200;
+const myGoal = async (user: SessionUser, id: string) => (isId(id) ? db.workGoal.findFirst({ where: { id, userId: user.id, week: thisWeek() } }) : null);
+const noGoal = (user: SessionUser): Done => ({ ok: false, msg: say(user, "Ese objetivo ya no está en tu semana.", "That objective is no longer in your week.") });
+
+/** «Cambiar»: the words and the target. */
+export async function editGoal(id: string, input: { text: string; target: number | string }): Promise<Done> {
+  const user = await requireUser();
+  const g = await myGoal(user, id);
+  if (!g) return noGoal(user);
+  const text = String(input?.text ?? "").trim().slice(0, 160), target = Number(input?.target);
+  if (!text || !Number.isFinite(target) || target < 1) return { ok: false, msg: say(user, "Escribe el objetivo y una meta en número, de 1 en adelante.", "Write the objective and a target number, 1 or more.") };
+  await db.workGoal.update({ where: { id: g.id }, data: { text, target: clampTarget(target) } });
+  refreshApp();
+  return { ok: true, msg: say(user, "Objetivo guardado.", "Objective saved.") };
+}
+
+/** «+1 a mano» / «−1»: what SOLU has no fact for. It is always shown apart, as «marcado a mano». */
+export async function bumpGoal(id: string, by: 1 | -1): Promise<Done> {
+  const user = await requireUser();
+  const g = await myGoal(user, id);
+  if (!g) return noGoal(user);
+  const manual = Math.max(0, Math.min(MONDAY.targetMax, g.manual + (by === -1 ? -1 : 1)));
+  await db.workGoal.update({ where: { id: g.id }, data: { manual } });
+  refreshApp();
+  return { ok: true, msg: by === -1 ? say(user, "Quitado 1 de lo marcado a mano.", "Removed 1 from what was marked by hand.") : say(user, "Anotado: 1 más, marcado a mano.", "Noted: 1 more, marked by hand.") };
+}
+
+export async function removeGoal(id: string): Promise<Done> {
+  const user = await requireUser();
+  const g = await myGoal(user, id);
+  if (!g) return noGoal(user);
+  await db.workGoal.delete({ where: { id: g.id } });
+  refreshApp();
+  return { ok: true, msg: say(user, "Objetivo quitado de tu semana.", "Objective removed from your week.") };
+}
+
+// ----- Lines that are not plain suggestions -----
+
+/** A prospect of the person: theirs when it was handed to them, or when they revealed it and nobody else has it. */
+async function myProspect(user: SessionUser, id: string) {
+  if (!isId(id) || !canProspect(user)) return null;
+  const p = await db.prospect.findUnique({ where: { id }, select: { id: true, status: true, contactId: true, ownerId: true, revealedById: true, firstName: true, lastName: true } });
+  return p && (canManageAll(user) || (p.ownerId ?? p.revealedById) === user.id) ? p : null;
+}
+const noProspect = (user: SessionUser): Done => ({ ok: false, msg: say(user, "Ese prospecto ya no está entre los tuyos.", "That prospect is no longer among yours.") });
+
+/** «Descartar» on a prospect: the same «Descartar» of Mercado → Explorar prospectos. It can be brought back there. */
+export async function dismissProspect(id: string): Promise<Done> {
+  const user = await requireUser();
+  const p = await myProspect(user, id);
+  if (!p || p.status !== "NEW" || p.contactId) return noProspect(user);
+  await db.prospect.update({ where: { id: p.id }, data: { status: "DISMISSED", decidedAt: new Date(), decidedById: user.id } });
+  refreshApp();
+  return { ok: true, msg: say(user, "Descartado. Sigue en Mercado → Explorar prospectos, entre los descartados, por si quieres traerlo de vuelta.", "Dismissed. It stays in Market → Explore prospects, among the dismissed ones, in case you want it back.") };
+}
+
+/** «Pasar a…»: another person who prospects explores it from now on. */
+export async function passProspect(id: string, toId: string): Promise<Done> {
+  const user = await requireUser();
+  const p = await myProspect(user, id);
+  const to = isId(toId) ? await db.user.findFirst({ where: { id: toId, active: true, role: { in: PROSPECT_ROLES as never[] } }, select: { id: true, name: true } }) : null;
+  if (!p || p.status !== "NEW") return noProspect(user);
+  if (!to || to.id === (p.ownerId ?? p.revealedById)) return { ok: false, msg: say(user, "Elige a quién se lo pasas.", "Choose who you hand it to.") };
+  await db.prospect.update({ where: { id: p.id }, data: { ownerId: to.id, ownerName: to.name } });
+  refreshApp();
+  return { ok: true, msg: say(user, `Listo: ahora lo explora ${to.name}. Lo verá en su sesión, con tu nombre.`, `Done: ${to.name} explores it now. They will see it in their session, with your name.`) };
+}
+
+/** «Ya la atendí» on a reply: the person's word that it was answered outside SOLU. It leaves the list, and an
+ *  objective of answering emails shows it as marked by hand. */
+export async function attendReply(key: string): Promise<Done> {
+  const user = await requireUser();
+  if (!isId(key) || !key.startsWith(LIST.mail.prefix) || !(await sessionLine(user, key))) return { ok: false, code: "gone", msg: say(user, "Esa respuesta ya no está en tu lista.", "That reply is no longer in your list.") };
+  const data = { state: "ATTENDED", until: null, tone: "attn", toName: null, createdAt: new Date() };
+  await db.workSuggestionMark.upsert({ where: { userId_key: { userId: user.id, key } }, create: { userId: user.id, key, ...data }, update: data });
+  refreshApp();
+  return { ok: true, msg: say(user, "Anotado: ya la atendiste. Si tienes un objetivo de responder correos, cuenta como marcada a mano.", "Noted: you already attended it. If you have an objective of answering emails, it counts as marked by hand.") };
 }

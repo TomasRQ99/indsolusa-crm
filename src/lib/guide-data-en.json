@@ -10,7 +10,7 @@
    "On a suggestion: “Schedule” (with its length) puts it in the first free slot today or this week; “Postpone” hides it until the day you choose; “Delegate” hands it to another person with [[Pasar]]; [[No requiere acción]] takes it off the list.",
    "What has lower consequence waits below, under “more matters, lower consequence”; click to see it."
   ],
-  "expect": "There are never more than seven matters at the top, and the same Need shows only once. The greeting counts the same matters as the list. What you schedule shows below, in “Your day”. What you postponed, delegated or marked as needing no action stays in sight in MY DAY → My week, under “Postponed, delegated and no action”."
+  "expect": "There are never more than seven matters at the top, and the same Need shows only once. The greeting counts the same matters as the list. On the day of your “Prospecting Monday” session (and afterwards, while the week is still going and you have not held it), a line with “Open the session” shows under the greeting. What you schedule shows below, in “Your day”. What you postponed, delegated or marked as needing no action stays in sight in MY DAY → My week, under “Postponed, delegated and no action”."
  },
  "midia-agenda": {
   "t": "Your day: today's hours",
@@ -81,7 +81,7 @@
    "Open the [[Mi semana]] tab. At the top there are four figures: “Available capacity”, “Scheduled”, “Reserve for urgencies” and “Free”.",
    "Below, “Where does your week go?” shows how much time goes to each family of work: Build the future, Convert the future, Deliver, Turn into cash, and Resources and administration.",
    "“Your week by hours” shows each day with your work blocks and your meetings. On the right, “SOLU suggests” proposes where it is worth putting time.",
-   "To see another week use [[‹ Semana anterior]] or [[Semana siguiente ›]]. [[Volver a esta semana]] takes you back to the current one. [[Cierre de la semana]] opens what you planned and what happened that week. If you accompany other people, [[Semana de mi equipo]] shows how their week is planned. [[Mi camino de valor]] opens your Needs on the steps of the value journey, to see where the value your time moves is.",
+   "To see another week use [[‹ Semana anterior]] or [[Semana siguiente ›]]. [[Volver a esta semana]] takes you back to the current one. [[Cierre de la semana]] opens what you planned and what happened that week. [[Lunes de prospección]] opens your commitment of every Monday to prospect, the session of the week and the objectives of the week. If you accompany other people, [[Semana de mi equipo]] shows how their week is planned. [[Mi camino de valor]] opens your Needs on the steps of the value journey, to see where the value your time moves is.",
    "To see it in Outlook: if your calendar is already connected, click [[Enviar a mi Outlook]]. If not, click [[Descargar .ics]] and open the file, or connect it with [[Conectar Outlook]]."
   ],
   "expect": "Each block shows on its day and at its hour, with the colour and the name of its family. Holidays and approved absences have no capacity. This is for planning; it is never used to measure anyone. “Send to my Outlook” only shows once your calendar is connected."
@@ -96,7 +96,7 @@
    "To move it, drag it to another day or hour. To change how long it lasts, pull its bottom edge.",
    "Click the block to open it. At the top are [[▶ Iniciar]], [[🎙 Registrar por voz]], [[Finalizar]], [[Registrar avance]], [[Añadir nota]], [[Reprogramar]] and [[Delegar]]. Under “Change the block” you change what is written; right there [[Llevar a la próxima semana]] takes it to the following week, [[Quitar de la semana]] leaves it in your to-dos with no hour and [[Borrar]] deletes it."
   ],
-  "expect": "The figures at the top change with every move. If you do not choose a family, SOLU reads it from what the block is tied to (an open quote is “Convert the future”, an accepted order is “Deliver”) and you can change it. A block with no family counts as “No family” until you give it one. If your Outlook is connected, the event follows the block. A block that already has real time is not deleted: it is closed with “Finish”."
+  "expect": "The figures at the top change with every move. If you do not choose a family, SOLU reads it from what the block is tied to (an open quote is “Convert the future”, an accepted order is “Deliver”) and you can change it. A block with no family counts as “No family” until you give it one. If your Outlook is connected, the event follows the block. A block that already has real time is not deleted: it is closed with “Finish”. The block of your “Prospecting Monday” also has “Open the session”; it is not delegated or moved to another week, because every week has its own."
  },
  "semana-sugerencias": {
   "t": "My week: what to do with what SOLU suggests",
@@ -143,7 +143,7 @@
    "To change them all, click [[Cambiar todas]], adjust what you need and confirm with [[Guardar para todas]].",
    "[[Pausar]] stops it from showing until you click [[Reanudar]]. [[Terminar]] stops it from repeating."
   ],
-  "expect": "The block shows every week on its days with the “weekly” mark. It is not created on holidays or on days of approved absence. When you pause or end it, what you already did is kept."
+  "expect": "The block shows every week on its days with the “weekly” mark. It is not created on holidays or on days of approved absence. When you pause or end it, what you already did is kept. Your “Prospecting Monday” also shows in this list, with the button “Change or pause”: it is changed from its own screen."
  },
  "semana-cierre": {
   "t": "Closing of the week: planned and real, results and improvement opportunities",
@@ -168,6 +168,44 @@
    "With [[‹ Semana anterior]] and [[Semana siguiente ›]] you see other weeks; [[Volver a Mi semana]] takes you back to yours."
   ],
   "expect": "A leader sees the people they accompany; the Commercial Director also sees the whole commercial function, and Management everyone. Nobody sees themselves here. Outlook meetings and approved absences are taken out of capacity without showing which they are. The figures are what is planned: each person's real time stays their own."
+ },
+ "lunes-compromiso": {
+  "t": "Prospecting Monday: set your commitment",
+  "why": "Every Monday you can keep some time to prospect and plan your week. You decide how long and from what hour: it is a commitment to yourself, not a quota. SOLU only suggests, and nothing is active until you save it.",
+  "steps": [
+   "Open [[Mi semana]] and click [[Lunes de prospección]].",
+   "Under “Your commitment”, SOLU suggests 1 h every Monday from 08:00. Choose in “How long, every Monday” and in “From what hour” what you can really give it (from 15 minutes) and click [[Guardar mi compromiso]].",
+   "From then on, every week a block “Prospecting Monday” shows in “My week”, on Monday at that hour. When Monday is a holiday or you have an approved absence, SOLU puts it on the next working day of that same week.",
+   "To change it, click [[Cambiar]], adjust the time or the hour and confirm with [[Guardar el cambio]]. The change applies from this week; the weeks before stay as they were.",
+   "If you need to stop for a while, click [[Pausar]]. When you want it back, [[Reanudar]] leaves it as it was and [[Reanudar con otro tiempo]] lets you choose again."
+  ],
+  "expect": "Under the commitment you read who else sees it: your leader and Management will only be able to see how much time you committed, your objectives of the week and their result; never your agenda, your other blocks or what you note in your closings. If you already started this week's session, a change applies from next week. In “My week”, under “Blocks that repeat”, the commitment shows with the button “Change or pause”, which brings you to this screen. If you have no commitment, on the first working day of the week “Today” proposes it once; with “Not now” it does not ask again for four weeks."
+ },
+ "lunes-sesion": {
+  "t": "Prospecting Monday: the session and its four lists",
+  "why": "In your session you look ahead with four short lists: prospects to explore, customers with no contact, suppliers with no recent purchase and emails waiting. Each line says why it is there, and you decide what to do with it.",
+  "steps": [
+   "Open [[Mi semana]] and click [[Lunes de prospección]]. On the day of your session you can also get in from “Today”, with the button “Open the session”, or by opening the block in your week.",
+   "Click [[Empezar la sesión]]: the block's timer starts. You can leave the page and come back; the timer keeps going. [[Detener]] counts the time and leaves the session open to continue it later.",
+   "Under “What to look at in your session” go through the four lists. On each line, [[Abrir]] takes you to the record, [[Agendar]] reserves a block for it in your week and [[Convertir en objetivo]] makes it an objective of this week.",
+   "If it can wait, click [[Posponer]], choose the day and confirm with [[Posponer hasta ese día]]. If there is nothing to do, use [[Descartar]]; on customers it is called [[No requiere acción]].",
+   "Under “Prospects to explore” you can also hand it to another person who prospects with [[Pasar a…]]. Under “Emails waiting”, [[Ya la atendí]] says you answered outside SOLU and [[No requiere respuesta]] takes it out of the list.",
+   "When you finish, click [[Finalizar la sesión]]. If you did not use the timer, write how long you gave it (for example “45 min”) and confirm with [[Cerrar la sesión]]."
+  ],
+  "expect": "“Prospects to explore” brings the ones you revealed in Explore prospects and have not passed to Market or dismissed yet, the ones with a verified email first. “Customers with no contact” are your customers with 45 days or more with no call, meeting or email on record: the same ones “My week” suggests. “Suppliers with no recent purchase” are the ones you already bought from on your Needs with 90 days or more with no order. “Emails waiting” are the replies to emails sent from SOLU that have no answer of yours from SOLU yet; SOLU does not yet know which emails you flagged or left unanswered in your personal mailbox. What you postpone, dismiss or attend stays below, under “Postponed, dismissed and attended”, with “Bring back”. If the day of your session already passed, the week is still going: you can hold it any day of that week. The session stays in its week and is not delegated."
+ },
+ "lunes-objetivos": {
+  "t": "Prospecting Monday: objectives of the week",
+  "why": "3 to 5 clear objectives give your week a direction. SOLU suggests from what it has on record; you decide which go in and with what target. Progress is counted only from recorded data.",
+  "steps": [
+   "Open [[Mi semana]], click [[Lunes de prospección]] and go down to “Objectives of the week”.",
+   "Under “SOLU suggests”, each proposal says which fact it comes from. Click [[Añadir]] on the ones you want. To adjust the words or the target of an objective, click [[Cambiar]] and confirm with [[Guardar]].",
+   "For one of your own, click [[+ Objetivo propio]]: choose the “Type of objective”, write the “Target (number)” and, if you want, your own words and which customer, supplier or Need it relates to. Confirm with [[Añadir objetivo]].",
+   "From a line of the session's lists, [[Convertir en objetivo]] creates an objective about that customer, prospect, supplier or email.",
+   "During the week the progress goes up by itself, when the record is made in SOLU. What SOLU cannot count you note with [[+1 a mano]].",
+   "If an objective no longer applies, click [[Quitar]]."
+  ],
+  "expect": "Each objective shows “X of N so far” and, below, how SOLU counts it. What you mark yourself always shows apart, as “marked by hand”, and hatched on the bar. On reaching the target it says “Target reached”. The types are: contact inactive customers, explore prospects, pick suppliers up again, answer emails, create Needs, send proposals and other. SOLU never invents or estimates progress, and it does not suggest an objective with no fact behind it. Objectives are set and changed in the week in course; earlier weeks can be seen, not changed."
  },
  "tasks": {
   "t": "To-dos",
@@ -249,7 +287,7 @@
    "If you already found the person elsewhere (Apollo's site, LinkedIn, a business card): under “REVEAL SOMEONE YOU ALREADY FOUND” paste the link to their LinkedIn profile, or type first name, last name and company, and click [[Pedir sus datos · 1 crédito]].",
    "Management or Direction: [[Probar qué permite la cuenta]] says, without spending credits, whether the Apollo account allows searching and revealing from SOLU."
   ],
-  "expect": "With Apollo's free plan, searching from SOLU may be blocked: the screen says so in Apollo's words, and you work by pasting the LinkedIn link. At the top you see the credits used this month and the cap. Revealing the same person twice does not spend another credit. If the company or the person was already in SOLU, they are linked without duplicating. Each prospect says who revealed it, when and with which search. SOLU never asks for personal emails or phone numbers."
+  "expect": "With Apollo's free plan, searching from SOLU may be blocked: the screen says so in Apollo's words, and you work by pasting the LinkedIn link. At the top you see the credits used this month and the cap. Revealing the same person twice does not spend another credit. If the company or the person was already in SOLU, they are linked without duplicating. Each prospect says who revealed it, when and with which search. If someone handed it to another person from their Prospecting Monday, it also says who explores it. SOLU never asks for personal emails or phone numbers."
  },
  "economia": {
   "t": "Economy (Supersociedades data)",

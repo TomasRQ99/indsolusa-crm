@@ -12,6 +12,7 @@
     "test:quotes": "tsx --tsconfig tsconfig.json scripts/quote-options.test.mts",
     "test:panorama": "tsx --tsconfig tsconfig.json scripts/panorama.test.mts",
     "test:week": "tsx --tsconfig tsconfig.json scripts/week.test.mts",
+    "test:monday": "tsx --tsconfig tsconfig.json scripts/monday.test.mts",
     "test:day": "tsx --tsconfig tsconfig.json scripts/day.test.mts",
     "test:voice": "tsx --tsconfig tsconfig.json scripts/voice.test.mts",
     "test:close": "tsx --tsconfig tsconfig.json scripts/close.test.mts",

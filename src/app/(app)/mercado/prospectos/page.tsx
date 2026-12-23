@@ -240,7 +240,7 @@ export default async function ProspectsPage({ searchParams }: { searchParams: Pr
                         {p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : <span className="muted">{t("Apollo no entregó correo", "Apollo gave no email")}</span>}
                         <span className="src block">{st && <span className={`sig ${st[2]}`}>{es ? st[0] : st[1]}</span>} {p.linkedinUrl && <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>}</span>
                       </td>
-                      <td><span className="src block">{t(`Apollo · reveló ${p.revealedByName} · ${i.dateShort(p.revealedAt)}`, `Apollo · revealed by ${p.revealedByName} · ${i.dateShort(p.revealedAt)}`)}</span>{p.foundWith && <span className="src block">{t("Búsqueda", "Search")}: {p.foundWith}</span>}</td>
+                      <td><span className="src block">{t(`Apollo · reveló ${p.revealedByName} · ${i.dateShort(p.revealedAt)}`, `Apollo · revealed by ${p.revealedByName} · ${i.dateShort(p.revealedAt)}`)}</span>{p.ownerId && p.ownerName && p.ownerId !== p.revealedById && <span className="src block">{t(`Lo explora ${p.ownerName}`, `${p.ownerName} explores it`)}</span>}{p.foundWith && <span className="src block">{t("Búsqueda", "Search")}: {p.foundWith}</span>}</td>
                       <td className="n">
                         {p.contactId ? (
                           <span className="row" style={{ justifyContent: "flex-end" }}><span className="sig ok">{t("En Contactos", "In Contacts")}</span>{p.accountId && <Link className="small" href={`/accounts/${p.accountId}`}>{t("Abrir cliente", "Open customer")}</Link>}</span>

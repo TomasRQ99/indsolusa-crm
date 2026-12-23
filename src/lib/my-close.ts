@@ -21,7 +21,7 @@ type Who = { id: string; lang: Lang; bufferPct: number };
 /** A company day or a run of days, [from, to) as UTC-midnight days. Dates typed as a day (an invoice date, a delivery)
  *  are stored at UTC midnight; instants (a quote presented now) are real times. Each is read its own way, so both
  *  fall on the Bogotá day they belong to. */
-function period(from: Date, to: Date) {
+export function period(from: Date, to: Date) {
   const query = { gte: from, lt: bogotaTime(to, 0) };
   const has = (d: Date | null | undefined) => {
     if (!d) return false;

@@ -89,6 +89,8 @@ export const BUFFER_DEFAULT = 20;
 export const BUFFER_MAX = 50;
 /** A customer with no contact on record for this many days is offered as future to build (document §13). */
 export const QUIET_CUSTOMER_DAYS = 45;
+/** …and at most this many are offered at a time: a handful, not the whole book. */
+export const QUIET_SHOWN = 6;
 /** Lines of each question shown before «Ver más». */
 export const SUGGEST_FIRST = 3;
 

@@ -80,6 +80,7 @@ model User {
   workMarks          WorkSuggestionMark[]  @relation("WorkMarksOf")
   workEntries        WorkEntry[]           @relation("WorkEntryOf")
   workCloses         WorkClose[]           @relation("WorkCloseOf")
+  workGoals          WorkGoal[]            @relation("WorkGoalOf")
   /// the phone under this person's name in the emails they send from SOLU; empty = the company's
   signaturePhone     String?
   /// Authorisation level of the person (company ranges by level): EMPRENDEDOR | JUNIOR | SENIOR, or null when not set
@@ -966,6 +967,10 @@ model WorkSeries {
   endedAt   DateTime?
   /// days the person took out one by one: that week's block is not made again
   skipped   DateTime[]
+  /// PROSPECT = the person's «Lunes de prospección»: the time they chose to prospect and plan their week. One block a
+  /// week, on Monday or, when Monday is a holiday or a day off, on the next working day of that week. A change ends
+  /// this row and opens a new one from that week, so the weeks before keep what was committed then.
+  kind      String?
   tasks     Task[]
   createdAt DateTime   @default(now())
 
@@ -1008,7 +1013,7 @@ model WorkSuggestionMark {
   userId    String
   user      User      @relation("WorkMarksOf", fields: [userId], references: [id], onDelete: Cascade)
   key       String
-  /// SNOOZED | DISMISSED | DELEGATED
+  /// SNOOZED | DISMISSED | DELEGATED | ATTENDED (a reply the person says they answered outside SOLU)
   state     String
   until     DateTime?
   toName    String?
@@ -1043,6 +1048,35 @@ model WorkClose {
   updatedAt  DateTime @updatedAt
 
   @@unique([userId, kind, day])
+}
+
+/// Lunes de prospección (owner, 2026-12-22) · an objective one person sets for their own week, in the Monday session.
+/// Progress is counted only from facts SOLU has on record (contacts, Needs, proposals, emails, purchases); what the
+/// person adds by hand is kept apart («marcado a mano»). It is the person's own commitment, never a ranking.
+model WorkGoal {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation("WorkGoalOf", fields: [userId], references: [id], onDelete: Cascade)
+  /// the Monday of the week the objective belongs to
+  week       DateTime
+  /// QUIET_CUSTOMERS | PROSPECTS | SUPPLIERS | MAIL_REPLIES | NEEDS | PROPOSALS | OTHER
+  kind       String
+  text       String
+  target     Int
+  /// what the person marked by hand, apart from what SOLU counted
+  manual     Int      @default(0)
+  /// the record it is about, when there is one: ACCOUNT | SUPPLIER | PROSPECT | DEAL | MAIL, its id and the name shown
+  refKind    String?
+  refId      String?
+  refLabel   String?
+  /// the line of the session it came from (prospect:…, quiet:…, supplier:…, mail:…)
+  sourceKey  String?
+  /// the objective of the week before that it continues
+  fromGoalId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, week])
 }
 
 model Activity {
@@ -5653,8 +5687,8 @@ model RoleGapReview {
 /// A person found in Apollo and revealed by someone in SOLU (costs Apollo credits). Fuente: Apollo.
 /// One row per Apollo person: revealing the same person again reads this row and spends nothing.
 model Prospect {
-  id             String   @id @default(cuid())
-  apolloId       String   @unique
+  id             String    @id @default(cuid())
+  apolloId       String    @unique
   firstName      String
   lastName       String
   title          String?
@@ -5673,14 +5707,20 @@ model Prospect {
   /// What the person was searched for, as written in the search that found them
   foundWith      String?
   /// NEW | ADDED (now a contact in Mercado) | DISMISSED
-  status         String   @default("NEW")
+  status         String    @default("NEW")
   contactId      String?
   accountId      String?
-  credits        Int      @default(0)
+  credits        Int       @default(0)
   revealedById   String
   revealedByName String
-  revealedAt     DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  revealedAt     DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  /// Lunes de prospección: who explores this prospect (empty = whoever revealed it), and when someone decided on it
+  /// (passed to Mercado or dismissed) and who.
+  ownerId        String?
+  ownerName      String?
+  decidedAt      DateTime?
+  decidedById    String?
 
   @@index([status, revealedAt])
 }

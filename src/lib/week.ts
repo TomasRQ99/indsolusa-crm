@@ -7,9 +7,10 @@ import { bogotaTime, listEvents, OutlookError, type OutlookEvent } from "./outlo
 import { focusViews, getFocusPolicy } from "./focus";
 import { buildPanorama } from "./panorama";
 import {
-  bySuggest, dayCapacity, DAY_START_MIN, DEFAULT_MINUTES, familyOf, firstGap, familyOfPanorama, FAMILIES, hiddenByMark, iso, nameOfPanorama, QUIET_CUSTOMER_DAYS,
-  seriesDays, weekLoad, type Busy, type Family, type Mark, type Suggestion, type WeekLoad,
+  bySuggest, dayCapacity, DAY_START_MIN, DEFAULT_MINUTES, familyOf, firstGap, familyOfPanorama, FAMILIES, hiddenByMark, iso, nameOfPanorama, QUIET_CUSTOMER_DAYS, QUIET_SHOWN,
+  seriesDays, weekLoad, weekStartOf, type Busy, type Family, type Mark, type Suggestion, type WeekLoad,
 } from "./week-rules";
+import { SERIES_KIND, sessionDay } from "./monday-rules";
 
 // MI SEMANA: one person's week as SOLU knows it. A work block is a to-do with time (Task with `plannedFor`, and
 // `scheduledAt` when it has an hour), so «Hoy», Pendientes and Outlook keep working on the same record.
@@ -33,6 +34,7 @@ export type WeekBlock = {
   /** work done without having been planned, told afterwards: it does not count as planned */ unplanned: boolean;
   /** the customer's page, when the block is tied to one */ accountHref: string | null;
   log: BlockLog[];
+  /** this week's block of the person's «Lunes de prospección»: it opens the session */ session?: boolean;
 };
 export type WeekFixed = { key: string; day: string; start: number | null; minutes: number; title: string; kind: "outlook" | "project" | "visit"; href: string | null };
 export type WeekDay = {
@@ -44,13 +46,15 @@ export type TopCard = {
   dealId: string; code: string | null; account: string; solution: string; sale: number | null; esagara: number | null; pct: number | null;
   position: string; nextMove: string | null; nextMoveDate: string | null; risk: string | null; family: Family; /** minutes of this week already given to it */ reserved: number;
 };
-export type WeekSeriesRow = { id: string; title: string; family: Family | null; activity: string | null; weekdays: number[]; startMin: number; minutes: number; paused: boolean };
+export type WeekSeriesRow = { id: string; title: string; family: Family | null; activity: string | null; weekdays: number[]; startMin: number; minutes: number; paused: boolean; /** the person's «Lunes de prospección»: it is changed from its own page */ session?: boolean };
 export type Kept = { key: string; title: string; who: string; state: "SNOOZED" | "DISMISSED" | "DELEGATED"; until: string | null; toName: string | null };
 export type Week = {
   start: string; end: string; isCurrent: boolean; days: WeekDay[]; showWeekend: boolean; fromMin: number; toMin: number; nowMin: number | null;
   blocks: WeekBlock[]; fixed: WeekFixed[]; load: WeekLoad; bufferPct: number; byFamily: Record<Family | "NONE", number>;
   /** `day`: the day it belongs on · `none`: a to-do SOLU could not place in a family */
   suggestions: (Suggestion & { day?: string; none?: boolean })[]; kept: Kept[]; top5: TopCard[]; series: WeekSeriesRow[];
+  /** every customer of the person with no contact for 45 days; `suggestions` carries the first few of them only */
+  quietTotal: number;
   people: { id: string; name: string }[]; outlook: { connected: boolean; error: string | null };
   /** the block whose timer is running, wherever it is planned (one per person) */
   running: { id: string; title: string; timerAt: string } | null;
@@ -69,18 +73,27 @@ export async function ensureSeries(user: { id: string }, weekStart: Date, now: D
   const series = await db.workSeries.findMany({ where: { userId: user.id, endedAt: null, pausedAt: null } });
   if (!series.length) return;
   const away = await db.absenceRecord.findMany({ where: { userId: user.id, status: "APPROVED", startsOn: { lte: addDays(weekStart, 6) }, endsOn: { gte: weekStart } }, select: { status: true, startsOn: true, endsOn: true } });
-  const data = series.flatMap((s) =>
+  const data = series.filter((s) => s.kind !== SERIES_KIND).flatMap((s) =>
     seriesDays(s, weekStart, now).filter((d) => !absentOn(away, d)).map((d) => ({
       title: s.title, family: s.family, activity: s.activity, assigneeId: user.id, dueDate: d, plannedFor: d, scheduledAt: bogotaTime(d, s.startMin), estimateMinutes: s.minutes, seriesId: s.id, seriesDay: d,
     })),
   );
+  // «Lunes de prospección»: one block a week, kept under the week's Monday. When Monday is a holiday or a day off it
+  // goes to the next working day of that week instead of being skipped. Once its day has passed it is not made here:
+  // the person can still start the session from its page, and the block is made that day.
+  const mine = series.filter((s) => s.kind === SERIES_KIND && weekStartOf(s.startsOn) <= weekStart && !s.skipped.some((d) => iso(d) === iso(weekStart)))
+    .sort((a, b) => b.startsOn.getTime() - a.startsOn.getTime() || b.createdAt.getTime() - a.createdAt.getTime())[0];
+  const day = mine ? sessionDay(weekStart, (d) => absentOn(away, d)) : null;
+  if (mine && day && day >= now && !(await db.task.count({ where: { assigneeId: user.id, seriesDay: weekStart, series: { is: { userId: user.id, kind: SERIES_KIND } } } }))) {
+    data.push({ title: mine.title, family: mine.family, activity: mine.activity, assigneeId: user.id, dueDate: day, plannedFor: day, scheduledAt: bogotaTime(day, mine.startMin), estimateMinutes: mine.minutes, seriesId: mine.id, seriesDay: weekStart });
+  }
   if (data.length) await db.task.createMany({ data, skipDuplicates: true });
 }
 
 const blockSelect = {
   id: true, title: true, status: true, dueDate: true, plannedFor: true, scheduledAt: true, estimateMinutes: true, outlookEventId: true, family: true, activity: true, purpose: true,
   refLabel: true, refHref: true, sourceKey: true, seriesId: true, delegatedByName: true, projectId: true, explorationId: true, accountId: true, timerAt: true, result: true, unplanned: true,
-  account: { select: { id: true, name: true } }, deal: { select: { id: true, code: true, stage: true, poAcceptedAt: true } },
+  account: { select: { id: true, name: true } }, deal: { select: { id: true, code: true, stage: true, poAcceptedAt: true } }, series: { select: { kind: true } },
 } as const;
 
 /** `opts.agenda`: Outlook events someone already read for these days («Hoy» reads today's once and shares them),
@@ -149,6 +162,7 @@ export async function buildWeek(user: Who, weekStart: Date, now: Date = today(),
       href: k.refHref ?? (k.deal ? `/deals/${k.deal.id}` : k.account ? `/accounts/${k.account.id}` : k.projectId ? `/proyectos/${k.projectId}` : null),
       seriesId: k.seriesId, inOutlook: !!k.outlookEventId, due: k.dueDate ? iso(k.dueDate) : null, from: k.delegatedByName,
       real: realBy.get(k.id) ?? 0, timerAt: k.timerAt ? k.timerAt.toISOString() : null, result: k.result, unplanned: k.unplanned, accountHref: k.account ? `/accounts/${k.account.id}` : null, log: logBy.get(k.id) ?? [],
+      session: k.series?.kind === SERIES_KIND,
     };
   };
   const blocks = tasks.map(toBlock).filter((b) => b.day >= iso(weekStart) && b.day < iso(weekEnd));
@@ -250,14 +264,17 @@ export async function buildWeek(user: Who, weekStart: Date, now: Date = today(),
   }
   // Customers with no contact on record for 45 days: the strategic ones first, then those that already had business,
   // then the ones still to activate. A handful, not the whole book.
+  let quietTotal = 0;
   if (accounts.length) {
     const last = await db.activity.groupBy({ by: ["accountId"], where: { accountId: { in: accounts.map((a) => a.id) }, type: { in: ["CALL", "MEETING", "EMAIL"] } }, _max: { occurredAt: true } });
     const lastBy = new Map(last.map((l) => [l.accountId!, l._max.occurredAt]));
-    const quiet = accounts
+    const quietAll = accounts
       .map((a) => { const at = lastBy.get(a.id) ?? null; return { ...a, at, days: daysBetween(at ?? a.createdAt, new Date()), strategic: !!a.strategic?.active }; })
-      .filter((a) => a.days >= QUIET_CUSTOMER_DAYS)
+      .filter((a) => a.days >= QUIET_CUSTOMER_DAYS);
+    quietTotal = quietAll.length;
+    const quiet = quietAll
       .sort((a, b) => Number(b.strategic) - Number(a.strategic) || Number(!!b.at) - Number(!!a.at) || b._count.deals - a._count.deals || b.days - a.days)
-      .slice(0, 6);
+      .slice(0, QUIET_SHOWN);
     for (const a of quiet) {
       all.push({
         key: `quiet:${a.id}`, family: "FUTURO", tone: a.strategic ? "attn" : "info", title: t(`Contactar · ${a.name}`, `Contact · ${a.name}`),
@@ -310,8 +327,8 @@ export async function buildWeek(user: Who, weekStart: Date, now: Date = today(),
   const nowAt = new Date();
   return {
     start: iso(weekStart), end: iso(lastDay), isCurrent, days, showWeekend: [...blocks, ...fixed].some((x) => { const w = new Date(`${x.day}T00:00:00Z`).getUTCDay(); return w === 0 || w === 6; }),
-    fromMin, toMin, nowMin: isCurrent ? minuteOf(nowAt, now) : null, blocks, fixed, load, bufferPct: user.bufferPct, byFamily, suggestions, kept, top5,
-    series: series.map((s) => ({ id: s.id, title: s.title, family: famOrNull(s.family), activity: s.activity, weekdays: s.weekdays, startMin: s.startMin, minutes: s.minutes, paused: !!s.pausedAt })),
+    fromMin, toMin, nowMin: isCurrent ? minuteOf(nowAt, now) : null, blocks, fixed, load, bufferPct: user.bufferPct, byFamily, suggestions, kept, top5, quietTotal,
+    series: series.map((s) => ({ id: s.id, title: s.title, family: famOrNull(s.family), activity: s.activity, weekdays: s.weekdays, startMin: s.startMin, minutes: s.minutes, paused: !!s.pausedAt, session: s.kind === SERIES_KIND })),
     people, outlook: { connected: !!user.outlookConnectedAt, error: cal.error },
     running: timer?.timerAt ? { id: timer.id, title: timer.title, timerAt: timer.timerAt.toISOString() } : null,
   };

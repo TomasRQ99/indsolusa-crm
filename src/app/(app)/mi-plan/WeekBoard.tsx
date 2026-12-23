@@ -338,9 +338,11 @@ export function WeekBoard({ week, lang, links }: { week: Week; lang: "ES" | "EN"
             {week.series.map((s) => (
               <li key={s.id} data-paused={s.paused || undefined}>
                 <span className="wk-ser-t"><i className="wk-dot" data-fam={s.family ?? "NONE"} /><b>{s.title}</b> <span className="src">{weekdaysText(s.weekdays, es)} · {clock(s.startMin)}–{clock(s.startMin + s.minutes)} · {fam(s.family)}{s.paused ? ` · ${t("en pausa", "paused")}` : ""}</span></span>
+                {s.session ? <Link className="btn sm secondary" href="/mi-plan/prospeccion#compromiso">{s.paused ? t("Reanudar o cambiar", "Resume or change") : t("Cambiar o pausar", "Change or pause")}</Link> : <>
                 <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "series", s })}>{t("Cambiar todas", "Change all")}</button>
                 {s.paused ? <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => setSeries(s.id, "resume"))}>{t("Reanudar", "Resume")}</button> : <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => setSeries(s.id, "pause"))}>{t("Pausar", "Pause")}</button>}
                 <button type="button" className="sm secondary" disabled={pending} onClick={() => { if (window.confirm(t(`¿Terminar «${s.title}»? Deja de repetirse; lo que ya hiciste se conserva.`, `End "${s.title}"? It stops repeating; what you already did is kept.`))) run(() => setSeries(s.id, "end")); }}>{t("Terminar", "End")}</button>
+                </>}
               </li>
             ))}
           </ul>

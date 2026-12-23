@@ -77,7 +77,7 @@ export async function addToMarket(prospectId: string, formData: FormData) {
       accountId = (await tx.account.create({ data: { name: p.orgName, industry: p.orgIndustry, website: p.orgWebsite ?? (p.orgDomain ? `https://${p.orgDomain}` : null), ownerId: user.id }, select: { id: true } })).id;
     }
     const contactId = sameContact?.id ?? (await tx.contact.create({ data: { firstName: p.firstName, lastName: p.lastName || "—", email: p.email, title: p.title, accountId }, select: { id: true } })).id;
-    await tx.prospect.update({ where: { id: p.id }, data: { status: "ADDED", contactId, accountId } });
+    await tx.prospect.update({ where: { id: p.id }, data: { status: "ADDED", contactId, accountId, decidedAt: new Date(), decidedById: user.id } });
     return { contactId, reused: !!sameContact };
   });
   refreshApp();
@@ -90,7 +90,7 @@ export async function setProspectStatus(prospectId: string, formData: FormData) 
   if (!canProspect(user)) redirect(withParam(back, "err", "permiso"));
   const to = formData.get("to") === "NEW" ? "NEW" : "DISMISSED";
   const p = await db.prospect.findUnique({ where: { id: prospectId }, select: { contactId: true } });
-  if (p && !p.contactId) await db.prospect.update({ where: { id: prospectId }, data: { status: to } });
+  if (p && !p.contactId) await db.prospect.update({ where: { id: prospectId }, data: to === "NEW" ? { status: to, decidedAt: null, decidedById: null } : { status: to, decidedAt: new Date(), decidedById: user.id } });
   refreshApp();
   redirect(back);
 }

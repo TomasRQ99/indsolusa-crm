@@ -8,7 +8,7 @@ import { eventsOf } from "./domain-events";
 /** Tracked fields per model; "all" = every scalar field the write touches. */
 export const AUDITED: Record<string, readonly string[] | "all"> = {
   User: ["role", "active", "email", "name"],
-  Prospect: ["status", "email", "contactId", "accountId", "revealedById"],
+  Prospect: ["status", "email", "contactId", "accountId", "revealedById", "ownerId"],
   Account: ["creditLimit", "paymentTermsDays", "allowsPartialBilling", "taxId", "requiresReceptionCode", "requiresPortal", "ownerId", "isTest"],
   Deal: ["sellerKey", "amount", "supplierCost", "freightCost", "otherCosts", "taxCost", "customsCost", "packingCost", "wireCost", "creditAmount","stage", "ownerId", "promisedDate", "poAcceptedAt", "creditExceptionById", "creditExceptionAt", "creditExceptionNote", "closedAt", "explorationId", "plantId", "originRef", "urgency"],
   DealItem: ["qty", "unitPrice", "code", "description"],

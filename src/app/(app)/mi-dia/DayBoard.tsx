@@ -75,6 +75,7 @@ export function DayBoard({ day, lang, links, outlook }: { day: DayView; lang: "E
         {!b.done && (b.timerAt
           ? <button type="button" className="sm" disabled={pending} onClick={() => run(() => stopTimer(b.id))}>■ {t("Detener", "Stop")} <Tick since={b.timerAt} es={es} /></button>
           : <button type="button" className="sm" disabled={pending} onClick={() => run(() => startTimer(b.id))}>▶ {t("Iniciar", "Start")}</button>)}
+        {b.session && <Link className="btn sm secondary" href="/mi-plan/prospeccion">{t("Abrir la sesión", "Open the session")}</Link>}
         {!b.done && late && <button type="button" className="sm secondary" disabled={pending} onClick={() => run(() => placeBlock(b.id, day.date, null, b.minutes))}>{t("Pasar a hoy", "Bring to today")}</button>}
         {!b.done && <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "edit", block: b, panel: "close" })}>{t("Finalizar", "Finish")}</button>}
         <button type="button" className="sm secondary" onClick={() => setDlg({ mode: "edit", block: b })} aria-label={t(`Más acciones de «${b.title}»`, `More actions for "${b.title}"`)}>{t("Más", "More")}</button>
