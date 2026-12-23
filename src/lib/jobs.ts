@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { eveningDue } from "./sales-budget-rules";
+import { dayMailDue } from "./day-mail-rules";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { briefDue } from "./gerencia-rules";
@@ -13,7 +13,8 @@ import { panoramaDue } from "./panorama-rules";
 //   4. runs them within a time budget; a failure retries later with backoff, then stays FAILED for a person.
 // Every call is recorded in WorkerRun. Nothing here sends money. The emails it sends on its own are all internal,
 // never to a customer: the monthly reminder to Gerencia that the Business Pulse is ready (decision 2026-11-11), the
-// executive close, the budget evening email and each person's panorama with its weekly copy to the leader (2026-12-18).
+// executive close, each person's evening email (the day's closing, 2026-12-23) and each person's panorama with its
+// weekly copy to the leader (2026-12-18).
 
 export const JOB_KINDS = ["MAIL_REPLIES", "CUSTOMER_MAIL", "CATALOG_SYNC", "PAY_BEHAVIOR", "PAY_BEHAVIOR_ALL", "HOUSEKEEPING", "PULSE_REMINDER", "ADMIN_DAILY", "GERENCIA_DAILY", "GERENCIA_BRIEF", "FX_RATES", "BUDGET_EVENING", "PANORAMA"] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
@@ -30,7 +31,7 @@ export const JOB_LABEL: Record<JobKind, [string, string]> = {
   GERENCIA_DAILY: ["Guardar la foto diaria de Gerencia y anotar los cambios materiales", "Save Management's daily picture and note material changes"],
   GERENCIA_BRIEF: ["Avisar a Gerencia por correo que el cierre ejecutivo está listo", "Email Management that the executive close is ready"],
   FX_RATES: ["Actualizar las tasas de cambio del mercado (Yahoo Finance)", "Update market exchange rates (Yahoo Finance)"],
-  BUDGET_EVENING: ["Enviar el correo de la tarde del presupuesto comercial (si está encendido)", "Send the commercial budget's evening email (when turned on)"],
+  BUDGET_EVENING: ["Enviar a cada persona el correo de la tarde con el cierre de su día (si está encendido)", "Send each person the evening email with the closing of their day (when turned on)"],
   PANORAMA: ["Enviar Mi panorama: a cada persona cada día hábil y a su líder una vez por semana", "Send My outlook: to each person every working day and to their leader once a week"],
 };
 
@@ -101,8 +102,8 @@ const HANDLERS: Record<JobKind, Handler> = {
     return gerenciaBrief();
   },
   async BUDGET_EVENING() {
-    const { budgetEvening } = await import("./sales-insight");
-    return budgetEvening();
+    const { dayMailRound } = await import("./day-mail");
+    return dayMailRound();
   },
   async PANORAMA() {
     const { panoramaRound } = await import("./panorama");
@@ -134,8 +135,10 @@ export async function planRecurring(now = new Date()) {
   // Working days from 7 in the morning, company time: the job itself reads the policy (off, daily or Mondays).
   const brief = briefDue("DAILY", now);
   if (brief) await enqueue("GERENCIA_BRIEF", {}, { dedupeKey: `GERENCIA_BRIEF@${brief.day}`, maxAttempts: 1 });
-  // Working days from 5 in the afternoon, company time: the job itself checks whether the email is turned on.
-  const evening = eveningDue(now);
+  // Working days from the company's closing hour (17:00 unless Gerencia changed it), company time: the job itself
+  // checks whether the email is turned on. If the hour cannot be read, 17:00 is used.
+  const closeTime = await import("./focus").then((m) => m.getFocusPolicy()).then((p) => p.value.closeTime, () => null);
+  const evening = dayMailDue(now, closeTime);
   if (evening) await enqueue("BUDGET_EVENING", {}, { dedupeKey: `BUDGET_EVENING@${evening}`, maxAttempts: 1 });
   // Working days from 7 in the morning, company time: each person's outlook; the job reads the switches itself.
   const pan = panoramaDue(now);

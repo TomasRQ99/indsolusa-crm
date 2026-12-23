@@ -438,13 +438,6 @@ export function aiPriorities(raw: unknown, hits: InsightHit[], es: boolean): Pri
   }
   return out;
 }
-/** Is the evening email due now? Working days (Monday to Friday, no Colombian holidays) from 5 in the afternoon,
- *  company time. Returns the local date, so it goes out once per day. */
-export function eveningDue(now: Date): string | null {
-  const local = new Date(now.getTime() - 5 * 3600e3);
-  const day = bogotaDay(now);
-  return isWorkingDay(day) && local.getUTCHours() >= 17 ? day.toISOString().slice(0, 10) : null;
-}
 /** The next working day after a local date (YYYY-MM-DD), as YYYY-MM-DD. */
 export function nextWorkingDay(day: string): string {
   let d = new Date(`${day}T00:00:00Z`);

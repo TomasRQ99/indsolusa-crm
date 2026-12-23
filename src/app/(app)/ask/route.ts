@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { canManageAll, isGerencia } from "@/lib/permissions";
+import { boardMayOpen, canManageAll, isBoard, isGerencia } from "@/lib/permissions";
 import { universalSearch } from "@/lib/search";
 import { MODULES } from "@/lib/nav";
 import { searchGuides } from "@/lib/guide";
+import { searchSections } from "@/lib/sections";
 
 // "Pregúntale a SOLU" (first version): finds records and screens related to the question.
 // AI answers are not connected yet; the panel says so instead of pretending.
@@ -23,11 +24,15 @@ export async function GET(req: Request) {
   const es = user.lang === "ES";
   const manager = canManageAll(user);
 
-  const screens = MODULES.flatMap((m) =>
+  // Sections by name, with the same rules as the search bar («reuniones» → MI DÍA → Reuniones). A question in a
+  // sentence («¿dónde están las compras internas?») names the section among other words: then any word of the
+  // question that is the name of a section offers it, as before.
+  const named = searchSections(q, user, 5).map((s) => ({ href: s.place.href, label: s.place.path }));
+  const screens = named.length ? named : MODULES.flatMap((m) =>
     m.tabs
-      .filter((tab) => (!tab.managerOnly || manager) && (!tab.adminOnly || isGerencia(user)) && (!tab.roles || tab.roles.includes(user.role)))
+      .filter((tab) => (!tab.managerOnly || manager) && (!tab.adminOnly || isGerencia(user)) && (!tab.roles || tab.roles.includes(user.role)) && (!isBoard(user) || boardMayOpen(tab.href)))
       .filter((tab) => words.some((w) => norm(`${tab.es} ${tab.en} ${m.es} ${m.en}`).includes(w)))
-      .map((tab) => ({ href: tab.href, label: `${es ? m.es : m.en} · ${es ? tab.es : tab.en}` })),
+      .map((tab) => ({ href: tab.href, label: `${es ? m.es : m.en} → ${es ? tab.es : tab.en}` })),
   ).slice(0, 5);
 
   // Search the whole question first, then each meaningful word, until something matches.

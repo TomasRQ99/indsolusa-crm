@@ -146,6 +146,22 @@
    "expect": "Un bloque que pasaste a otro día cuenta como planeado hoy y como reprogramado; «No fue necesario» no cuenta como ejecutado. El trabajo no planeado suma al tiempo utilizado, no a lo planeado. Nada de lo que se pasó del plan se pinta de rojo. Cerrar el día no envía correos ni avisa a nadie: es tu registro."
   },
   {
+   "id": "correo-tarde",
+   "m": "midia",
+   "t": "Correo de la tarde: ver el correo del cierre de tu día, enviártelo y decidir si lo recibes",
+   "path": "MI DÍA → Correo de la tarde",
+   "why": "Al cierre de cada día hábil SOLU te escribe un correo con tu día: lo que planeaste y cerraste, lo que quedó abierto, por dónde empezar mañana y, si tienes presupuesto, cómo vas y qué atender primero. En esta pantalla lo ves antes de que llegue, te lo envías y decides si lo recibes.",
+   "steps": [
+    "Haz clic en la barra de búsqueda de arriba, escribe «correo de la tarde» y presiona Enter. También llegas con el enlace «Abrir Correo de la tarde», al pie de cada correo.",
+    "En «Cómo y cuándo llega» lee «Para todo el equipo»: dice «Encendido» o «Apagado». «Cuándo sale» dice la hora, «A quién» quiénes lo reciben y «Desde dónde» de qué correo sale y a cuál te llega.",
+    "Baja a «Tu correo de hoy»: ves el «Asunto» y el correo tal como saldría en este momento. Con [[Computador]] y [[Teléfono]] lo ves como se lee en cada uno.",
+    "Para recibirlo ya en tu bandeja de entrada, haz clic en [[Enviármelo ahora]].",
+    "Para no recibir el envío automático, en «Tu correo» haz clic en «Dejar de recibirlo por correo». Para recibirlo otra vez, haz clic en «Volver a recibirlo por correo».",
+    "Si eres de Gerencia o de la Dirección Comercial: en «Para todo el equipo» haz clic en «Encender el correo de la tarde»; para detenerlo, en «Apagar el correo de la tarde»."
+   ],
+   "expect": "El correo de la tarde empieza apagado: lo encienden Gerencia o la Dirección Comercial, aquí o en COMERCIAL → Presupuesto comercial → Cumplimiento y radar. «Enviármelo ahora» funciona aunque esté apagado, llega solo a tu correo y no cuenta como el envío del día. Encendido, sale los días hábiles a la «Hora del cierre diario de gestión» de la empresa (17:00, hora de Colombia), una vez por día, a cada persona que trabaja en SOLU y tiene algo que contar; con una ausencia aprobada o un día sin nada registrado no sale. Trae «Planeado», «Ejecutado», «Reprogramado» y «Tiempo utilizado», «Lo que movió tu día», «Quedó abierto de hoy» y lo de mañana; si tienes presupuesto, también cómo vas, máximo tres prioridades, «Clientes que caen» y «Empresas con oportunidad». El botón del correo abre «Mi cierre de hoy». Cada quien recibe solo el suyo y ningún cliente lo recibe."
+  },
+  {
    "id": "resumen-dia",
    "m": "midia",
    "t": "Resumen del día: lo que aparece al entrar",
@@ -1515,9 +1531,9 @@
     "En «PRIORIDADES DE HOY» haz clic en [[Preparar las prioridades de hoy]].",
     "Lee cada prioridad: la empresa, lo que SOLU detectó con sus cifras, «Qué hacer» y «Lo que no se sabe». El nombre de la empresa abre su presupuesto.",
     "Para dejarla con responsable y fecha, ajusta el texto y la fecha del pendiente y haz clic en [[Crear pendiente]].",
-    "Gerencia o la Dirección Comercial: en «Correo de la tarde» haz clic en [[Encender el correo de la tarde]] para que cada persona con presupuesto lo reciba los días hábiles."
+    "Gerencia o la Dirección Comercial: en «Correo de la tarde» haz clic en [[Encender el correo de la tarde]] para que cada persona reciba, al cierre de cada día hábil, el correo con su día. Con [[Ver mi correo de hoy]] ves el tuyo antes de encenderlo."
    ],
-   "expect": "SOLU confirma «Prioridades de hoy preparadas.» Son máximo tres y salen de las detecciones del radar: si el radar no detecta nada, SOLU no recomienda nada. Con la llave de IA conectada, la IA elige el orden y redacta el consejo a partir de esas cifras; no agrega datos, y si no responde se usan las reglas fijas. La línea debajo del botón dice cómo se prepararon. El pendiente aparece en MI DÍA → Pendientes. El correo de la tarde está apagado hasta que alguien lo encienda; sale después de las 5 de la tarde, una vez por día, con cómo va la persona frente a su presupuesto, sus prioridades, los clientes que caen, las empresas con cotizaciones sin decidir y sus pendientes hasta el día siguiente."
+   "expect": "SOLU confirma «Prioridades de hoy preparadas.» Son máximo tres y salen de las detecciones del radar: si el radar no detecta nada, SOLU no recomienda nada. Con la llave de IA conectada, la IA elige el orden y redacta el consejo a partir de esas cifras; no agrega datos, y si no responde se usan las reglas fijas. La línea debajo del botón dice cómo se prepararon. El pendiente aparece en MI DÍA → Pendientes. El correo de la tarde está apagado hasta que alguien lo encienda; sale los días hábiles a la hora del cierre diario de gestión (17:00), una vez por día, a cada persona con algo que contar: trae el cierre de su día y lo de mañana y, a quien tiene presupuesto, cómo va frente a él, sus prioridades, los clientes que caen y las empresas con cotizaciones sin decidir. Cada persona lo ve, se lo envía o deja de recibirlo en «Correo de la tarde» (ver la guía «Correo de la tarde»)."
   },
   {
    "id": "presupuesto-historial",
@@ -3071,14 +3087,16 @@
   {
    "id": "search",
    "m": "global",
-   "t": "Búsqueda",
+   "t": "Búsqueda: ir a una sección por su nombre o encontrar un registro",
    "path": "Barra superior · Ctrl K o /",
-   "why": "Salta a cualquier cliente, Necesidad, factura, proveedor o repuesto.",
+   "why": "Escribe el nombre de una sección y SOLU te lleva a ella, sin recordar en qué módulo está. Y salta a cualquier cliente, Necesidad, factura, proveedor o repuesto.",
    "steps": [
-    "Presiona [[Ctrl K]] y escribe o pega parte de un nombre, un código, un NIT o un número de factura.",
-    "Presiona Enter. Si hay un solo resultado, SOLU lo abre directamente."
+    "Presiona [[Ctrl K]] (o haz clic en la barra de búsqueda, arriba) y escribe el nombre de la sección que buscas, por ejemplo «reuniones» o «compras internas». No importan las mayúsculas, las tildes ni si lo escribes en singular o en plural.",
+    "Debajo aparece «IR A LA SECCIÓN» con la sección y dónde queda, por ejemplo «MI DÍA → Reuniones». Si escribiste el nombre completo, la primera fila queda marcada y dice «Enter abre»: presiona Enter y SOLU te lleva. También puedes hacer clic en cualquier fila.",
+    "Si dos secciones se llaman igual, como «Compras internas» en OPERACIONES (donde se registran) y en ADMINISTRACIÓN (donde se aprueban), la lista muestra las dos: baja con la flecha ↓ y presiona Enter, o escribe también el módulo: «administración compras internas».",
+    "Para buscar un registro, escribe o pega parte de un nombre, un código, un NIT o un número de factura y presiona Enter. Si hay un solo resultado, SOLU lo abre directamente."
    ],
-   "expect": "Un código o un número siempre busca registros. Si escribes algo que necesitas hacer, además aparecen guías (ver «Guía en pantalla»)."
+   "expect": "También te lleva a lugares dentro de una pantalla, como «registrar compra interna», «cierre de la semana», «tabla de bateo» o «firmas de correo», y entiende otros nombres de uso común: «tareas» (Pendientes), «cartera» (Cuentas por cobrar), «órdenes de compra» (Compras), «teams» (Reuniones). Solo aparecen las secciones que tu rol puede abrir, y funciona igual con la guía de entrenamiento apagada. Un código o un número siempre busca registros. Si la palabra es a la vez una sección y parte de un nombre que buscas (por ejemplo «banco»), usa el enlace «¿Buscabas un registro?» al pie de la lista. Si escribes algo que necesitas hacer, además aparecen guías (ver «Guía en pantalla»)."
   },
   {
    "id": "guia-pantalla",
