@@ -9,8 +9,8 @@ import { optionalDate, optionalId, optionalText, parseForm, requiredText } from 
 import { refreshApp } from "@/lib/revalidate";
 import { nextCode, today } from "@/lib/domain";
 import { CAUSE_KEYS } from "@/lib/causes";
-import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
-import { linesTotal, sumMoney, money2, mulMoney } from "@/lib/money";
+import { allCosted, otherTotal, passAtCost, pricesForEsagara, pricesKept, productRows, productsCost, repriceByCost, saleForEsagara, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
+import { linesTotal, sumMoney, subMoney, money2, mulMoney } from "@/lib/money";
 import { BASE_CURRENCY, cleanCurrency } from "@/lib/currencies";
 import { marketRate, rateSourceText } from "@/lib/fx-market";
 import { remindQuoteAdjust } from "@/lib/quote-reminder";
@@ -287,7 +287,8 @@ export async function saveSourcing(id: string, fd: FormData) {
     redirect(`/deals/${id}?tab=source&err=credito-fuente`);
   }
   const days = num(fd, "transitDays");
-  // The Eságara the person typed decides the price (owner, 2026-11-19): price = total cost ÷ (1 − Eságara %).
+  // The Eságara the person typed decides the price (owner, 2026-11-19) and is earned on the product only (owner,
+  // 2026-12-29): each product = its unit cost ÷ (1 − Eságara %); every other cost passes at cost.
   // Same rule as the quote's sheet (cotizaciones/actions.ts saveCosts). Never once the price is with the customer.
   // The supplier's price may be typed in the supplier's currency (owner, 2026-11-25): it is kept as typed, with the
   // rate used, and its USD value goes where the rest of SOLU reads the cost. A rate left empty takes the market's.
@@ -306,7 +307,7 @@ export async function saveSourcing(id: string, fd: FormData) {
     }
   }
   const itemSel = { orderBy: { id: "asc" }, select: { id: true, qty: true, code: true, description: true, unitPrice: true, unitCost: true, _count: { select: { deliveryLines: true } } } } as const;
-  let cur = await db.deal.findUniqueOrThrow({ where: { id }, select: { amount: true, supplierCost: true, freightCost: true, otherCosts: true, quoteSentAt: true, stage: true, items: itemSel } });
+  let cur = await db.deal.findUniqueOrThrow({ where: { id }, select: { amount: true, supplierCost: true, freightCost: true, otherCosts: true, costFxRate: true, quoteSentAt: true, stage: true, items: itemSel } });
   const committed = !!cur.quoteSentAt || cur.stage === "WON" || cur.stage === "LOST";
   let productsChanged = false;
   if (rows) {
@@ -342,18 +343,26 @@ export async function saveSourcing(id: string, fd: FormData) {
     supplierUsd = fx && fx.costFxRate ? mulMoney(native, fx.costFxRate) : native;
     if (fx && fx.costFxRate) fx.supplierCostNative = native;
   }
-  const newCost = sumMoney([supplierUsd ?? cur.supplierCost, num(fd, "freightCost") ?? cur.freightCost, sheet ? otherTotal(parts) : num(fd, "otherCosts") ?? cur.otherCosts]);
+  // The Eságara is earned on the product only (owner, 2026-12-29): the product in USD, and what passes to the
+  // customer at cost (shipping, taxes, customs, packing, wire, other, less the credit).
+  const productUsd = money2(supplierUsd ?? cur.supplierCost);
+  const pass = passAtCost(num(fd, "freightCost") ?? cur.freightCost, sheet ? otherTotal(parts) : num(fd, "otherCosts") ?? cur.otherCosts);
+  const newCost = sumMoney([productUsd, pass]);
+  // USD per unit of the currency the products' costs are typed in (null = dollars).
+  const usdPerUnit = fx ? fx.costFxRate : cur.costFxRate ? Number(cur.costFxRate) : null;
   const rawPct = String(fd.get("esagaraPct") ?? "").trim().replace(",", ".");
   const wantPct = rawPct === "" ? null : Number(rawPct);
   // A price typed in «Precio de venta» is taken as typed (owner, 2026-12-11); otherwise the Eságara gives it.
   const typed = committed ? null : typedPrice(fd.get("priceBy"), fd.get("salePrice"));
-  const target = committed ? null : typed ?? priceForEsagara(newCost, wantPct);
+  const target = committed ? null : typed ?? saleForEsagara(productUsd, pass, wantPct);
   // The price also moves when a product has no price yet (a product just added) and every product has its cost.
   const itemsSale = linesTotal(cur.items, (l) => l.qty, (l) => l.unitPrice);
   const saleNow = itemsSale > 0 ? itemsSale : Number(cur.amount);
   const waiting = allCosted(cur.items) && cur.items.some((it) => !(Number(it.unitPrice) > 0));
-  const reprice = target != null && (typed != null ? typedPriceMoves(saleNow, typed, waiting) : !pricesKept(saleNow, newCost, wantPct!, waiting));
-  const prices = reprice ? repriceByCost(cur.items, target!) : [];
+  const reprice = target != null && (typed != null ? typedPriceMoves(saleNow, typed, waiting) : !pricesKept(subMoney(saleNow, pass), productUsd, wantPct!, waiting));
+  // From the Eságara: each product alone plus its part of what passes at cost. From a typed total (or when a
+  // product has no cost of its own): the total spread over the products.
+  const prices = reprice ? (typed == null ? pricesForEsagara(cur.items, usdPerUnit, pass, wantPct) : null) ?? repriceByCost(cur.items, target!) : [];
   const newAmount = reprice ? (cur.items.length ? linesTotal(cur.items.map((it, n) => ({ qty: it.qty, p: prices[n] })), (l) => l.qty, (l) => l.p) : target!) : null;
   if (reprice) await db.$transaction(cur.items.flatMap((it, n) => (prices[n] !== Number(it.unitPrice) ? [db.dealItem.update({ where: { id: it.id }, data: { unitPrice: prices[n] } })] : [])));
   await db.deal.update({

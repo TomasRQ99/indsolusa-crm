@@ -36,7 +36,7 @@ import { priceBlock } from "@/lib/price-study";
 import { dhlBlock } from "@/lib/dhl-store";
 import { Info } from "@/components/Info";
 import { OpenOnLand } from "@/components/OpenOnLand";
-import { COST_LINES, costDetail, esagaraPctOf, productsCost, seedUnitCosts } from "@/lib/cost-lines";
+import { COST_LINES, costDetail, productEsagaraPct, productsCost, seedUnitCosts } from "@/lib/cost-lines";
 import { applySplit, quoteSnap, splitLabel } from "@/lib/price-split";
 import { COST_STATUS, costStatusOf, quoteDiff, weakest, type QV } from "@/lib/proposal-rules";
 import { closedAs, liveOptions, sourceShort } from "@/lib/quote-options";
@@ -444,10 +444,10 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <input id="lq-creditAmount" className="liq-val" name="creditAmount" type="number" step="0.01" min="0" defaultValue={det.credit} />
           <input className="liq-src" name="creditSrc" maxLength={200} defaultValue={q.creditSrc ?? ""} aria-label={`${srcLabel}: ${t("crédito a favor", "credit in our favor")}`} placeholder={t("Nota crédito, saldo con el transportador…", "Credit note, balance with the carrier…")} />
         </div>
-        <CostTotal lang={user.lang} sale={B.sale} pct={B.cost > 0 ? esagaraPctOf(B.sale, B.cost) : null} lines={q.lines.length} threshold={policy.threshold} saved={{ supplier: cur.supplier, freight: cur.freight, other: otherGross }} note={q.changeNote} askAlways={q.rev > 0} splitChoice={q.priceSplit} priceTool={!!price} />
+        <CostTotal lang={user.lang} sale={B.sale} pct={B.sale > 0 ? productEsagaraPct(B.sale, cur.supplier, sumMoney([cur.freight, cur.other])) : null} lines={q.lines.length} threshold={policy.threshold} saved={{ supplier: cur.supplier, freight: cur.freight, other: otherGross }} note={q.changeNote} askAlways={q.rev > 0} splitChoice={q.priceSplit} priceTool={!!price} />
         <div className="liq-foot">
           <button type="submit">{t("Guardar costos", "Save costs")}</button>
-          <span className="src">{t("Al guardar, SOLU guarda los productos de las filas y le pone a cada uno su precio de venta según la Eságara o el precio de venta que escribiste.", "On save, SOLU saves the products of the rows and gives each one its sale price from the Eságara or the sale price you typed.")}</span>
+          <span className="src">{t("Al guardar, SOLU guarda los productos de las filas y le pone a cada uno su precio de venta: su costo con la Eságara que escribiste, más su parte de los demás costos, al costo. O el precio de venta, si lo escribiste tú.", "On save, SOLU saves the products of the rows and gives each one its sale price: its cost with the Eságara you typed, plus its part of the other costs, at cost. Or the sale price, if you typed it yourself.")}</span>
         </div>
       </form>
     );
@@ -654,7 +654,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         <p className="small" id="desglose-documento" style={{ margin: "10px 0 0" }}>
           <b>{t("En el PDF del cliente el precio sale desglosado", "On the customer's PDF the price is split")}:</b>{" "}
           {splitText}.{" "}
-          <span className="src">{t("Esta tabla guarda el precio con todo incluido, como lo lee el resto de SOLU. En el PDF cada pieza sale sola y el envío, los impuestos y el empaque van en su propio renglón, todos con la misma Eságara. Se cambia en la Liquidación de costos.", "This table keeps the all-in price, as the rest of SOLU reads it. On the PDF each piece comes alone and the shipping, the taxes and the packing go on rows of their own, all with the same Eságara. It is changed on the Cost settlement.")}</span>
+          <span className="src">{t("Esta tabla guarda el precio con todo incluido, como lo lee el resto de SOLU. En el PDF cada pieza sale sola, con la Eságara, y el envío, los impuestos, el empaque y los demás costos van en su propio renglón, al costo. Se cambia en la Liquidación de costos.", "This table keeps the all-in price, as the rest of SOLU reads it. On the PDF each piece comes alone, with the Eságara, and the shipping, the taxes, the packing and the other costs go on rows of their own, at cost. It is changed on the Cost settlement.")}</span>
         </p>
       )}
       {editable && draft && (
@@ -845,7 +845,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               <QA label={t("Llegó la PO · registrarla", "PO arrived · record it")} wide right open={sp.abrir === "po"}>
                 <form action={registerPo.bind(null, q.id)} className="qa-form">
                   <b>{t("Tal como viene en la PO del cliente", "Exactly as on the customer's PO")}</b>
-                  {splitView && <span className="src block" id="po-desglose">{t("La cotización salió desglosada: escribe el precio de cada producto solo y, abajo, el envío, los impuestos y el empaque, como vienen en la PO. SOLU los suma para compararla con la cotización.", "The quote went out split: type the price of each product alone and, below, the shipping, the taxes and the packing, as they come on the PO. SOLU adds them up to compare it with the quote.")}</span>}
+                  {splitView && <span className="src block" id="po-desglose">{t("La cotización salió desglosada: escribe el precio de cada producto solo y, abajo, los demás renglones (envío, impuestos, empaque…), como vienen en la PO. SOLU los suma para compararla con la cotización.", "The quote went out split: type the price of each product alone and, below, the other rows (shipping, taxes, packing…), as they come on the PO. SOLU adds them up to compare it with the quote.")}</span>}
                   {poCop && <span className="src block">{t("La cotización salió en pesos: escribe los precios de la PO en pesos, antes de IVA. SOLU los compara con la tasa fijada en la cotización.", "The quote went out in pesos: type the PO prices in pesos, before IVA. SOLU compares them at the rate fixed on the quote.")}</span>}
                   <div className="qa-row"><label>{t("Número de PO", "PO number")}<input name="number" required maxLength={80} /></label><label>{t("Recibida", "Received")}<input name="receivedAt" type="date" defaultValue={todayStr} /></label></div>
                   <label>{t("Fecha de entrega que exige", "Delivery date it demands")}<input name="requiredBy" type="date" /></label>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ESAGARA_MAX_PCT } from "@/lib/cost-lines";
 import { countryName } from "@/lib/customer-fields";
-import { esagaraForUnit, productCarry, type SheetCosts } from "@/lib/price-split";
+import { esagaraForUnit, sheetSplits, type SheetCosts } from "@/lib/price-split";
 import { priceConfidenceLabel, priceConfidenceWhy, priceFailText, priceKindLabel, type PriceView } from "@/lib/price-market";
 import type { PriceBlock } from "@/lib/price-study";
 import type { ToolStatus } from "@/lib/sheet-tools";
@@ -78,7 +78,7 @@ export function PriceStudy({ lang, dealId, quoteId, block, saveLabel, embedded, 
       const costs: SheetCosts = { supplierUsd: c2(val("supplierCost") * rate), freight: val("freightCost"), tax: val("taxCost"), customs: val("customsCost"), packing: val("packingCost"), wire: val("wireCost"), misc: val("miscCost"), credit: val("creditAmount") };
       const canAdjust = !!form.elements.namedItem("esagaraPct");
       const noSplit = !!(form.elements.namedItem("noSplit") as HTMLInputElement | null)?.checked;
-      const split = canAdjust && !noSplit && costs.freight + costs.tax + costs.customs + costs.packing > 0 && productCarry(costs, true) > 0;
+      const split = canAdjust && !noSplit && sheetSplits(costs);
       const rows = [...form.querySelectorAll<HTMLElement>(".liq-prod .liq-prow[data-real='1']")];
       const row = rows.find((r) => r.dataset.id === shownId) ?? (rows.length === 1 && block.pieces.length <= 1 ? rows[0] : null);
       const next: Live = {
@@ -293,7 +293,7 @@ export function PriceStudy({ lang, dealId, quoteId, block, saveLabel, embedded, 
           </div>
           {live && live.unitCost == null && <p className="note attn" style={{ margin: 0 }}>{t("Esta pieza todavía no tiene el precio del proveedor en la hoja: escríbelo y la columna «Tu Eságara a ese precio» se llena sola.", "This piece has no supplier price on the sheet yet: type it and the “Your Eságara at that price” column fills in by itself.")}</p>}
           {live && live.unitCost != null && !live.costed && <p className="note attn" style={{ margin: 0 }}>{t("A otra pieza de la hoja le falta el precio del proveedor: hasta que lo escribas, SOLU no puede calcular la Eságara de cada precio.", "Another piece of the sheet is missing its supplier price: until you type it, SOLU cannot work out the Eságara of each price.")}</p>}
-          {live && !live.split && live.unitNow != null && <p className="src" style={{ margin: 0 }}>{t("Ojo al comparar: tu precio lleva el envío y los impuestos adentro, y los del mercado no.", "Careful when comparing: your price has shipping and duties inside it, and the market's do not.")}</p>}
+          {live && !live.split && live.unitNow != null && <p className="src" style={{ margin: 0 }}>{t("Ojo al comparar: tu precio lleva adentro el envío, los impuestos y los demás costos (al costo), y los del mercado no.", "Careful when comparing: your price has shipping, duties and the other costs inside it (at cost), and the market's do not.")}</p>}
 
           <div className="pst-rec">
             <div className="pst-rec-h">
@@ -316,8 +316,8 @@ export function PriceStudy({ lang, dealId, quoteId, block, saveLabel, embedded, 
               <span className="src">{t("El precio de esta hoja ya está con el cliente: aquí solo se compara. Para cambiarlo, crea una revisión de la cotización.", "This sheet's price is already with the customer: here it is only compared. To change it, create a revision of the quote.")}</span>
             )}
             {live?.canAdjust && <span className="src">{live.split
-              ? t("Todas las piezas y los demás renglones de la hoja ganan la misma Eságara: al ajustarla cambia el precio de todo, no solo el de esta pieza.", "Every piece and every other row of the sheet earns the same Eságara: adjusting it changes the price of everything, not only this piece's.")
-              : t("Todas las piezas de la hoja ganan la misma Eságara: al ajustarla cambia el precio de todas.", "Every piece of the sheet earns the same Eságara: adjusting it changes the price of all of them.")}</span>}
+              ? t("La Eságara va solo en el precio de las piezas, y todas ganan la misma: al ajustarla cambia el precio de todas las piezas. El envío, los impuestos y los demás costos no cambian: pasan al costo.", "The Eságara goes only in the pieces' price, and they all earn the same: adjusting it changes the price of every piece. Shipping, taxes and the other costs do not change: they pass at cost.")
+              : t("Todas las piezas de la hoja ganan la misma Eságara: al ajustarla cambia el precio de todas. Los demás costos pasan al costo.", "Every piece of the sheet earns the same Eságara: adjusting it changes the price of all of them. The other costs pass at cost.")}</span>}
           </div>
 
           {res.watch.length > 0 && (

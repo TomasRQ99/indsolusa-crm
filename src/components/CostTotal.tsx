@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ESAGARA_MAX_PCT, priceForEsagara, pricesKept, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
+import { ESAGARA_MAX_PCT, pricesKept, saleForEsagara, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
 import { splitLabel, type SplitKey } from "@/lib/price-split";
 import { EXPORT_DECLARATION_OVER, EXPORT_DECLARATION_USD, exportDeclarationMissing, scaleEsagara, usualCosts } from "@/lib/liquidador";
 
 // Live result of the cost settlement sheet: adds what is typed (before saving) and shows the total cost, the
-// Eságara the person wants (a % they type and adjust) and the sale price that comes out of both:
-// price = total cost ÷ (1 − Eságara %). With the Eságara box empty, the price is the one the products already
+// Eságara the person wants (a % they type and adjust) and the sale price that comes out of both. The Eságara is
+// earned on the product only (owner, 2026-12-29): price = product ÷ (1 − Eságara %) + every other cost, at cost.
+// With the Eságara box empty, the price is the one the products already
 // have and the Eságara is whatever that leaves. «Precio de venta» is a box too (owner, 2026-12-11): a price typed
 // there is taken as typed and the Eságara follows it. The box typed in last decides (hidden `priceBy`). When a typed cost is lower than the saved one, the "why" box
 // appears right there (the server asks for it anyway). Display only: the server recalculates on save.
@@ -15,12 +16,14 @@ import { EXPORT_DECLARATION_OVER, EXPORT_DECLARATION_USD, exportDeclarationMissi
 const OTHER = ["taxCost", "customsCost", "packingCost", "wireCost", "miscCost"];
 // The rows the Excel liquidador opened with an amount in (lib/liquidador.ts).
 const USUAL_ROWS = ["freightCost", "customsCost", "packingCost", "wireCost"] as const;
-// The rows the customer's document can name on a line of their own (lib/price-split).
-const SPLIT_ROWS = ["freightCost", "taxCost", "customsCost", "packingCost"] as const;
+// The rows the customer's document prints on a line of their own, at cost (lib/price-split).
+const SPLIT_ROWS = ["freightCost", "taxCost", "customsCost", "packingCost", "wireCost", "miscCost"] as const;
 
-type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** shipping, taxes, customs or packing has an amount */ named: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number; /** what the product rows add up to at today's prices (0 = unknown), and whether one waits for its price */ rowsSale: number; waiting: boolean; /** the price typed in «Precio de venta» while that box decides (null = the Eságara decides) */ typed: number | null; /** what the product rows will add up to after saving, with unit prices to the cent (0 = not known) */ next: number; /** how the customer's document will show the price, as the product rows worked it out ("" = one all-in price) */ split: string };
+type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** shipping, taxes, customs or packing has an amount */ named: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number; /** what the product rows add up to at today's prices (0 = unknown), and whether one waits for its price */ rowsSale: number; waiting: boolean; /** the price typed in «Precio de venta» while that box decides (null = the Eságara decides) */ typed: number | null; /** what the product rows will add up to after saving, with unit prices to the cent (0 = not known) */ next: number; /** how the customer's document will show the price, as the product rows worked it out ("" = one all-in price) */ split: string; /** how the Eságara gave the price, as the product rows worked it out ("" = it did not) */ how: string };
 
-type SplitShown = { products: number; extras: { k: SplitKey; amount: number }[]; total: number; unit: number | null };
+type SplitShown = { products: number; extras: { k: SplitKey; amount: number }[]; total: number; unit: number | null; /** cents the rows at cost are off the sheet */ adj?: number };
+/** The products alone at the Eságara typed, what passes at cost, and the one piece when the sheet has only one. */
+type HowShown = { goods: number; pass: number; unit: number | null; qty: number | null; cost: number | null };
 
 export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, note, askAlways, noPriceOk, savedNoPrice, splitChoice, priceTool }: {
   /** The sheet has «Investigar el precio de mercado» in its tools panel: the box offers it beside the price. */
@@ -116,8 +119,8 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
       const rowsSale = Number(prod?.dataset.sale ?? 0) || 0;
       const waiting = prod?.dataset.waiting === "1";
       const after = Number(prod?.dataset.next ?? 0) || 0;
-      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, named: SPLIT_ROWS.some((k) => val(k) > 0), sup: sup / 100, customs: val("customsCost"), empty, rowsSale, waiting, typed, next: after, split: prod?.dataset.split ?? "" };
-      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.named === next.named && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty && o.rowsSale === next.rowsSale && o.waiting === next.waiting && o.typed === next.typed && o.next === next.next && o.split === next.split ? o : next));
+      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, named: SPLIT_ROWS.some((k) => val(k) > 0), sup: sup / 100, customs: val("customsCost"), empty, rowsSale, waiting, typed, next: after, split: prod?.dataset.split ?? "", how: prod?.dataset.how ?? "" };
+      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.named === next.named && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty && o.rowsSale === next.rowsSale && o.waiting === next.waiting && o.typed === next.typed && o.next === next.next && o.split === next.split && o.how === next.how ? o : next));
     };
     read();
     form.addEventListener("input", drive, true);
@@ -129,7 +132,7 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
     // The product rows publish their totals as attributes after they draw: read again when they change.
     const prodBox = form.querySelector(".liq-prod");
     const mo = prodBox ? new MutationObserver(read) : null;
-    if (prodBox) mo!.observe(prodBox, { attributes: true, attributeFilter: ["data-sale", "data-waiting", "data-next", "data-split"] });
+    if (prodBox) mo!.observe(prodBox, { attributes: true, attributeFilter: ["data-sale", "data-waiting", "data-next", "data-split", "data-how"] });
     // The rate can be filled by the market lookup without a typing event.
     const iv = window.setInterval(read, 1000);
     return () => { form.removeEventListener("input", drive, true); form.removeEventListener("input", read); form.removeEventListener("change", read); form.removeEventListener("reset", onReset); mo?.disconnect(); window.clearInterval(iv); };
@@ -143,36 +146,66 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
   // another price).
   // A price typed in «Precio de venta» is the price, as typed (same rule as saving: typedPrice / typedPriceMoves).
   const typed = !fixed && v ? v.typed : null;
-  const calc = v && typed == null ? priceForEsagara(v.cost, v.pct) : null;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  // What passes to the customer at cost: every cost of the sheet that is not the product (the credit already off).
+  const pass = v ? r2(v.cost - v.sup) : 0;
+  const calc = v && typed == null ? saleForEsagara(v.sup, pass, v.pct) : null;
   const today = v && v.rowsSale > 0 ? v.rowsSale : sale;
-  const kept = !fixed && typed == null && v != null && calc != null && today > 0 && pricesKept(today, v.cost, v.pct!, v.waiting);
-  const fromPct = kept ? null : calc;
+  const kept = !fixed && typed == null && v != null && calc != null && today > 0 && pricesKept(r2(today - pass), v.sup, v.pct!, v.waiting);
+  // The product rows work the price out to the cent (each product alone, plus its part of what passes at cost):
+  // that is the price saving will put, so it is the one shown.
+  const fromPct = kept || calc == null ? null : v != null && v.next > 0 ? v.next : calc;
   const typedMoves = typed != null && v != null && typedPriceMoves(today, typed, v.waiting);
   const price = typed ?? (kept ? today : fromPct ?? sale);
   // The total that saving will put on the products (null = the prices stay as they are).
   const target = typed != null ? (typedMoves ? typed : null) : fromPct;
-  const leaves = kept && v ? ((today - v.cost) / today) * 100 : null;
+  // The Eságara is measured on the product: what the sale leaves ÷ the sale without what passes at cost.
+  const onProduct = (s: number) => (v && v.sup > 0 && s - pass > 0 ? ((s - v.cost) / (s - pass)) * 100 : null);
+  const leaves = kept ? onProduct(today) : null;
   const p4 = (n: number) => new Intl.NumberFormat(lang === "EN" ? "en-US" : "es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n);
-  const es = v ? Math.round((price - v.cost) * 100) / 100 : 0;
-  const esPct = price > 0 ? (es / price) * 100 : null;
+  const es = v ? r2(price - v.cost) : 0;
+  const esPct = price > 0 ? onProduct(price) : null;
+  // The same Eságara over the whole sale: how the 20 % reference, the commissions and the reports read it today.
+  const onSale = v && v.cost > 0 && price > 0 ? (es / price) * 100 : null;
   const moves = target != null && Math.abs(target - sale) > 0.005;
   const loss = !fixed && v != null && v.cost > 0 && price > 0 && price < v.cost;
-  const low = !loss && threshold != null && esPct != null && price > 0 && Math.round(esPct * 100) / 100 < threshold;
+  const low = !loss && threshold != null && onSale != null && Math.round(onSale * 100) / 100 < threshold;
   // Unit prices go to the cent, so several units may not add up to the exact total asked for.
   const cents = v != null && target != null && v.next > 0 && Math.abs(v.next - target) > 0.005 ? v.next : null;
+  // How the Eságara gave the price, as the product rows worked it out.
+  const howIt: HowShown | null = (() => { try { return v?.how ? (JSON.parse(v.how) as HowShown) : null; } catch { return null; } })();
   // What saving does to the products when the price moves to `to`.
   const onSave = (to: number) => (n === 0
     ? t("Todavía no hay productos: agrega uno para que tome este precio.", "There are no products yet: add one so it takes this price.")
     : sale > 0
       ? t(`Hoy los productos suman USD ${nf(sale)}: al guardar ${n === 1 ? "el producto pasa" : `los ${n} productos pasan`} a USD ${nf(to)}${n > 1 ? how ?? ", en la misma proporción de sus precios" : ""}.`, `Today the products add up to USD ${nf(sale)}: on save the ${n === 1 ? "product becomes" : `${n} products become`} USD ${nf(to)}${n > 1 ? how ?? ", in the same proportion as their prices" : ""}.`)
       : t(`Al guardar, SOLU pone este precio en ${n === 1 ? "el producto" : `los ${n} productos${how ?? ", repartido por unidades"}`}.`, `On save, SOLU puts this price on ${n === 1 ? "the product" : `the ${n} products${how ?? ", split by units"}`}.`));
+  // In words: how the Eságara gave this price. With one product, its unit price and the multiplication are shown.
+  const passText = (x: number) => (Math.abs(x) < 0.005 ? "" : x > 0
+    ? t(`, más ${nf(x)} de los demás costos, que pasan al costo`, `, plus ${nf(x)} of the other costs, which pass at cost`)
+    : t(`, menos ${nf(-x)} del crédito a favor`, `, less ${nf(-x)} of the credit in our favor`));
+  const howText = (to: number) => {
+    const g = howIt && v ? howIt : null;
+    const pc = pf(v?.pct ?? 0);
+    if (g && g.unit != null && g.qty != null && g.cost != null) {
+      const off = r2(to - g.goods - g.pass);
+      return t(`Producto: ${p4(g.cost)} ÷ (1 − ${pc} %) = ${nf(g.unit)} por unidad${g.qty > 1 ? ` × ${g.qty} = ${nf(g.goods)}` : ""}${passText(g.pass)}${Math.abs(off) > 0.004 ? ` (y ${nf(off)} de ajuste de centavos)` : ""} = ${nf(to)}.`, `Product: ${p4(g.cost)} ÷ (1 − ${pc} %) = ${nf(g.unit)} per unit${g.qty > 1 ? ` × ${g.qty} = ${nf(g.goods)}` : ""}${passText(g.pass)}${Math.abs(off) > 0.004 ? ` (and ${nf(off)} of cent adjustment)` : ""} = ${nf(to)}.`);
+    }
+    if (g) {
+      const off = r2(to - g.goods - g.pass);
+      return t(`Cada producto: su costo por unidad ÷ (1 − ${pc} %). Los productos suman ${nf(g.goods)}${passText(g.pass)}${Math.abs(off) > 0.004 ? ` (y ${nf(off)} de ajuste de centavos)` : ""} = ${nf(to)}.`, `Each product: its cost per unit ÷ (1 − ${pc} %). The products add up to ${nf(g.goods)}${passText(g.pass)}${Math.abs(off) > 0.004 ? ` (and ${nf(off)} of cent adjustment)` : ""} = ${nf(to)}.`);
+    }
+    return t(`Producto ${nf(v?.sup ?? 0)} ÷ (1 − ${pc} %) = ${nf(r2(to - pass))}${passText(pass)} = ${nf(to)}.`, `Product ${nf(v?.sup ?? 0)} ÷ (1 − ${pc} %) = ${nf(r2(to - pass))}${passText(pass)} = ${nf(to)}.`);
+  };
   const ask = askAlways || !!note || !!v?.drop;
   // How the customer's document shows the price, exactly as the PDF will print it (worked out by the product rows).
   const shownSplit: SplitShown | null = (() => { try { return v?.split ? (JSON.parse(v.split) as SplitShown) : null; } catch { return null; } })();
   const L = lang === "EN" ? "EN" : "ES";
   // From the Excel liquidador: its usual amounts, its margin scale (a suggestion) and its export-declaration note.
   const [usualMsg, setUsualMsg] = useState<string | null>(null);
-  const scale = v && v.cost > 0 ? scaleEsagara(v.cost) : null;
+  // The scale is a margin in money over the total cost; as an Eságara it is stated over the product, like the box.
+  const scale0 = v && v.cost > 0 && v.sup > 0 ? scaleEsagara(v.cost) : null;
+  const scale = scale0 && v ? { ...scale0, pct: Math.round((scale0.margin / (v.sup + scale0.margin)) * 10000) / 100 } : null;
   const put = (name: string, value: string, onlyEmpty = true) => {
     const el = box.current?.closest("form")?.elements.namedItem(name) as HTMLInputElement | null;
     if (!el || (onlyEmpty && (el.type === "number" ? Number(el.value) > 0 : el.value.trim() !== ""))) return false;
@@ -239,7 +272,7 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
         <div><span>{t("Costo total", "Total cost")}</span><b className="mono">USD {nf(v?.cost ?? 0)}</b></div>
         {!fixed && (
           <div className="liq-es">
-            <label htmlFor="liq-esagaraPct">{t("Eságara que quieres ganar", "Eságara you want to earn")}<small>{t("Es tuya: escríbela y ajústala. De ella sale el precio.", "It is yours: type it and adjust it. The price comes from it.")}</small></label>
+            <label htmlFor="liq-esagaraPct">{t("Eságara que quieres ganar", "Eságara you want to earn")}<small>{t("Es tuya: escríbela y ajústala. Se aplica solo al precio por unidad del producto; los demás costos pasan al costo.", "It is yours: type it and adjust it. It applies only to the product's price per unit; the other costs pass at cost.")}</small></label>
             <span className="liq-pct">
               <input id="liq-esagaraPct" name="esagaraPct" type="number" min={typed != null ? undefined : "0"} max={typed != null ? undefined : ESAGARA_MAX_PCT} step="any" inputMode="decimal" defaultValue={pct != null && pct >= 0 && pct <= ESAGARA_MAX_PCT ? pct.toFixed(2) : ""} placeholder={threshold != null ? String(threshold) : "30"} aria-describedby="liq-es-how" onBlur={again} />
               <span aria-hidden>%</span>
@@ -248,7 +281,7 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
         )}
         {!fixed && scale && (
           <div className="liq-scale">
-            <span className="src">{t(`Escala del liquidador para este costo: ${scale.rule} = USD ${nf(scale.margin)}, que es una Eságara de ${nf(scale.pct)} %.${pct != null || typed != null || (noPrice && v?.pct != null) ? "" : noPrice ? " Mientras la Eságara esté vacía, se guardan los costos sin precio de venta." : " SOLU la pone sola mientras no escribas otra: cámbiala cuando quieras."}`, `Liquidador scale for this cost: ${scale.rule} = USD ${nf(scale.margin)}, which is an Eságara of ${nf(scale.pct)} %.${pct != null || typed != null || (noPrice && v?.pct != null) ? "" : noPrice ? " While the Eságara is empty, the costs are saved with no sale price." : " SOLU fills it in by itself until you type another: change it whenever you want."}`)}</span>
+            <span className="src">{t(`Escala del liquidador para este costo: ${scale.rule} = USD ${nf(scale.margin)}, que sobre el producto es una Eságara de ${nf(scale.pct)} %.${pct != null || typed != null || (noPrice && v?.pct != null) ? "" : noPrice ? " Mientras la Eságara esté vacía, se guardan los costos sin precio de venta." : " SOLU la pone sola mientras no escribas otra: cámbiala cuando quieras."}`, `Liquidador scale for this cost: ${scale.rule} = USD ${nf(scale.margin)}, which over the product is an Eságara of ${nf(scale.pct)} %.${pct != null || typed != null || (noPrice && v?.pct != null) ? "" : noPrice ? " While the Eságara is empty, the costs are saved with no sale price." : " SOLU fills it in by itself until you type another: change it whenever you want."}`)}</span>
             {v?.pct !== scale.pct
               ? <button type="button" className="link small" onClick={() => put("esagaraPct", scale.pct.toFixed(2), false)}>{t("Usar esta Eságara", "Use this Eságara")}</button>
               : noPriceOk && pct == null && <button type="button" className="link small" onClick={leaveEmpty}>{t("Aún no hay precio: dejarla vacía", "No price yet: leave it empty")}</button>}
@@ -277,27 +310,31 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
             <span className="src" id="liq-es-how">
               {typed != null
                 ? <>{v.cost > 0 && esPct != null
-                      ? t(`Precio escrito por ti: sobre el costo total de ${nf(v.cost)} deja una Eságara de ${p4(esPct)} %.`, `Price typed by you: over the total cost of ${nf(v.cost)} it leaves an Eságara of ${p4(esPct)} %.`)
-                      : t("Precio escrito por ti. Todavía no hay costos: la Eságara se verá cuando los escribas.", "Price typed by you. There are no costs yet: the Eságara will show once you type them.")}{" "}
+                      ? t(`Precio escrito por ti: quitando ${nf(pass)} de los demás costos, que pasan al costo, el producto queda en ${nf(r2(price - pass))} y deja una Eságara de ${p4(esPct)} % sobre su costo de ${nf(v.sup)}.`, `Price typed by you: taking off ${nf(pass)} of the other costs, which pass at cost, the product is left at ${nf(r2(price - pass))} and leaves an Eságara of ${p4(esPct)} % over its cost of ${nf(v.sup)}.`)
+                      : v.cost > 0
+                        ? t("Precio escrito por ti. Falta el costo del producto: la Eságara se mide sobre él y se verá cuando lo escribas.", "Price typed by you. The product's cost is missing: the Eságara is measured on it and will show once you type it.")
+                        : t("Precio escrito por ti. Todavía no hay costos: la Eságara se verá cuando los escribas.", "Price typed by you. There are no costs yet: the Eságara will show once you type them.")}{" "}
                     {moves ? onSave(typed) : !typedMoves ? t("Es el precio que ya tienen los productos: al guardar no cambia.", "It is the price the products already have: it does not change on save.") : null}
                   </>
                 : kept && leaves != null
-                ? t(`Los productos ya tienen este precio, que deja una Eságara de ${p4(leaves)} %: al guardar no cambia. Para otro precio, escríbelo en «Precio de venta» o cambia la Eságara.`, `The products already have this price, which leaves an Eságara of ${p4(leaves)} %: it does not change on save. For another price, type it under “Sale price” or change the Eságara.`)
+                ? t(`Los productos ya tienen este precio, que deja una Eságara de ${nf(leaves)} % sobre el producto: al guardar no cambia. Para otro precio, escríbelo en «Precio de venta» o cambia la Eságara.`, `The products already have this price, which leaves an Eságara of ${nf(leaves)} % over the product: it does not change on save. For another price, type it under “Sale price” or change the Eságara.`)
                 : fromPct != null
-                ? <>{t(`Costo total ${nf(v.cost)} ÷ (1 − ${pf(v.pct ?? 0)} %) = ${nf(fromPct)}.`, `Total cost ${nf(v.cost)} ÷ (1 − ${pf(v.pct ?? 0)} %) = ${nf(fromPct)}.`)}{" "}
+                ? <>{howText(fromPct)}{" "}
                     {moves && onSave(fromPct)}
                   </>
-                : v.pct != null && !(v.cost > 0)
-                  ? t("Escribe primero los costos: el precio sale del costo total y de la Eságara.", "Type the costs first: the price comes from the total cost and the Eságara.")
+                : v.pct != null && !(v.sup > 0)
+                  ? t("Escribe primero el costo del producto: la Eságara se aplica sobre él, y de ahí sale el precio.", "Type the product's cost first: the Eságara applies to it, and the price comes from there.")
                   : fixed
                     ? t("El precio ya se le presentó al cliente: aquí no cambia. Para cambiarlo, crea una revisión de la cotización.", "The price was already presented to the customer: it does not change here. To change it, create a revision of the quote.")
                   : price > 0
                     ? t("Este precio es el que tienen hoy los productos. Escribe otro precio, o la Eságara que quieres y SOLU lo calcula.", "This is the price the products have today. Type another price, or the Eságara you want and SOLU calculates it.")
-                    : t("Escribe la Eságara o el precio de venta: el otro se calcula solo. Precio = costo total ÷ (1 − Eságara).", "Type the Eságara or the sale price: the other one works itself out. Price = total cost ÷ (1 − Eságara).")}
+                    : t("Escribe la Eságara o el precio de venta: el otro se calcula solo. Precio = producto ÷ (1 − Eságara) + los demás costos, al costo.", "Type the Eságara or the sale price: the other one works itself out. Price = product ÷ (1 − Eságara) + the other costs, at cost.")}
             </span>
             {loss && <span className="risk-t" role="status">{t(`Ojo: este precio está por debajo del costo total; se perderían USD ${nf(-es)}. Si es lo que quieres, puedes guardarlo: es tu decisión.`, `Careful: this price is below the total cost; USD ${nf(-es)} would be lost. If that is what you want, you can save it: it is your decision.`)}</span>}
             {cents != null && <span className="src">{t(`El precio por unidad va al centavo: los productos quedan sumando USD ${nf(cents)}.`, `Unit prices go to the cent: the products end up adding to USD ${nf(cents)}.`)}</span>}
-            {low && <span className="src">{t(`Por debajo de la referencia de ${threshold} %. Se puede presentar así: es tu decisión.`, `Below the ${threshold} % reference. It can be presented like this: it is your decision.`)}</span>}
+            {onSale != null && esPct != null && Math.abs(onSale - esPct) > 0.005
+              ? <span className="src" id="liq-es-venta">{t(`Sobre el total de la venta, esta Eságara es ${nf(onSale)} %: así la leen hoy la referencia${threshold != null ? ` de ${threshold} %` : ""}, las comisiones y los informes.${low ? " Queda por debajo de la referencia; se puede presentar así: es tu decisión." : ""}`, `Over the whole sale, this Eságara is ${nf(onSale)} %: that is how the${threshold != null ? ` ${threshold} %` : ""} reference, the commissions and the reports read it today.${low ? " It is below the reference; it can be presented like this: it is your decision." : ""}`)}</span>
+              : low && <span className="src">{t(`Por debajo de la referencia de ${threshold} %. Se puede presentar así: es tu decisión.`, `Below the ${threshold} % reference. It can be presented like this: it is your decision.`)}</span>}
             {v.noRate && <span className="risk-t">{t("Falta la tasa de la moneda del proveedor.", "The supplier currency rate is missing.")}</span>}
           </>
         )}
@@ -313,17 +350,17 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
                 {shownSplit.extras.map((x) => <li key={x.k}><span>{splitLabel(x.k, L)}</span><b className="mono">USD {nf(x.amount)}</b></li>)}
                 <li className="tot"><span>Total</span><b className="mono">USD {nf(shownSplit.total)}</b></li>
               </ul>
-              <span className="src">{t("Cada renglón lleva la misma Eságara: el cliente ve precios, nunca nuestros costos. El giro, «Otros» y el crédito a favor no se nombran: van dentro del producto.", "Every row carries the same Eságara: the customer sees prices, never our costs. Bank wire, “Other” and the credit in our favor are not named: they go inside the product.")}</span>
+              <span className="src">{t("La Eságara va solo en el precio por unidad del producto. Lo demás pasa al costo, sin Eságara, cada cosa en su renglón: el giro sale como «Gastos bancarios» y «Otros» como «Otros cargos». El crédito a favor no tiene renglón: se resta del renglón más grande.", "The Eságara goes only in the product's price per unit. Everything else passes at cost, with no Eságara, each on its own row: the bank wire prints as “Bank charges” and “Other” as “Other charges”. The credit in our favor has no row: it is taken off the biggest row.")}{shownSplit.adj != null && Math.abs(shownSplit.adj) > 0.004 && ` ${t(`El renglón más grande lleva ${nf(Math.abs(shownSplit.adj))} ${shownSplit.adj > 0 ? "de más" : "de menos"}: son los centavos que hacen falta para que el precio por unidad quede exacto.`, `The biggest row carries ${nf(Math.abs(shownSplit.adj))} ${shownSplit.adj > 0 ? "more" : "less"}: the cents needed for the price per unit to come out exact.`)}`}</span>
             </>
           ) : (
             <span className="src">{oneLine
               ? t("Un solo precio por producto, con todo incluido. El PDF dice «El precio incluye» con los nombres de lo que cubre, sin valores.", "One price per product, everything included. The PDF says “Price includes” with the names of what it covers, without amounts.")
               : price > 0 && v.named
                 ? v.costed
-                  ? t("Con estos valores no hay cómo separar el producto de lo demás (pasa, por ejemplo, cuando el crédito a favor cubre el producto): el PDF muestra un solo precio por producto, con todo incluido.", "With these amounts the product cannot be told apart from the rest (it happens, for example, when the credit in our favor covers the product): the PDF shows one all-in price per product.")
+                  ? t("Con estos valores no hay cómo separar el producto de lo demás (pasa, por ejemplo, cuando el crédito a favor cubre los demás costos): el PDF muestra un solo precio por producto, con todo incluido.", "With these amounts the product cannot be told apart from the rest (it happens, for example, when the credit in our favor covers the other costs): the PDF shows one all-in price per product.")
                   : t("El desglose aparece cuando cada pieza tenga su costo: escríbelo arriba, en «Precio proveedor unit.». Mientras tanto, el PDF muestra un solo precio por producto, con todo incluido.", "The split shows once every piece has its cost: type it above, in “Supplier unit price”. Until then, the PDF shows one all-in price per product.")
               : price > 0
-                ? t("En la hoja no hay envío, impuestos, aduana ni empaque con valor: el PDF muestra un solo precio por producto. Cuando escribas alguno, sale en su propio renglón.", "The sheet has no shipping, taxes, customs or packing with an amount: the PDF shows one price per product. Once you type one, it gets a row of its own.")
+                ? t("En la hoja no hay otros costos con valor (envío, impuestos, aduana, empaque, giro, otros): el PDF muestra un solo precio por producto. Cuando escribas alguno, sale en su propio renglón, al costo.", "The sheet has no other costs with an amount (shipping, taxes, customs, packing, bank wire, other): the PDF shows one price per product. Once you type one, it gets a row of its own, at cost.")
                 : t("Aparece cuando haya un precio de venta.", "It shows once there is a sale price.")}</span>
           )}
           {splitChoice !== undefined && (

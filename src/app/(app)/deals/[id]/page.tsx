@@ -46,11 +46,11 @@ import { prepareSpo } from "../../compras/actions";
 import { matchSupplier } from "@/lib/purchasing";
 import { recordShipment } from "../../logistica/actions";
 import { forwardOf, fwdLabel } from "@/lib/logistics";
-import { lineAmount, subMoney } from "@/lib/money";
+import { lineAmount, subMoney, sumMoney } from "@/lib/money";
 import { CostTotal } from "@/components/CostTotal";
 import { CostFxFields } from "@/components/CostFxFields";
 import { stepNeeds } from "@/lib/step-needs";
-import { COST_LINES, costDetail, esagaraPctOf, productsCost, seedUnitCosts } from "@/lib/cost-lines";
+import { COST_LINES, costDetail, productEsagaraPct, productsCost, seedUnitCosts } from "@/lib/cost-lines";
 import { ProductRows } from "@/components/ProductRows";
 import { SheetTools } from "@/components/SheetTools";
 import { SheetAiFill } from "@/components/SheetAiFill";
@@ -897,13 +897,13 @@ export default async function JourneyPage({
                 <input id="dl-creditAmount" className="liq-val" name="creditAmount" type="number" min="0" step="0.01" defaultValue={Number(deal.creditAmount)} />
                 <label className="liq-wide plain">{t("¿De dónde sale el crédito a favor? (solo si escribiste uno)", "Where does the credit come from? (only if you typed one)")}<input name="creditSrc" maxLength={200} defaultValue={deal.creditSrc ?? ""} placeholder={t("Nota crédito, saldo con el transportador…", "Credit note, balance with the carrier…")} /></label>
               </div>
-              <CostTotal lang={user.lang} sale={Number(deal.amount)} pct={subMoney(deal.amount, J.eg.value) > 0 ? esagaraPctOf(deal.amount, subMoney(deal.amount, J.eg.value)) : null} lines={deal.items.length || 1} fixed={!!deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST"} saved={{ supplier: 0, freight: 0, other: 0 }} note={null} askAlways={false} noPriceOk savedNoPrice={subMoney(deal.amount, J.eg.value) > 0 && !(Number(deal.amount) > 0)} priceTool={!!price} />
+              <CostTotal lang={user.lang} sale={Number(deal.amount)} pct={Number(deal.amount) > 0 ? productEsagaraPct(deal.amount, deal.supplierCost, sumMoney([deal.freightCost, deal.otherCosts])) : null} lines={deal.items.length || 1} fixed={!!deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST"} saved={{ supplier: 0, freight: 0, other: 0 }} note={null} askAlways={false} noPriceOk savedNoPrice={subMoney(deal.amount, J.eg.value) > 0 && !(Number(deal.amount) > 0)} priceTool={!!price} />
             </div>
             <button type="submit">{t("Guardar fuente", "Save source")}</button>
           </form>
         ) : <p>{deal.sourcingNote ?? "—"}</p>}
         {editable && deal.stage !== "WON" && deal.stage !== "LOST" && <p className="small" id="otra-fuente" style={{ marginTop: 8 }}>{t("¿Encontraste más de una empresa que lo vende? Cada una puede tener su propia cotización, con su costo, su precio y su plazo, y el cliente escoge.", "Found more than one company that sells it? Each one can have its own quote, with its cost, its price and its lead time, and the customer chooses.")} <Link href={`${self}?tab=quote#cotizaciones`}>{t("Ir a COTIZACIONES", "Go to QUOTES")} →</Link></p>}
-        <p className="src" style={{ marginTop: 8 }}>{t("Eságara calculada", "Calculated eságara")}: USD {i.n(J.eg.value)} · {i.pct(J.eg.pct)}</p>
+        <p className="src" style={{ marginTop: 8 }}>{t("Eságara calculada", "Calculated eságara")}: USD {i.n(J.eg.value)} · {i.pct(J.eg.pct)} {t("del total de la venta", "of the whole sale")}</p>
       </section>
       {deal.supplierPos.length > 0 && (
         <section className="jblock">

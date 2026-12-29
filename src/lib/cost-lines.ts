@@ -22,8 +22,10 @@ export function otherTotal(p: { tax: MoneyIn; customs: MoneyIn; packing: MoneyIn
 }
 
 // ---------- Eságara decides the price (owner, 2026-11-19) ----------
-// The person types the Eságara they want (a % of the sale) and the price comes out of the costs:
-// price = total cost ÷ (1 − Eságara %). Cost 355 at 30 % → 507.14, of which 152.14 is Eságara.
+// The person types the Eságara they want (a % of the sale) and the price comes out of the cost:
+// price = cost ÷ (1 − Eságara %). Cost 355 at 30 % → 507.14, of which 152.14 is Eságara.
+// Since 2026-12-29 the cost it is applied to is the PRODUCT's only (see "The Eságara is earned on the product only"
+// at the end of this file); until that day it was the total cost of the sheet.
 
 /** Above this the price runs away (99 % = one hundred times the cost): treated as a typing mistake. */
 export const ESAGARA_MAX_PCT = 95;
@@ -162,9 +164,63 @@ export function allCosted(lines: { unitCost: MoneyIn | null }[]): boolean {
 
 /** New unit prices so the lines add up to `target`. With a cost on every product, each one takes the same Eságara
  *  over its own cost (price = its cost × target ÷ cost of all products), so the shared costs (shipping, duties…)
- *  are carried in proportion to what each product costs. Without that, the older rule (repriceLines). */
+ *  are carried in proportion to what each product costs. Without that, the older rule (repriceLines).
+ *  Used when a total is typed («Precio de venta»); an Eságara typed goes through pricesForEsagara. */
 export function repriceByCost(lines: { qty: number; unitPrice: MoneyIn; unitCost: MoneyIn | null }[], target: number): number[] {
   if (!allCosted(lines)) return repriceLines(lines, target);
   const base = lines.reduce((a, l) => a + Number(String(l.unitCost)) * l.qty, 0);
   return lines.map((l) => money2(((Number(String(l.unitCost)) * target) / base).toFixed(6)));
+}
+
+// ---------- The Eságara is earned on the product only (owner, 2026-12-29) ----------
+// «El Eságara SOLO se aplica sobre el precio unitario, que al multiplicarlo nos da el precio total. No debe ser
+// aplicado a nada más.» The Eságara typed on the sheet gives each product its price per unit: its unit cost ÷
+// (1 − Eságara %), to the cent; times the quantity, that is the product's total. Every other row of the sheet
+// (shipping, taxes, customs, packing, bank wire, other) is charged to the customer at what it costs us, with no
+// Eságara, and the credit in our favor is taken off those costs. So:
+//   sale        = Σ quantity × (unit cost ÷ (1 − Eságara)) + the costs that pass at cost
+//   Eságara %   = (sale − total cost) ÷ (sale − the costs that pass at cost)      ← measured on the product
+// SOLU still stores ONE price per unit, all-in (the product plus its part of those costs, to the cent), because
+// every other screen reads it that way; the customer's document takes that part off again (price-split.ts), so the
+// row of each product prints exactly unit cost ÷ (1 − Eságara).
+// Before that day the rule was price = TOTAL cost ÷ (1 − Eságara) (owner, 2026-11-19).
+
+/** What passes to the customer at cost: every cost of the sheet that is not the product (the credit already off). */
+export const passAtCost = (freightCost: MoneyIn, otherCosts: MoneyIn) => sumMoney([freightCost, otherCosts]);
+
+/** Each product's part of the costs that pass at cost, per unit and to the cent, by what each product costs.
+ *  0 for a product without a cost (and for every product when none has one). */
+export function passPerUnit(lines: { qty: number; unitCost: MoneyIn | null }[], pass: MoneyIn): number[] {
+  const cost = (l: { unitCost: MoneyIn | null }) => (l.unitCost == null ? 0 : Math.max(0, Number(String(l.unitCost))));
+  const base = lines.reduce((a, l) => a + cost(l) * Math.max(0, l.qty), 0);
+  const p = money2(pass);
+  return lines.map((l) => (base > 0 ? money2(((p * cost(l)) / base).toFixed(6)) : 0));
+}
+
+/** A product alone at an Eságara %: its unit cost (in the supplier's currency) put in USD ÷ (1 − %), to the cent. */
+export function aloneForEsagara(unitCost: MoneyIn, usdPerUnit: number | null | undefined, pct: number): number {
+  return money2(((Number(String(unitCost)) * (usdPerUnit && usdPerUnit > 0 ? usdPerUnit : 1)) / (1 - pct / 100)).toFixed(6));
+}
+
+/** The all-in unit prices an Eságara % gives: each product alone (aloneForEsagara) plus its part of the costs that
+ *  pass at cost. Null when the % is out of range or a product has no cost (then the total is spread: saleForEsagara). */
+export function pricesForEsagara(lines: { qty: number; unitCost: MoneyIn | null }[], usdPerUnit: number | null | undefined, pass: MoneyIn, pct: number | null | undefined): number[] | null {
+  if (pct == null || !Number.isFinite(pct) || pct < 0 || pct > ESAGARA_MAX_PCT || !allCosted(lines)) return null;
+  const per = passPerUnit(lines, pass);
+  return lines.map((l, n) => Math.max(0, money2((aloneForEsagara(l.unitCost!, usdPerUnit, pct) + per[n]).toFixed(6))));
+}
+
+/** The sale an Eságara % gives, as one total: the products ÷ (1 − %) plus what passes at cost. Null when it cannot
+ *  be worked out (no product cost, % out of range) or when it would not be a price (a credit bigger than the rest). */
+export function saleForEsagara(productUsd: MoneyIn, pass: MoneyIn, pct: number | null | undefined): number | null {
+  const goods = priceForEsagara(productUsd, pct);
+  if (goods == null) return null;
+  const sale = sumMoney([goods, pass]);
+  return sale > 0 ? sale : null;
+}
+
+/** Eságara % (two decimals) a sale leaves, measured on the product: (sale − total cost) ÷ (sale − what passes at
+ *  cost). Null without a product cost or when the sale does not even cover what passes at cost. */
+export function productEsagaraPct(sale: MoneyIn, productUsd: MoneyIn, pass: MoneyIn): number | null {
+  return money2(productUsd) > 0 ? esagaraPctOf(subMoney(sale, pass), productUsd) : null;
 }

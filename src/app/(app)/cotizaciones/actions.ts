@@ -14,8 +14,8 @@ import { quoteFloor } from "@/lib/esagara-gate";
 import { scopeState } from "@/lib/scope";
 import { costDrops } from "@/lib/esagara-rules";
 import { makeI18n } from "@/lib/i18n";
-import { money2, mulMoney, sumMoney } from "@/lib/money";
-import { allCosted, otherTotal, priceForEsagara, pricesKept, productRows, productsCost, repriceByCost, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
+import { money2, mulMoney, subMoney, sumMoney } from "@/lib/money";
+import { allCosted, otherTotal, passAtCost, pricesForEsagara, pricesKept, productRows, productsCost, repriceByCost, saleForEsagara, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
 import { syncItemPrices } from "@/lib/item-prices";
 import { clearQuoteAdjust } from "@/lib/quote-reminder";
 import { followsNeed, needNumber, needQuote, needSource, presentedMoment, sourceKey } from "@/lib/quote-options";
@@ -278,7 +278,8 @@ export async function saveCosts(id: string, fd: FormData) {
     { supplierCost: usdAfter, freightCost: num(fd, "freightCost") ?? 0, otherCosts: sumMoney([otherCosts, parts.credit]) },
   );
   if (drops.length && !txt(fd, "changeNote", 300)) back(id, "err=motivo-costo");
-  // The Eságara the person typed decides the price (owner, 2026-11-19): price = total cost ÷ (1 − Eságara %).
+  // The Eságara the person typed decides the price (owner, 2026-11-19), and it is earned on the product only
+  // (owner, 2026-12-29): each product = its unit cost ÷ (1 − Eságara %); every other cost passes at cost.
   // The box comes filled with the Eságara the prices already leave, so a sheet saved without touching it and
   // without changing a cost changes no price; a cost that moves keeps the Eságara and moves the price.
   // The quote's products follow the rows of the sheet: each keeps its cost, new rows are new products (their price
@@ -295,15 +296,19 @@ export async function saveCosts(id: string, fd: FormData) {
     ]);
   }
   const lines = await db.quoteLine.findMany({ where: { quoteId: id }, orderBy: { position: "asc" }, select: { id: true, qty: true, unitPrice: true, unitCost: true } });
-  const newCost = sumMoney([fxRate ? mulMoney(newSupplier, fxRate) : money2(newSupplier), num(fd, "freightCost") ?? 0, otherCosts]);
+  const productUsd = fxRate ? mulMoney(newSupplier, fxRate) : money2(newSupplier);
+  // What passes to the customer at cost: shipping, taxes, customs, packing, wire, other, less the credit.
+  const pass = passAtCost(num(fd, "freightCost") ?? 0, otherCosts);
   const wantPct = num(fd, "esagaraPct");
   // A price typed in «Precio de venta» is taken as typed (owner, 2026-12-11); otherwise the Eságara gives it.
   const typed = typedPrice(fd.get("priceBy"), fd.get("salePrice"));
-  const target = typed ?? priceForEsagara(newCost, wantPct);
+  const target = typed ?? saleForEsagara(productUsd, pass, wantPct);
   // The price also moves when a product has no price yet (a product just added) and every product has its cost.
   const waiting = allCosted(lines) && lines.some((l) => !(Number(l.unitPrice) > 0));
-  const reprice = target != null && lines.length > 0 && (typed != null ? typedPriceMoves(saleOf(lines), typed, waiting) : !pricesKept(saleOf(lines), newCost, wantPct!, waiting));
-  const prices = reprice ? repriceByCost(lines, target!) : [];
+  const reprice = target != null && lines.length > 0 && (typed != null ? typedPriceMoves(saleOf(lines), typed, waiting) : !pricesKept(subMoney(saleOf(lines), pass), productUsd, wantPct!, waiting));
+  // From the Eságara: each product alone plus its part of what passes at cost. From a typed total (or when a
+  // product has no cost of its own): the total spread over the products.
+  const prices = reprice ? (typed == null ? pricesForEsagara(lines, fxRate, pass, wantPct) : null) ?? repriceByCost(lines, target!) : [];
   await db.$transaction(lines.flatMap((l, n) => (reprice && prices[n] !== Number(l.unitPrice) ? [db.quoteLine.update({ where: { id: l.id }, data: { unitPrice: prices[n] } })] : [])));
   await db.quote.update({
     where: { id },
