@@ -15,8 +15,10 @@ import { EXPORT_DECLARATION_OVER, EXPORT_DECLARATION_USD, exportDeclarationMissi
 const OTHER = ["taxCost", "customsCost", "packingCost", "wireCost", "miscCost"];
 // The rows the Excel liquidador opened with an amount in (lib/liquidador.ts).
 const USUAL_ROWS = ["freightCost", "customsCost", "packingCost", "wireCost"] as const;
+// The rows the customer's document can name on a line of their own (lib/price-split).
+const SPLIT_ROWS = ["freightCost", "taxCost", "customsCost", "packingCost"] as const;
 
-type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number; /** what the product rows add up to at today's prices (0 = unknown), and whether one waits for its price */ rowsSale: number; waiting: boolean; /** the price typed in «Precio de venta» while that box decides (null = the Eságara decides) */ typed: number | null; /** what the product rows will add up to after saving, with unit prices to the cent (0 = not known) */ next: number; /** how the customer's document will show the price, as the product rows worked it out ("" = one all-in price) */ split: string };
+type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** shipping, taxes, customs or packing has an amount */ named: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number; /** what the product rows add up to at today's prices (0 = unknown), and whether one waits for its price */ rowsSale: number; waiting: boolean; /** the price typed in «Precio de venta» while that box decides (null = the Eságara decides) */ typed: number | null; /** what the product rows will add up to after saving, with unit prices to the cent (0 = not known) */ next: number; /** how the customer's document will show the price, as the product rows worked it out ("" = one all-in price) */ split: string };
 
 type SplitShown = { products: number; extras: { k: SplitKey; amount: number }[]; total: number; unit: number | null };
 
@@ -114,8 +116,8 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
       const rowsSale = Number(prod?.dataset.sale ?? 0) || 0;
       const waiting = prod?.dataset.waiting === "1";
       const after = Number(prod?.dataset.next ?? 0) || 0;
-      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, sup: sup / 100, customs: val("customsCost"), empty, rowsSale, waiting, typed, next: after, split: prod?.dataset.split ?? "" };
-      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty && o.rowsSale === next.rowsSale && o.waiting === next.waiting && o.typed === next.typed && o.next === next.next && o.split === next.split ? o : next));
+      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, named: SPLIT_ROWS.some((k) => val(k) > 0), sup: sup / 100, customs: val("customsCost"), empty, rowsSale, waiting, typed, next: after, split: prod?.dataset.split ?? "" };
+      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.named === next.named && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty && o.rowsSale === next.rowsSale && o.waiting === next.waiting && o.typed === next.typed && o.next === next.next && o.split === next.split ? o : next));
     };
     read();
     form.addEventListener("input", drive, true);
@@ -316,6 +318,10 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
           ) : (
             <span className="src">{oneLine
               ? t("Un solo precio por producto, con todo incluido. El PDF dice «El precio incluye» con los nombres de lo que cubre, sin valores.", "One price per product, everything included. The PDF says “Price includes” with the names of what it covers, without amounts.")
+              : price > 0 && v.named
+                ? v.costed
+                  ? t("Con estos valores no hay cómo separar el producto de lo demás (pasa, por ejemplo, cuando el crédito a favor cubre el producto): el PDF muestra un solo precio por producto, con todo incluido.", "With these amounts the product cannot be told apart from the rest (it happens, for example, when the credit in our favor covers the product): the PDF shows one all-in price per product.")
+                  : t("El desglose aparece cuando cada pieza tenga su costo: escríbelo arriba, en «Precio proveedor unit.». Mientras tanto, el PDF muestra un solo precio por producto, con todo incluido.", "The split shows once every piece has its cost: type it above, in “Supplier unit price”. Until then, the PDF shows one all-in price per product.")
               : price > 0
                 ? t("En la hoja no hay envío, impuestos, aduana ni empaque con valor: el PDF muestra un solo precio por producto. Cuando escribas alguno, sale en su propio renglón.", "The sheet has no shipping, taxes, customs or packing with an amount: the PDF shows one price per product. Once you type one, it gets a row of its own.")
                 : t("Aparece cuando haya un precio de venta.", "It shows once there is a sale price.")}</span>
