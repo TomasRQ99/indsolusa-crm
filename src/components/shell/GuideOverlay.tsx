@@ -46,7 +46,8 @@ function StepText({ text, onPick, lang = "ES" }: { text: string; onPick?: (label
     : <span key={k}>{p}</span>))}</>;
 }
 
-const nameOf = (el: HTMLElement) => { const raw = el instanceof HTMLInputElement ? el.value : (el.querySelector(".lbl") ?? el).textContent ?? ""; return raw.length > 90 ? "" : plain(raw).replace(/ \d+$/, ""); };
+/** A button with several lines of text says its name in `data-guide-name`. */
+const nameOf = (el: HTMLElement) => { const raw = el instanceof HTMLInputElement ? el.value : el.dataset.guideName ?? (el.querySelector(".lbl") ?? el).textContent ?? ""; return raw.length > 90 ? "" : plain(raw).replace(/ \d+$/, ""); };
 const isNamed = (text: string, p: string) => text === p || (text.startsWith(p + " ") && text.length <= p.length + 26);
 /** The closed section a control sits in (for a section title: the closed section around its own section). */
 const closedAround = (el: HTMLElement) => (el.matches("summary") ? el.parentElement?.parentElement?.closest<HTMLDetailsElement>("details:not([open])") : el.closest<HTMLDetailsElement>("details:not([open])")) ?? null;
@@ -174,14 +175,18 @@ export function GuideOverlay({ lang, path }: { lang: "ES" | "EN"; path: string }
       const els = Array.from(root.querySelectorAll<HTMLElement>("a, button, summary, [role=tab], input[type=submit]")).filter((el) => !el.closest(".guide"));
       const seen = els.map((el) => {
         // A menu entry carries a counter next to its name: read the name alone.
-        const raw = el instanceof HTMLInputElement ? el.value : (el.querySelector(".lbl") ?? el).textContent ?? "";
+        const raw = el instanceof HTMLInputElement ? el.value : el.dataset.guideName ?? (el.querySelector(".lbl") ?? el).textContent ?? "";
         return { el, text: raw.length > 90 ? "" : plain(raw).replace(/ \d+$/, "") };
       }).filter((x) => x.text);
       const whys = Array.from(root.querySelectorAll<HTMLElement>("[data-guide-for]"));
       const boxOf = (el: HTMLElement) => {
         if (typeof el.checkVisibility === "function" && !el.checkVisibility()) return null;
+        if (el.closest("[inert]")) return null; // a panel that is hidden at the side of the window
         const r = el.getBoundingClientRect();
         if (r.width < 6 || r.height < 6) return null;
+        // Behind the cost sheet's tools panel: it is on the page, but nobody can see it or press it.
+        const cover = document.querySelector(".stl-panel.on");
+        if (cover && !cover.contains(el)) { const c = cover.getBoundingClientRect(); if (r.left + r.width / 2 > c.left && r.top + r.height / 2 > c.top) return null; }
         const fixed = !!el.closest(".hdr, .side, .bottombar, .drawer");
         if (!fixed && r.top < 52) return { r, inView: false }; // under the top bar
         if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return { r, inView: false };
@@ -220,7 +225,7 @@ export function GuideOverlay({ lang, path }: { lang: "ES" | "EN"; path: string }
         }
         // The page itself says why this button is not here for this case.
         if (!found) {
-          const why = whys.find((w) => plain(w.dataset.guideFor ?? "") === label.p);
+          const why = whys.find((w) => plain(inLang(w.dataset.guideFor ?? "", lang)) === label.p);
           if (why) {
             found = true;
             const txt = (why.textContent ?? "").trim();
@@ -299,7 +304,7 @@ export function GuideOverlay({ lang, path }: { lang: "ES" | "EN"; path: string }
     // After this click is over: the page closes its pop-up sections on any click outside them, this one included.
     window.setTimeout(() => {
     const cands = Array.from(root.querySelectorAll<HTMLElement>("a, button, summary, [role=tab], input[type=submit]")).filter((el) => !el.closest(".guide") && isNamed(nameOf(el), p));
-    let el: HTMLElement | null = cands.find((c) => !closedAround(c) && (typeof c.checkVisibility !== "function" || c.checkVisibility())) ?? null;
+    let el: HTMLElement | null = cands.find((c) => !closedAround(c) && !c.closest("[inert]") && (typeof c.checkVisibility !== "function" || c.checkVisibility())) ?? null;
     if (!el) {
       // Only inside closed sections: open the way to it (a plain "Guardar" only when one section holds it).
       const closed = cands.filter((c) => closedAround(c));
@@ -309,7 +314,7 @@ export function GuideOverlay({ lang, path }: { lang: "ES" | "EN"; path: string }
       }
     }
     if (!el) {
-      const why = Array.from(root.querySelectorAll<HTMLElement>("[data-guide-for]")).find((w) => plain(w.dataset.guideFor ?? "") === p);
+      const why = Array.from(root.querySelectorAll<HTMLElement>("[data-guide-for]")).find((w) => plain(inLang(w.dataset.guideFor ?? "", lang)) === p);
       (why?.closest<HTMLElement>("[data-guide-block]") ?? why?.parentElement)?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }

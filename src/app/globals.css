@@ -1846,6 +1846,15 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--brand); f
 .liq-prow input[readonly] { background: transparent; color: var(--ink-2); }
 .liq-n { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .liq-lt.calc { color: var(--brand); font-weight: 600; }
+.liq-lt small.liq-all { display: block; font-family: var(--font-sans, inherit); font-size: 11px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+/* How the customer's document shows the price: the product alone and a row for each of shipping, duties and packing. */
+.liq-pdf { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; background: var(--surface); scroll-margin-top: 90px; }
+.liq-pdf ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-width: 460px; }
+.liq-pdf li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.liq-pdf li small { display: block; font-size: 11px; color: var(--ink-2); }
+.liq-pdf li.tot { border-top: 1px solid var(--line); padding-top: 4px; margin-top: 2px; font-weight: 600; }
+.liq-pdf label.liq-one { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.liq-pdf label.liq-one input { width: auto; flex: none; margin: 0; }
 .liq-prod-f { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .liq-prod-f .grow { flex: 1; }
 .liq-sum { font-size: 13px; }
@@ -4359,3 +4368,76 @@ ul.cancel-has { display: grid; gap: 6px; margin: 0 0 6px; padding-left: 16px; li
 .wr-talk label.wr-pt input { width: auto; flex: none; margin-top: 3px; }
 .wr-talk label.wr-pt > span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .wr-rec dl { grid-template-columns: minmax(0, 1fr); gap: 2px 0; } .wr-rec dd { margin-bottom: 8px; } .wr-t { font-size: 12px; } }
+
+/* «Herramientas» of the cost sheet (SheetTools.tsx): the DHL calculator, the duties check and the market-price
+   research in one panel at the right of the window. It is drawn inside the sheet's form and only placed at the side. */
+.stl-bar { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--bg); scroll-margin-top: 90px; }
+.stl-bar-t { display: flex; flex-direction: column; gap: 1px; flex: 1 1 260px; min-width: 0; }
+.stl-bar-t b { font-size: 13px; }
+.stl-tab { position: fixed; right: 0; top: 34%; z-index: 39; writing-mode: vertical-rl; min-height: 0; padding: 14px 7px; gap: 8px; border-radius: 8px 0 0 8px; border-right: 0; font-size: 12.5px; letter-spacing: 0.02em; box-shadow: -4px 4px 16px rgba(15, 27, 45, 0.22); }
+.stl-tab:not(:disabled):active { transform: none; }
+.stl-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.stl-dot.is-done { background: var(--ok); }
+.stl-dot.is-run { width: 10px; height: 10px; border: 2px solid var(--line-strong); border-top-color: var(--brand); animation: wl-spin 0.9s linear infinite; }
+.stl-tab .stl-dot.is-done { background: #8ff0b8; }
+.stl-tab .stl-dot.is-run { border-color: rgba(255, 255, 255, 0.4); border-top-color: #fff; }
+.stl-panel { position: fixed; top: var(--hh, 56px); right: 0; bottom: 0; z-index: 40; width: min(720px, 100vw); display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line-strong); box-shadow: -16px 0 40px rgba(15, 27, 45, 0.18); transform: translateX(105%); visibility: hidden; transition: transform 0.2s ease-out, visibility 0s linear 0.2s; outline: none; }
+.stl-panel.on { transform: none; visibility: visible; transition: transform 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .stl-panel, .stl-panel.on { transition: none; } .stl-dot.is-run { animation: none; } }
+.stl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 4px solid var(--brand); border-bottom: 1px solid var(--line); background: var(--brand-soft); }
+.stl-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stl-head b { font-size: 16px; line-height: 22px; }
+button.stl-x { flex: none; width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 22px; font-weight: 400; line-height: 1; }
+button.stl-x:hover { background: var(--surface-sunken); }
+.stl-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 96px; display: flex; flex-direction: column; gap: 10px; }
+.stl-tool { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; flex: none; }
+.stl-tool.open { border-color: var(--brand-line); box-shadow: 0 0 0 2px var(--brand-soft); }
+button.stl-opt { display: flex; align-items: flex-start; justify-content: flex-start; gap: 10px; width: 100%; min-height: 0; padding: 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-weight: 400; text-align: left; white-space: normal; }
+button.stl-opt:hover { background: var(--bg); }
+button.stl-opt:not(:disabled):active { transform: none; }
+.stl-ic { flex: none; width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-size: 15px; }
+.stl-tool.ai .stl-ic { background: var(--ai-soft); color: var(--ai); }
+.stl-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.stl-t b { font-size: 14px; line-height: 20px; }
+.stl-t small { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.stl-t small.stl-st { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.stl-st.is-done { color: var(--ok); }
+.stl-st.is-fail { color: var(--risk); }
+.stl-go { flex: none; align-self: center; font-size: 12px; font-weight: 600; line-height: 16px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--brand); background: var(--brand); color: var(--on-brand); }
+.stl-tool.open .stl-go { background: var(--surface); color: var(--ink-2); border-color: var(--line-strong); }
+fieldset.stl-in { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px; min-width: 0; }
+fieldset.stl-in[hidden] { display: none; }
+.liq-mkt { margin-top: 2px; font-size: 12px; line-height: 17px; }
+.liq-mkt button.linkish, .liq-name small button.linkish { font-size: inherit; }
+/* Inside the panel the DHL boxes table has less room than it had on the sheet. */
+.stl-panel .dhl-t th { white-space: normal; vertical-align: bottom; }
+.stl-panel .dhl-t td input { width: 64px; padding-left: 6px; padding-right: 6px; }
+@media (max-width: 720px) { .stl-panel { top: 0; z-index: 46; } .stl-body { padding-bottom: 120px; } }
+/* The Need's sheet has two columns: on a phone they must fit the screen (they pushed the page 10 px sideways, and the panel with it). */
+@media (max-width: 720px) { .liq-grid.two { grid-template-columns: minmax(0, 1fr) 120px; } }
+
+/* «Investigar el precio de mercado» (PriceStudy.tsx) */
+.pst .duty-q label.pst-wide { grid-column: 1 / -1; }
+.pst-piece { font-size: 13px; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.pst-tw { overflow-x: auto; }
+.pst-t { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 17px; }
+.pst-t th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink-2); padding: 6px 8px; border-bottom: 1px solid var(--line-strong); white-space: normal; vertical-align: bottom; }
+.pst-t td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.pst-t th.r, .pst-t td.r { text-align: right; }
+.pst-t td.r { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pst-t td small { display: block; font-size: 11px; line-height: 15px; color: var(--ink-2); white-space: normal; font-family: var(--font-sans), sans-serif; }
+.pst-t td.neg { color: var(--risk); }
+.pst-t tfoot td { background: var(--brand-soft); border-bottom-color: var(--surface); }
+.pst-t tfoot tr:first-child td { border-top: 2px solid var(--line-strong); }
+.pst-kind { font-weight: 600; color: var(--ink); }
+.pst-kind.low_cost { color: var(--attn); }
+.pst-rec { display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--ai); border-radius: 8px; padding: 12px; background: var(--surface); }
+.pst-rec-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pst-rec-h b { font-size: 15px; line-height: 21px; }
+.pst-leaves { font-size: 13px; font-weight: 600; }
+.pst-aim { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.pst .pst-aim label, .jw .jform .pst .pst-aim label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); flex: 0 1 230px; }
+.pst-aim input { width: 100%; text-align: right; }
+.pst-aim-pct { font-size: 13px; font-weight: 600; padding-bottom: 8px; min-width: 110px; }
+.pst-aim-pct.neg { color: var(--risk); }
+.pst .note ul, .pst .duty-res > .src ul { margin: 4px 0 0; padding-left: 18px; }

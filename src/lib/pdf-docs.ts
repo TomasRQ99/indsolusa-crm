@@ -85,6 +85,9 @@ type Common = {
   billTo: string;
   shipTo: string;
   lines: DocLine[];
+  /** The same lines shown split (price-split.ts): the product alone on each row, then one row for each of
+   *  shipping, duties and taxes, customs and packing. Absent = one all-in price per row, as before. */
+  split?: { lines: { unit: number; total: number }[]; extras: { label: string; amount: number }[] } | null;
 };
 export type QuoteDoc = Common & {
   kind: "quote";
@@ -210,9 +213,11 @@ export async function renderDoc(rawDoc: QuoteDoc | InvoiceDoc): Promise<Buffer> 
   let sum = 0;
   const dm = doc.kind === "quote" ? doc.money : undefined;
   const cur = dm?.currency ?? "USD";
+  // A split only when it covers every row (it is made from these same lines).
+  const split = doc.split && doc.split.lines.length === doc.lines.length && doc.split.extras.length ? doc.split : null;
   for (const [n, l] of doc.lines.entries()) {
-    const unit = dm ? dm.lines[n].unit : l.unitPrice;
-    const total = dm ? dm.lines[n].total : lineAmount(l.qty, l.unitPrice);
+    const unit = split ? split.lines[n].unit : dm ? dm.lines[n].unit : l.unitPrice;
+    const total = split ? split.lines[n].total : dm ? dm.lines[n].total : lineAmount(l.qty, l.unitPrice);
     sum = sumMoney([sum, total]);
     font(false).fontSize(9);
     const cells = [String(l.qty), l.code ?? "", l.description, docMoney(unit, doc.lang, cur), docMoney(total, doc.lang, cur)];
@@ -220,6 +225,18 @@ export async function renderDoc(rawDoc: QuoteDoc | InvoiceDoc): Promise<Buffer> 
     if (y + h > bottom - 120) { pdf.addPage(); y = 48; header(); font(false).fontSize(9); }
     let x = left;
     cells.forEach((c, n) => { pdf.fillColor(INK).text(c, x + 5, y + 5, { width: cols[n].w - 10, align: cols[n].align }); x += cols[n].w; });
+    y += h;
+    pdf.moveTo(left, y).lineTo(right, y).lineWidth(0.4).strokeColor(RULE).stroke();
+  }
+  // The rows of the split: shipping, duties and taxes, customs, packing. One amount each, no quantity.
+  for (const x of split?.extras ?? []) {
+    sum = sumMoney([sum, x.amount]);
+    font(false).fontSize(9);
+    const descW = cols[2].w + cols[3].w - 10;
+    const h = pdf.heightOfString(x.label, { width: descW }) + 10;
+    if (y + h > bottom - 120) { pdf.addPage(); y = 48; header(); font(false).fontSize(9); }
+    pdf.fillColor(INK).text(x.label, left + cols[0].w + cols[1].w + 5, y + 5, { width: descW });
+    pdf.text(docMoney(x.amount, doc.lang, cur), right - cols[4].w + 5, y + 5, { width: cols[4].w - 10, align: "right" });
     y += h;
     pdf.moveTo(left, y).lineTo(right, y).lineWidth(0.4).strokeColor(RULE).stroke();
   }
@@ -254,7 +271,8 @@ export async function renderDoc(rawDoc: QuoteDoc | InvoiceDoc): Promise<Buffer> 
   pdf.moveTo(left, y).lineTo(right, y).lineWidth(0.6).strokeColor(RULE).stroke();
   y += 10;
   if (doc.kind === "quote") {
-    if (doc.includes) term(T.includes, doc.includes);
+    // With the split printed above, the amounts already say what the price covers.
+    if (doc.includes && !split) term(T.includes, doc.includes);
     term(T.lead, leadText(doc.leadMinDays, doc.leadMaxDays, doc.date, doc.lang));
     term(T.ship, doc.incoterm ?? "—");
     term(T.pay, doc.paymentTerms ?? "—");

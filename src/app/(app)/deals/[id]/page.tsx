@@ -52,14 +52,14 @@ import { CostFxFields } from "@/components/CostFxFields";
 import { stepNeeds } from "@/lib/step-needs";
 import { COST_LINES, costDetail, esagaraPctOf, productsCost, seedUnitCosts } from "@/lib/cost-lines";
 import { ProductRows } from "@/components/ProductRows";
-import { DutyCheck } from "@/components/DutyCheck";
+import { SheetTools } from "@/components/SheetTools";
 import { SheetAiFill } from "@/components/SheetAiFill";
 import { dutyBlock } from "@/lib/duty-check";
+import { priceBlock } from "@/lib/price-study";
 import { TariffCheck } from "@/components/TariffCheck";
 import { tariffBlock } from "@/lib/tariff-check";
 import { studyGlance } from "@/lib/purchase-study";
 import { SagrilaftNote } from "@/components/Sagrilaft";
-import { DhlCalc } from "@/components/DhlCalc";
 import { dhlBlock } from "@/lib/dhl-store";
 import { quoteAdjustPending } from "@/lib/quote-reminder";
 import { NeedQuotes } from "@/components/NeedQuotes";
@@ -133,6 +133,8 @@ export default async function JourneyPage({
   // "Calcular impuestos con IA" on the cost sheet: today's saved values and the last check of this Need.
   const duty = tab === "source" && editable ? await dutyBlock(deal.id) : null;
   const dhl = tab === "source" && editable ? await dhlBlock(deal.id) : null;
+  // «Investigar el precio de mercado»: the saved pieces and the last research of this Need.
+  const price = tab === "source" && editable ? await priceBlock(deal.id) : null;
   // Localizar (owner, 2026-12-07): the purchase market study in one line, and the tariff heading and restrictions check.
   const [study, tariff] = tab === "locate" ? await Promise.all([studyGlance(deal.id), tariffBlock(deal.id)]) : [null, null];
   const self = `/deals/${deal.id}`;
@@ -860,6 +862,8 @@ export default async function JourneyPage({
                 <b>{t("Liquidación de costos", "Cost settlement")}</b>
                 <span className="src">{t("La primera cuenta de lo que cuesta traerlo, en USD. Primero los productos, uno por fila, con lo que cobra el proveedor por cada uno; después los costos de traerlos. Lo que no sepas todavía se deja en 0. Abajo escribes la Eságara que quieres ganar y SOLU calcula el precio de venta; si ya sabes el precio, lo escribes en «Precio de venta» y SOLU calcula la Eságara. Al preparar la cotización, esta hoja pasa completa y allá se afina (moneda del proveedor, de dónde sale cada valor).", "The first estimate of what it costs to bring it, in USD. First the products, one per row, with what the supplier charges for each; then the costs of bringing them. Leave at 0 what you don't know yet. Below you type the Eságara you want to earn and SOLU calculates the sale price; if you already know the price, you type it under “Sale price” and SOLU calculates the Eságara. When the quote is prepared, this sheet carries over and is refined there (supplier currency, where each amount comes from).")}</span>
               </div>
+              {/* The DHL calculator, the duties check and the market-price research: one panel at the right of the window. */}
+              <SheetTools lang={user.lang} dealId={deal.id} saveLabel={t("Guardar fuente", "Save source")} canSettings={canFinance(user)} dhl={dhl} duty={duty} price={price} />
               {(() => {
                 // One row per product: what the supplier charges for each. Products saved with only a total get it spread.
                 const seed = seedUnitCosts(deal.items, deal.costCurrency !== "USD" && deal.supplierCostNative != null ? deal.supplierCostNative : deal.supplierCost);
@@ -880,23 +884,20 @@ export default async function JourneyPage({
               <div className="liq-grid two">
                 <div className="liq-wide"><CostFxFields lang={user.lang} currency={deal.costCurrency} rate={deal.costFxRate ? Number(deal.costFxRate) : null} source={deal.costFxSource} /></div>
               </div>
-              {/* Outside the narrow two-column grid: the calculator needs the full width of the sheet for its boxes table. */}
-              {dhl && <div className="liq-wide"><DhlCalc lang={user.lang} dealId={deal.id} block={dhl} saveLabel={t("Guardar fuente", "Save source")} canSettings={canFinance(user)} /></div>}
               <div className="liq-grid two">
-                <label htmlFor="dl-freightCost" className="liq-name">{t("Envío", "Shipping")}<small>{t("transporte hasta el cliente", "transport to the customer")}</small></label>
+                <label htmlFor="dl-freightCost" className="liq-name">{t("Envío", "Shipping")}<small>{t("transporte hasta el cliente", "transport to the customer")}{dhl && <> · <button type="button" className="linkish" data-sheet-tool="dhl">{t("Calculadora DHL", "DHL calculator")}</button></>}</small></label>
                 <input id="dl-freightCost" className="liq-val" name="freightCost" type="number" min="0" step="0.01" defaultValue={Number(deal.freightCost)} />
                 <label htmlFor="dl-transitDays" className="liq-name">{t("Días de transporte", "Transit days")}<small>{t("cuántos días viaja la mercancía; no es un costo", "how many days the goods travel; not a cost")}</small></label>
                 <input id="dl-transitDays" className="liq-val" name="transitDays" type="number" min="0" max="365" step="1" defaultValue={deal.transitDays ?? ""} />
-                {duty && <div className="liq-wide"><DutyCheck lang={user.lang} dealId={deal.id} values={duty.values} last={duty.last} defaults={duty.defaults} saveLabel={t("Guardar fuente", "Save source")} /></div>}
                 {COST_LINES.flatMap((c) => [
-                  <label key={`${c.k}-l`} htmlFor={`dl-${c.name}`} className="liq-name">{t(c.es, c.en)}<small>{t(c.hintEs, c.hintEn)}</small></label>,
+                  <label key={`${c.k}-l`} htmlFor={`dl-${c.name}`} className="liq-name">{t(c.es, c.en)}<small>{t(c.hintEs, c.hintEn)}{c.k === "tax" && duty && <> · <button type="button" className="linkish" data-sheet-tool="duty">{t("Calcular impuestos con IA", "Calculate taxes with AI")}</button></>}</small></label>,
                   <input key={`${c.k}-v`} id={`dl-${c.name}`} className="liq-val" name={c.name} type="number" min="0" step="0.01" defaultValue={Math.max(0, costDetail(deal)[c.k])} />,
                 ])}
                 <label htmlFor="dl-creditAmount" className="liq-name minus">{t("Crédito a favor", "Credit in our favor")}<small>{t("saldo a favor con el proveedor o el transportador: se resta", "balance in our favor with the supplier or the carrier: subtracted")}</small></label>
                 <input id="dl-creditAmount" className="liq-val" name="creditAmount" type="number" min="0" step="0.01" defaultValue={Number(deal.creditAmount)} />
                 <label className="liq-wide plain">{t("¿De dónde sale el crédito a favor? (solo si escribiste uno)", "Where does the credit come from? (only if you typed one)")}<input name="creditSrc" maxLength={200} defaultValue={deal.creditSrc ?? ""} placeholder={t("Nota crédito, saldo con el transportador…", "Credit note, balance with the carrier…")} /></label>
               </div>
-              <CostTotal lang={user.lang} sale={Number(deal.amount)} pct={subMoney(deal.amount, J.eg.value) > 0 ? esagaraPctOf(deal.amount, subMoney(deal.amount, J.eg.value)) : null} lines={deal.items.length || 1} fixed={!!deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST"} saved={{ supplier: 0, freight: 0, other: 0 }} note={null} askAlways={false} noPriceOk savedNoPrice={subMoney(deal.amount, J.eg.value) > 0 && !(Number(deal.amount) > 0)} />
+              <CostTotal lang={user.lang} sale={Number(deal.amount)} pct={subMoney(deal.amount, J.eg.value) > 0 ? esagaraPctOf(deal.amount, subMoney(deal.amount, J.eg.value)) : null} lines={deal.items.length || 1} fixed={!!deal.quoteSentAt || deal.stage === "WON" || deal.stage === "LOST"} saved={{ supplier: 0, freight: 0, other: 0 }} note={null} askAlways={false} noPriceOk savedNoPrice={subMoney(deal.amount, J.eg.value) > 0 && !(Number(deal.amount) > 0)} priceTool={!!price} />
             </div>
             <button type="submit">{t("Guardar fuente", "Save source")}</button>
           </form>

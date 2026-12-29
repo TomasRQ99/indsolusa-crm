@@ -29,14 +29,15 @@ import { marketRate, rateSourceText } from "@/lib/fx-market";
 import { CostFxFields } from "@/components/CostFxFields";
 import { CostTotal } from "@/components/CostTotal";
 import { ProductRows } from "@/components/ProductRows";
-import { DutyCheck } from "@/components/DutyCheck";
+import { SheetTools } from "@/components/SheetTools";
 import { SheetAiFill } from "@/components/SheetAiFill";
 import { dutyBlock } from "@/lib/duty-check";
-import { DhlCalc } from "@/components/DhlCalc";
+import { priceBlock } from "@/lib/price-study";
 import { dhlBlock } from "@/lib/dhl-store";
 import { Info } from "@/components/Info";
 import { OpenOnLand } from "@/components/OpenOnLand";
-import { COST_LINES, costDetail, esagaraPctOf, priceIncludes, productsCost, seedUnitCosts } from "@/lib/cost-lines";
+import { COST_LINES, costDetail, esagaraPctOf, productsCost, seedUnitCosts } from "@/lib/cost-lines";
+import { applySplit, quoteSnap, splitLabel } from "@/lib/price-split";
 import { COST_STATUS, costStatusOf, quoteDiff, weakest, type QV } from "@/lib/proposal-rules";
 import { closedAs, liveOptions, sourceShort } from "@/lib/quote-options";
 
@@ -73,8 +74,19 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   // "Calcular impuestos con IA" on the cost sheet of a draft: this quote's saved values and the Need's last check.
   const duty = editable && draft ? await dutyBlock(q.dealId, q.id) : null;
   const dhl = editable && draft ? await dhlBlock(q.dealId, q.id) : null;
+  // «Investigar el precio de mercado»: this quote's saved pieces and the last research of its sheet.
+  const price = editable && draft ? await priceBlock(q.dealId, q.id) : null;
   const docView = await quoteDocView(q, q.deal.sellerKey);
   const poCop = docView.money.currency === "COP";
+  // How the customer's document shows the price (owner, 2026-12-29): the product alone on each row and the shipping,
+  // duties and packing on rows of their own. A draft shows today's sheet; a presented quote, what was frozen with it.
+  const splitView = applySplit(q.lines.map((l, n) => ({ qty: l.qty, unit: docView.money.lines[n].unit, total: docView.money.lines[n].total })), quoteSnap(q), docView.money.currency);
+  const docN = (v: number) => (poCop ? new Intl.NumberFormat(user.lang === "EN" ? "en-US" : "es-CO", { maximumFractionDigits: 0 }).format(v) : i.n2(v));
+  const docLangKey = user.lang === "EN" ? "EN" as const : "ES" as const;
+  // The split in one line, for the team: what each row of the customer's document adds up to.
+  const splitText = splitView
+    ? `${q.lines.length === 1 ? t("producto", "product") : t("productos", "products")} ${docView.money.currency} ${docN(splitView.products)}${splitView.extras.map((x) => ` · ${splitLabel(x.k, docLangKey).toLowerCase()} ${docN(x.amount)}`).join("")} · total ${docN(splitView.total)}`
+    : null;
   const siblings = d.quotes.filter((x) => x.number === q.number);
   const latest = siblings[siblings.length - 1];
   // Other quotes of this Need still open (or accepted): options from other sources the customer may receive.
@@ -397,6 +409,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <b>{t("Liquidación de costos", "Cost settlement")}</b>
           <span className="src">{t("Primero los productos, uno por fila, con lo que cobra el proveedor por cada uno; después los costos de traerlos, cada uno en su fila (lo que no aplique se deja en 0). Abajo escribes la Eságara que quieres ganar y SOLU calcula el precio de venta mientras escribes; si ya sabes el precio, lo escribes en «Precio de venta» y SOLU calcula la Eságara.", "First the products, one per row, with what the supplier charges for each; then the costs of bringing them, each on its row (leave at 0 what doesn't apply). Below you type the Eságara you want to earn and SOLU calculates the sale price as you type; if you already know the price, you type it under “Sale price” and SOLU calculates the Eságara.")}</span>
         </div>
+        {/* The DHL calculator, the duties check and the market-price research: one panel at the right of the window. */}
+        <SheetTools lang={user.lang} dealId={q.dealId} quoteId={q.id} saveLabel={t("Guardar costos", "Save costs")} canSettings={canFinance(user)} dhl={dhl} duty={duty} price={price} />
         <div className="liq-wide"><SheetAiFill lang={user.lang} dealId={q.dealId} saveLabel={t("Guardar costos", "Save costs")} /></div>
         <ProductRows lang={user.lang} what="quote" items={prodRows} seeded={prodSeed.seeded} />
         <div className="liq-grid">
@@ -407,8 +421,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <input className="liq-src" name="supplierSrc" maxLength={200} defaultValue={q.supplierSrc ?? ""} aria-label={`${srcLabel}: ${t("producto", "product")}`} placeholder={t("Proforma, correo del proveedor…", "Proforma, supplier email…")} />
           <div className="liq-wide"><CostFxFields lang={user.lang} currency={q.costCurrency} rate={q.fxRate ? Number(q.fxRate) : null} source={q.fxSource} /></div>
 
-          {dhl && <div className="liq-wide"><DhlCalc lang={user.lang} dealId={q.dealId} quoteId={q.id} block={dhl} saveLabel={t("Guardar costos", "Save costs")} canSettings={canFinance(user)} /></div>}
-          <label htmlFor="lq-freightCost" className="liq-name">{t("Envío", "Shipping")}<small>{t("transporte hasta el cliente, en USD", "transport to the customer, in USD")}</small></label>
+          <label htmlFor="lq-freightCost" className="liq-name">{t("Envío", "Shipping")}<small>{t("transporte hasta el cliente, en USD", "transport to the customer, in USD")}{dhl && <> · <button type="button" className="linkish" data-sheet-tool="dhl">{t("Calculadora DHL", "DHL calculator")}</button></>}</small></label>
           <input id="lq-freightCost" className="liq-val" name="freightCost" type="number" step="0.01" min="0" defaultValue={Number(q.freightCost)} />
           <input className="liq-src" name="freightSrc" maxLength={200} defaultValue={q.freightSrc ?? ""} aria-label={`${srcLabel}: ${t("envío", "shipping")}`} placeholder={t("Cotización de DHL, transportador…", "DHL quote, carrier…")} />
 
@@ -416,9 +429,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <input id="lq-transitDays" className="liq-val" name="transitDays" type="number" step="1" min="0" max="365" defaultValue={q.transitDays ?? ""} />
           <span className="liq-src src">{t("días · no es un costo", "days · not a cost")}</span>
 
-          {duty && <div className="liq-wide"><DutyCheck lang={user.lang} dealId={q.dealId} quoteId={q.id} values={duty.values} last={duty.last} defaults={duty.defaults} saveLabel={t("Guardar costos", "Save costs")} /></div>}
           {COST_LINES.flatMap((c, n) => [
-            <label key={`${c.k}-l`} htmlFor={`lq-${c.name}`} className="liq-name">{t(c.es, c.en)}<small>{t(c.hintEs, c.hintEn)}, {t("en USD", "in USD")}</small></label>,
+            <label key={`${c.k}-l`} htmlFor={`lq-${c.name}`} className="liq-name">{t(c.es, c.en)}<small>{t(c.hintEs, c.hintEn)}, {t("en USD", "in USD")}{c.k === "tax" && duty && <> · <button type="button" className="linkish" data-sheet-tool="duty">{t("Calcular impuestos con IA", "Calculate taxes with AI")}</button></>}</small></label>,
             <input key={`${c.k}-v`} id={`lq-${c.name}`} className="liq-val" name={c.name} type="number" step="0.01" min="0" defaultValue={Math.max(0, det[c.k])} />,
             ...(n === 0 ? [
               <div key="osrc" className="liq-src liq-span">
@@ -432,12 +444,11 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <input id="lq-creditAmount" className="liq-val" name="creditAmount" type="number" step="0.01" min="0" defaultValue={det.credit} />
           <input className="liq-src" name="creditSrc" maxLength={200} defaultValue={q.creditSrc ?? ""} aria-label={`${srcLabel}: ${t("crédito a favor", "credit in our favor")}`} placeholder={t("Nota crédito, saldo con el transportador…", "Credit note, balance with the carrier…")} />
         </div>
-        <CostTotal lang={user.lang} sale={B.sale} pct={B.cost > 0 ? esagaraPctOf(B.sale, B.cost) : null} lines={q.lines.length} threshold={policy.threshold} saved={{ supplier: cur.supplier, freight: cur.freight, other: otherGross }} note={q.changeNote} askAlways={q.rev > 0} />
+        <CostTotal lang={user.lang} sale={B.sale} pct={B.cost > 0 ? esagaraPctOf(B.sale, B.cost) : null} lines={q.lines.length} threshold={policy.threshold} saved={{ supplier: cur.supplier, freight: cur.freight, other: otherGross }} note={q.changeNote} askAlways={q.rev > 0} splitChoice={q.priceSplit} priceTool={!!price} />
         <div className="liq-foot">
           <button type="submit">{t("Guardar costos", "Save costs")}</button>
           <span className="src">{t("Al guardar, SOLU guarda los productos de las filas y le pone a cada uno su precio de venta según la Eságara o el precio de venta que escribiste.", "On save, SOLU saves the products of the rows and gives each one its sale price from the Eságara or the sale price you typed.")}</span>
         </div>
-        <p className="small" style={{ margin: 0 }}>{t("En el PDF del cliente", "On the customer's PDF")}: <b>{t("El precio incluye", "Price includes")}:</b> {priceIncludes(q, user.lang === "EN" ? "EN" : "ES")}. <span className="src">{t("Sale de los costos de esta hoja que tienen valor. El cliente ve los nombres, nunca nuestros costos ni la Eságara.", "It comes from the costs on this sheet that have an amount. The customer sees the names, never our costs or the Eságara.")}</span></p>
       </form>
     );
     return (
@@ -612,14 +623,15 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       <div className="jbh"><b>{t("PRODUCTOS EN EL DOCUMENTO", "PRODUCTS ON THE DOCUMENT")} · {q.lines.length}</b><span className="grow" /><span className="src">Total USD {i.n2(B.sale)}</span></div>
       <div className="tscroll">
         <table>
-          <thead><tr><th>{t("Cant.", "Qty")}</th><th>{t("Código", "Code")}</th><th>{t("Descripción", "Description")}</th><th className="n">{t("Costo unit. (interno)", "Unit cost (internal)")}{q.costCurrency !== "USD" ? ` ${q.costCurrency}` : ""}</th><th className="n">{t("Precio unit.", "Unit price")}</th><th className="n">Total</th>{editable && draft && <th />}</tr></thead>
+          <thead><tr><th>{t("Cant.", "Qty")}</th><th>{t("Código", "Code")}</th><th>{t("Descripción", "Description")}</th><th className="n">{t("Costo unit. (interno)", "Unit cost (internal)")}{q.costCurrency !== "USD" ? ` ${q.costCurrency}` : ""}</th><th className="n">{splitView ? t("Precio unit. con todo", "Unit price, all-in") : t("Precio unit.", "Unit price")}</th><th className="n">Total</th>{splitView && <th className="n">{t("En el PDF: la pieza sola", "On the PDF: the piece alone")}{poCop ? " · COP" : ""}</th>}{editable && draft && <th />}</tr></thead>
           <tbody>
-            {q.lines.map((l) => (
+            {q.lines.map((l, ln) => (
               <tr key={l.id}>
                 <td className="val">{l.qty}</td><td className="mono small">{l.code ?? "—"}</td><td>{l.description}</td>
                 <td className="n val">{l.unitCost != null ? i.n2(l.unitCost) : draft ? <a className="attn-t small" href="#productos-costo">{t("sin costo", "no cost")}</a> : "—"}</td>
                 <td className={`n val${Number(l.unitPrice) <= 0 ? " attn-t" : ""}`}>{Number(l.unitPrice) > 0 ? i.n2(l.unitPrice) : t("sin precio", "no price")}</td>
                 <td className="n val">{i.n2(lineAmount(l.qty, l.unitPrice))}</td>
+                {splitView && <td className="n val">{docN(splitView.lines[ln].unit)}</td>}
                 {editable && draft && (
                   <td className="nowrap">
                     <QA label={t("Editar", "Edit")} right>
@@ -638,6 +650,13 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           </tbody>
         </table>
       </div>
+      {splitView && (
+        <p className="small" id="desglose-documento" style={{ margin: "10px 0 0" }}>
+          <b>{t("En el PDF del cliente el precio sale desglosado", "On the customer's PDF the price is split")}:</b>{" "}
+          {splitText}.{" "}
+          <span className="src">{t("Esta tabla guarda el precio con todo incluido, como lo lee el resto de SOLU. En el PDF cada pieza sale sola y el envío, los impuestos y el empaque van en su propio renglón, todos con la misma Eságara. Se cambia en la Liquidación de costos.", "This table keeps the all-in price, as the rest of SOLU reads it. On the PDF each piece comes alone and the shipping, the taxes and the packing go on rows of their own, all with the same Eságara. It is changed on the Cost settlement.")}</span>
+        </p>
+      )}
       {editable && draft && (
         <details style={{ marginTop: 10 }}>
           <summary>{t("Agregar producto", "Add product")}</summary>
@@ -826,15 +845,22 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               <QA label={t("Llegó la PO · registrarla", "PO arrived · record it")} wide right open={sp.abrir === "po"}>
                 <form action={registerPo.bind(null, q.id)} className="qa-form">
                   <b>{t("Tal como viene en la PO del cliente", "Exactly as on the customer's PO")}</b>
+                  {splitView && <span className="src block" id="po-desglose">{t("La cotización salió desglosada: escribe el precio de cada producto solo y, abajo, el envío, los impuestos y el empaque, como vienen en la PO. SOLU los suma para compararla con la cotización.", "The quote went out split: type the price of each product alone and, below, the shipping, the taxes and the packing, as they come on the PO. SOLU adds them up to compare it with the quote.")}</span>}
                   {poCop && <span className="src block">{t("La cotización salió en pesos: escribe los precios de la PO en pesos, antes de IVA. SOLU los compara con la tasa fijada en la cotización.", "The quote went out in pesos: type the PO prices in pesos, before IVA. SOLU compares them at the rate fixed on the quote.")}</span>}
                   <div className="qa-row"><label>{t("Número de PO", "PO number")}<input name="number" required maxLength={80} /></label><label>{t("Recibida", "Received")}<input name="receivedAt" type="date" defaultValue={todayStr} /></label></div>
                   <label>{t("Fecha de entrega que exige", "Delivery date it demands")}<input name="requiredBy" type="date" /></label>
                   {q.lines.map((l, n) => (
                     <div key={l.id} className="qa-row">
                       <label style={{ flex: "0 0 64px" }}>{t("Cant.", "Qty")}<input name={`qty_${n}`} type="number" min="0" defaultValue={l.qty} /></label>
-                      <label>{l.code ?? t("Precio", "Price")}{poCop ? " · COP" : ""}<input name={`price_${n}`} type="number" min="0" step={poCop ? "1" : "0.01"} defaultValue={poCop ? docView.money.lines[n]?.unit ?? 0 : Number(l.unitPrice)} /></label>
+                      <label>{l.code ?? t("Precio", "Price")}{poCop ? " · COP" : ""}<input name={`price_${n}`} type="number" min="0" step={poCop ? "1" : "0.01"} defaultValue={splitView ? splitView.lines[n]?.unit ?? 0 : poCop ? docView.money.lines[n]?.unit ?? 0 : Number(l.unitPrice)} /></label>
                     </div>
                   ))}
+                  {splitView && <input type="hidden" name="splitPo" value="1" />}
+                  {splitView && (
+                    <div className="qa-row">
+                      {splitView.extras.map((x) => <label key={x.k}>{splitLabel(x.k, docLangKey)}{poCop ? " · COP" : ""}<input name={`extra_${x.k}`} type="number" min="0" step={poCop ? "1" : "0.01"} defaultValue={x.amount} /></label>)}
+                    </div>
+                  )}
                   <div className="qa-row"><label>Incoterm<input name="incoterm" defaultValue={q.incoterm ?? ""} /></label><label>{t("Pago", "Payment")}<input name="paymentTerms" defaultValue={q.paymentTerms ?? ""} /></label></div>
                   <label>{t("Cotización que cita", "Quote it cites")}<input name="quoteRef" defaultValue={`${quoteNo(q)}`} /></label>
                   <details><summary className="small">{t("Razón social, IVA, documentos, penalidades (si la PO los trae)", "Legal entity, VAT, documents, penalties (if the PO has them)")}</summary>
@@ -901,6 +927,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       {q.solution && <p className="qv-sol sm">{q.solution}</p>}
       <dl className="qv-dl">
         <dt>{t("Total", "Total")}</dt><dd className="mono">USD {i.n2(saleOf(q.lines))} · {q.lines.length} {t("línea(s)", "line(s)")}</dd>
+        {splitText && <><dt>{t("Precio desglosado", "Price split")}</dt><dd id="desglose-presentado">{splitText}<span className="src block">{t("Así salió en el PDF del cliente: cada pieza sola, y el envío, los impuestos y el empaque en su propio renglón.", "This is how it went out on the customer's PDF: each piece alone, and shipping, duties and packing on rows of their own.")}</span></dd></>}
         <dt>{t("Promesa", "Promise")}</dt><dd>{q.promiseText ?? "—"}{q.promiseCondition && <span className="qv-cond">{t("Condición", "Condition")}: {q.promiseCondition}</span>}</dd>
         <dt>Lead Time</dt><dd>{B.leadText ?? "—"}</dd>
         <dt>{t("Oferta vigente hasta", "Offer valid until")}</dt><dd>{i.date(B.offerUntil)}</dd>

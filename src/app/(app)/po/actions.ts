@@ -18,6 +18,8 @@ import { PLACE_PURCHASE_MOVE } from "@/lib/purchasing";
 import { saleOf } from "@/lib/quote";
 import { canEdit } from "@/lib/permissions";
 import { needNumber } from "@/lib/quote-options";
+import { applySplit, poAllIn, readSnap } from "@/lib/price-split";
+import { docMoneyOf } from "@/lib/quote-doc";
 import { moveNeedTo, optionSelect } from "@/lib/quote-options-db";
 
 const dayOf = (s: FormDataEntryValue | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${String(s)}T00:00:00Z`) : null);
@@ -50,9 +52,23 @@ export async function registerPo(quoteId: string, fd: FormData) {
   // A quote shown in pesos gets its PO in pesos: each price is kept as written and compared in USD at the quote's
   // fixed rate (an unchanged peso price converts back to exactly the quoted USD price).
   const rate = q.currency === "COP" && Number(q.docFxRate ?? 0) > 0 ? Number(q.docFxRate) : null;
+  // A quote that went out split (price-split.ts) gets its PO typed as it comes: each product alone and the other
+  // rows apart. They are put back together here, so everything after this compares all-in prices as always.
+  const numOf = (v: FormDataEntryValue | null) => Math.max(0, Number(String(v ?? "").trim().replace(",", ".")) || 0);
+  const dm = docMoneyOf(q.lines, { currency: q.currency, fxRate: q.docFxRate, ivaPct: 0, ivaExempt: q.ivaExempt });
+  const sv = fd.get("splitPo") === "1" ? applySplit(q.lines.map((l, n) => ({ qty: l.qty, unit: dm.lines[n].unit, total: dm.lines[n].total })), readSnap(q.splitSnap), dm.currency) : null;
+  const together = sv
+    ? poAllIn(
+        q.lines.map((_, n) => ({ allIn: dm.lines[n].unit, alone: sv.lines[n].unit })),
+        q.lines.map((l, n) => ({ qty: Math.max(0, Math.round(Number(fd.get(`qty_${n}`) ?? l.qty) || 0)), unit: fd.get(`price_${n}`) == null ? sv.lines[n].unit : numOf(fd.get(`price_${n}`)) })),
+        sv.extras.reduce((a, x) => a + x.amount, 0),
+        sv.extras.reduce((a, x) => a + (fd.get(`extra_${x.k}`) == null ? x.amount : numOf(fd.get(`extra_${x.k}`))), 0),
+        dm.currency,
+      )
+    : null;
   const lines = q.lines.map((l, n) => {
     const raw = fd.get(`price_${n}`);
-    const typed = raw == null ? null : Math.max(0, Number(String(raw).trim().replace(",", ".")) || 0);
+    const typed = together ? together[n] : raw == null ? null : Math.max(0, Number(String(raw).trim().replace(",", ".")) || 0);
     return {
       position: n,
       qty: Math.max(0, Math.round(Number(fd.get(`qty_${n}`) ?? l.qty) || 0)),

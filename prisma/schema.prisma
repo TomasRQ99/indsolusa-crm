@@ -474,6 +474,7 @@ model Deal {
   sourcingSearches      SourcingSearch[]
   webHunts              WebHunt[]
   dutyChecks            DutyCheck[]
+  priceStudies          PriceStudy[]
   tariffChecks          TariffCheck[]
   purchaseStudies       PurchaseStudy[]
   dhlCalcs              DhlCalc[]
@@ -1749,6 +1750,12 @@ model Quote {
   /// Frozen when presented: the IVA % applied and the selling company as it was that day.
   ivaPct             Decimal?  @db.Decimal(5, 2)
   sellerSnap         Json?
+  /// The customer's document shows product, shipping, duties and packing as separate priced rows (owner, 2026-12-29).
+  /// false = one all-in price per product, as before. Line prices are always stored all-in.
+  priceSplit         Boolean   @default(true)
+  /// Frozen when presented: {v, product, parts: [{k, share}]} = the share of the price each row carried that day.
+  /// Null on quotes presented before the split existed, or presented with one all-in price.
+  splitSnap          Json?
   // Customer decision future
   supplierValidUntil DateTime?
   supplyConfirmed    Boolean   @default(false)
@@ -6947,4 +6954,31 @@ model OrderClosing {
   reopenReason   String?
 
   @@index([dealId])
+}
+
+/// «Investigar el precio de mercado» on the cost sheet (owner, 2026-12-29): the AI looks on the internet for what
+/// this piece sells for and SOLU works out the price to aim for and the Eságara it leaves.
+model PriceStudy {
+  id         String    @id @default(cuid())
+  dealId     String
+  deal       Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// the quote whose sheet asked, when it was not the Need's
+  quoteId    String?
+  /// what was asked: {code, description, brand, qty, unit, country, details}
+  input      Json
+  lang       String    @default("ES")
+  /// RUNNING | DONE | FAILED
+  status     String    @default("RUNNING")
+  failCode   String?
+  failNote   String?
+  /// {understood, unit, sources: [{name, kind, match, unitUsd, basis, priceText, year, url, seen, note}], low, high, why, notes, questions}
+  result     Json?
+  searches   Int       @default(0)
+  costUsd    Decimal?  @db.Decimal(10, 5)
+  userId     String?
+  userName   String
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([dealId, createdAt])
 }

@@ -3,6 +3,7 @@ import { addDays } from "./domain";
 import { fullAddress, shipPlace } from "./customer-fields";
 import { renderDoc } from "./pdf-docs";
 import { linesTotal } from "./money";
+import { docSplit, readSnap } from "./price-split";
 import { needQuote } from "./quote-options";
 import { repairItemPrices } from "./item-prices";
 import type { DocLine as AskedLine } from "./doc-request";
@@ -19,7 +20,7 @@ export async function soluInvoicePdf(dealId: string, asked: AskedLine[], number:
     select: {
       customerPo: true, owner: { select: { name: true } }, items: { orderBy: { id: "asc" } },
       account: { select: { name: true, address: true, city: true, region: true, postalCode: true, country: true, docLang: true, paymentTermsDays: true, shipSame: true, shipAddress: true, shipCity: true, shipRegion: true, shipPostalCode: true, shipCountry: true } },
-      quotes: { where: { status: "ACCEPTED" }, select: { number: true, rev: true, status: true, createdAt: true, presentedAt: true, supplyPrimary: true, lang: true, billTo: true, shipTo: true } },
+      quotes: { where: { status: "ACCEPTED" }, select: { number: true, rev: true, status: true, createdAt: true, presentedAt: true, supplyPrimary: true, lang: true, billTo: true, shipTo: true, splitSnap: true } },
     },
   });
   if (!d.customerPo) return { error: "sin-po" };
@@ -35,6 +36,8 @@ export async function soluInvoicePdf(dealId: string, asked: AskedLine[], number:
     billTo: q?.billTo ?? [d.account.name, fullAddress(d.account, es)].filter(Boolean).join("\n"),
     shipTo: q?.shipTo ?? [d.account.name, fullAddress(shipPlace(d.account), es)].filter(Boolean).join("\n"),
     lines, sourceQuote: q ? `${q.number}${q.rev ? ` Rev. ${q.rev}` : ""}` : null, po: d.customerPo, total, balance: total,
+    // Same rows as the quote the customer accepted: the product alone, then shipping, duties and packing.
+    split: docSplit(lines, readSnap(q?.splitSnap), (q?.lang ?? d.account.docLang) === "EN" ? "EN" : "ES"),
   });
   return { pdf, total };
 }

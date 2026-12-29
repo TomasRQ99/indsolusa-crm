@@ -2,6 +2,7 @@
 
 import { fullAddress, shipPlace } from "@/lib/customer-fields";
 import { redirect } from "next/navigation";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { withTestData } from "@/lib/test-mode";
 import { requireUser } from "@/lib/auth";
@@ -25,6 +26,7 @@ import { RATE_MAX, RATE_MIN, docBlockers, effectiveIvaPct, type SellerSnap } fro
 import { TRM_SOURCE, trmFor } from "@/lib/fx";
 import { BASE_CURRENCY, cleanCurrency } from "@/lib/currencies";
 import { marketRate, rateSourceText } from "@/lib/fx-market";
+import { quoteSnap } from "@/lib/price-split";
 
 const dayOf = (s: FormDataEntryValue | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${String(s)}T00:00:00Z`) : null);
 const txt = (fd: FormData, k: string, max = 2000) => {
@@ -327,6 +329,8 @@ export async function saveCosts(id: string, fd: FormData) {
       freightStatus: costStatus(fd, "freightStatus"),
       otherStatus: costStatus(fd, "otherStatus"),
       changeNote: txt(fd, "changeNote", 300),
+      // The sheet carries the choice of how the customer's document shows the price (owner, 2026-12-29).
+      ...(fd.has("splitAsk") ? { priceSplit: fd.get("noSplit") !== "on" } : {}),
     },
   });
   // The reminder "adjust this quote: the Need changed" is answered by saving this sheet.
@@ -449,7 +453,9 @@ export async function presentQuote(id: string, fd: FormData) {
   await db.$transaction(async (tx) => {
     await tx.quote.update({
       where: { id },
-      data: { ...(autoPromise ? { promiseText: autoPromise } : {}), status: "PRESENTED", issuedAt: on, presentedAt: shownAt, protSale: sale, protCost: cost, protEsagra: sale - cost, protPolicy: policy.version, sellerSnap, ivaPct: effectiveIvaPct(seller.ivaPct, q.ivaExempt) },
+      data: { ...(autoPromise ? { promiseText: autoPromise } : {}), status: "PRESENTED", issuedAt: on, presentedAt: shownAt, protSale: sale, protCost: cost, protEsagra: sale - cost, protPolicy: policy.version, sellerSnap, ivaPct: effectiveIvaPct(seller.ivaPct, q.ivaExempt),
+        // The share of the price each row of the document carries today stays with the document (price-split.ts).
+        splitSnap: quoteSnap(q) ?? Prisma.DbNull },
     });
     await tx.quote.updateMany({ where: { number: q.number, id: { not: id }, status: "PRESENTED" }, data: { status: "SUPERSEDED" } });
     // Another option, from another source, while the first one waits for the customer: the Need keeps following the
@@ -495,7 +501,7 @@ export async function createRevision(id: string) {
   const src = await db.quote.findUniqueOrThrow({ where: { id }, include: { lines: true, scenarios: true } });
   // The next revision number counts every revision, also the ones a person hid with Modo prueba.
   const top = await withTestData(() => db.quote.aggregate({ where: { number: q.number }, _max: { rev: true } }));
-  const { id: _i, createdAt: _c, issuedAt: _is, presentedAt: _p, decidedAt: _d, protSale: _ps, protCost: _pc, protEsagra: _pe, protPolicy: _pp, status: _s, rev: _r, createdById: _cb, changeNote: _cn, sellerSnap: _ss, ivaPct: _ip, lines, scenarios, ...rest } = src;
+  const { id: _i, createdAt: _c, issuedAt: _is, presentedAt: _p, decidedAt: _d, protSale: _ps, protCost: _pc, protEsagra: _pe, protPolicy: _pp, status: _s, rev: _r, createdById: _cb, changeNote: _cn, sellerSnap: _ss, ivaPct: _ip, splitSnap: _sp, lines, scenarios, ...rest } = src;
   const nq = await db.quote.create({
     data: {
       ...rest,

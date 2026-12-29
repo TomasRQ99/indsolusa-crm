@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DHL_HOME, dhlProduct, pieceChargeKg, pieceFlags, roundChargeable, type DhlAuto, type DhlCurrency, type DhlError, type DhlInput, type DhlLine, type DhlNote, type DhlProduct, type DhlShipType } from "@/lib/dhl-calc";
 import type { DhlBlock, DhlProductView, DhlSaved, DhlViews, DhlYearView } from "@/lib/dhl-store";
 import { applyDhl, calcDhlForSheet, saveDhlSettingsAction } from "@/app/(app)/deals/dhl-actions";
 import { CountryPicker } from "./CountryPicker";
+import type { ToolStatus } from "@/lib/sheet-tools";
 
 // "Calculadora DHL" above the «Envío» row of the cost sheet (owner, 2026-12-03). It lives INSIDE the sheet's form,
 // so nothing here has a `name` (it is not part of what the sheet saves) and every button is type="button". The
@@ -47,10 +48,12 @@ function moveTicks(ticks: Ticks, nameOf: (id: string) => string | undefined, to:
   return out;
 }
 
-export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }: {
+export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings, embedded, onStatus }: {
   lang: "ES" | "EN"; dealId: string; quoteId?: string | null; block: DhlBlock;
   /** The name of the sheet's save button, to say what is left to do after applying. */
   saveLabel: string; canSettings: boolean;
+  /** Inside the sheet's «Herramientas» panel: the panel already has the title and the button that opens it. */
+  embedded?: boolean; onStatus?: (s: ToolStatus) => void;
 }) {
   const en = lang === "EN";
   const t = (es: string, e: string) => (en ? e : es);
@@ -60,7 +63,7 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
   // it carried the estimated increase).
   const startNext = !!block.next && !!was && (Number(String(was.date ?? "").slice(0, 4)) === block.next.year || (was.increasePct ?? 0) > 0);
   const [views, setViews] = useState<DhlViews>({ now: block.now, next: block.next, estimateYear: block.estimateYear, estimatePct: block.estimatePct });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!embedded);
   const [origin, setOrigin] = useState(block.defaults.origin);
   const [dest, setDest] = useState(block.defaults.dest);
   const [originArea, setOriginArea] = useState(was?.originArea ?? "");
@@ -299,9 +302,12 @@ export function DhlCalc({ lang, dealId, quoteId, block, saveLabel, canSettings }
   const C = R?.customs ?? null;
   const rc: DhlCurrency = R?.currency ?? "USD";
   const rNextY = R ? Number(R.validTo.slice(0, 4)) + 1 : 0;
+  // What the panel shows on this tool's closed row.
+  const lastText = calc && R ? t(`Último cálculo: transporte USD ${nf(R.transportUsd)} · ${calc.appliedAt ? "aplicado al liquidador" : "sin aplicar"}`, `Last calculation: transport USD ${nf(R.transportUsd)} · ${calc.appliedAt ? "applied to the sheet" : "not applied"}`) : null;
+  useEffect(() => { onStatus?.(lastText ? { tone: "done", text: lastText } : null); }, [lastText]); // eslint-disable-line react-hooks/exhaustive-deps
   const head = (
     <div className="duty-h">
-      <b>{t("Calculadora DHL", "DHL calculator")}</b>
+      {!embedded && <b>{t("Calculadora DHL", "DHL calculator")}</b>}
       <span className="src">{t(`Calcula lo que cobra DHL Express con las tarifas de nuestro contrato (vigentes del ${v.validFrom} al ${v.validTo}): escribes de dónde sale, a dónde llega y las cajas con su peso y medidas, y SOLU da el flete, los recargos y, en Colombia, la agencia de aduana de DHL, línea por línea. Nada se escribe en la hoja hasta que oprimas «Aplicar al liquidador».`, `Works out what DHL Express charges with our contract rates (valid ${v.validFrom} to ${v.validTo}): you type where it leaves from, where it arrives and the boxes with their weight and size, and SOLU gives the freight, the surcharges and, in Colombia, DHL's customs agency, line by line. Nothing is written on the sheet until you press “Apply to the sheet”.`)}</span>
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ESAGARA_MAX_PCT, priceForEsagara, pricesKept, repriceByCost, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
 import { improvePieceText } from "@/app/(app)/deals/piece-ai";
 import { PIECES_EVENT, type PiecesEvent } from "@/components/SheetAiFill";
+import { applySplit, splitOf } from "@/lib/price-split";
 
 // The products of the cost settlement sheet, one row each (owner, 2026-11-27): how many products the quote has is
 // always in sight, another one is added right here, and each keeps what the supplier charges for it. The rows are
@@ -48,7 +49,9 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
   // "Mejorar con IA": the row being rewritten, and what the AI answered when it could not.
   const [aiBusy, setAiBusy] = useState<string | null>(null);
   const [aiMsg, setAiMsg] = useState<string | null>(null);
-  const [env, setEnv] = useState<{ cur: string; target: number | null }>({ cur: "USD", target: null });
+  // What the rest of the sheet says right now: the supplier's currency, the price the Eságara gives, and the costs
+  // the customer's document prints on rows of their own (owner, 2026-12-29: the product's price is the product alone).
+  const [env, setEnv] = useState<{ cur: string; target: number | null; noSplit: boolean; sup: number; freight: number; tax: number; customs: number; packing: number; other: number }>({ cur: "USD", target: null, noSplit: false, sup: 0, freight: 0, tax: 0, customs: 0, packing: 0, other: 0 });
   const nf = (n: number) => new Intl.NumberFormat(lang === "EN" ? "en-US" : "es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   const lineCost = (r: Row) => Math.round(numOf(r.qty) * numOf(r.cost) * 100) / 100;
@@ -91,7 +94,12 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       const target = typed != null
         ? (typedPriceMoves(live.current.sale, typed, live.current.waiting) ? typed : null)
         : p != null && Number.isFinite(p) && p >= 0 && p <= ESAGARA_MAX_PCT && !stays ? priceForEsagara(cost, p) : null;
-      setEnv((o) => (o.cur === cur && o.target === target ? o : { cur, target }));
+      // The quote's sheet can ask for one all-in price (the box «un solo precio con todo incluido»).
+      const noSplit = !!(form.elements.namedItem("noSplit") as HTMLInputElement | null)?.checked;
+      const sup = Math.round(val("supplierCost") * (rate || 1) * 100) / 100;
+      const freight = val("freightCost"), tax = val("taxCost"), customs = val("customsCost"), packing = val("packingCost");
+      const other = Math.round((tax + customs + packing + val("wireCost") + val("miscCost") - val("creditAmount")) * 100) / 100;
+      setEnv((o) => (o.cur === cur && o.target === target && o.noSplit === noSplit && o.sup === sup && o.freight === freight && o.tax === tax && o.customs === customs && o.packing === packing && o.other === other ? o : { cur, target, noSplit, sup, freight, tax, customs, packing, other }));
     };
     read();
     form.addEventListener("input", read);
@@ -164,6 +172,12 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
   const nextSale = !fixed && env.target != null && real.length > 0
     ? Math.round(repriceByCost(real.map((r) => ({ qty: units(r), unitPrice: r.price, unitCost: numOf(r.cost) > 0 ? numOf(r.cost) : null })), env.target).reduce((a, p, k) => a + units(real[k]) * Math.round(p * 100), 0)) / 100
     : 0;
+  // The customer's document shows each piece alone and the shipping, duties and packing on rows of their own, with
+  // the same Eságara on every row (price-split.ts). Same sums as the PDF, so the sheet shows exactly what it prints.
+  const snap = !fixed && !env.noSplit ? splitOf({ supplierUsd: env.sup, freightCost: env.freight, taxCost: env.tax, customsCost: env.customs, packingCost: env.packing, otherCosts: env.other }) : null;
+  const shown = real.map((r) => ({ qty: units(r), unit: priceOf(r).v }));
+  const sv = snap && shown.length > 0 && shown.every((l) => l.unit > 0) ? applySplit(shown.map((l) => ({ ...l, total: Math.round(l.qty * l.unit * 100) / 100 })), snap) : null;
+  const alone = (r: Row) => { const k = real.indexOf(r); return sv && k >= 0 ? sv.lines[k].unit : null; };
   const title = t("Precio por pieza", "Price per piece");
   const has = count === 0
     ? t("Todavía no hay piezas.", "There are no pieces yet.")
@@ -172,7 +186,7 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       : t(`Esta Necesidad tiene ${count} ${count === 1 ? "pieza" : "piezas"}.`, `This Need has ${count} ${count === 1 ? "piece" : "pieces"}.`);
 
   return (
-    <div ref={box} className="liq-prod" id="productos-costo" data-sale={saleNow} data-waiting={waiting ? "1" : "0"} data-next={nextSale}>
+    <div ref={box} className="liq-prod" id="productos-costo" data-sale={saleNow} data-waiting={waiting ? "1" : "0"} data-next={nextSale} data-split={sv ? JSON.stringify({ products: sv.products, extras: sv.extras, total: sv.total, unit: sv.lines.length === 1 ? sv.lines[0].unit : null }) : ""}>
       <input type="hidden" name="pi_rows" value="1" />
       <div className="liq-prod-h">
         <b><span className="liq-count">{count}</span>{title}</b>
@@ -180,13 +194,14 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       </div>
       <div className="liq-prow head" aria-hidden>
         <span>#</span><span>{t("Cant.", "Qty")}</span><span>{t("Número de pieza", "Part number")}</span><span>{t("Descripción", "Description")}</span>
-        <span className="r">{t("Precio proveedor unit.", "Supplier unit price")} {env.cur}</span><span className="r">{t("Total proveedor", "Supplier total")} {env.cur}</span><span className="r">{t("Precio venta unit. USD", "Unit sale price USD")}</span><span />
+        <span className="r">{t("Precio proveedor unit.", "Supplier unit price")} {env.cur}</span><span className="r">{t("Total proveedor", "Supplier total")} {env.cur}</span><span className="r">{sv ? t("Precio venta unit. USD · la pieza sola", "Unit sale price USD · the piece alone") : t("Precio venta unit. USD", "Unit sale price USD")}</span><span />
       </div>
       {rows.map((r, n) => {
         const p = priceOf(r);
+        const one = alone(r);
         const isReal = !!(r.id || r.desc.trim() || r.code.trim() || numOf(r.cost) > 0);
         return (
-          <div className="liq-prow" key={r.key}>
+          <div className="liq-prow" key={r.key} data-id={r.id} data-real={isReal ? "1" : "0"} data-cost={numOf(r.cost)} data-unit={one ?? p.v} data-allin={p.v}>
             <input type="hidden" name="pi_id" value={r.id} />
             <span className="liq-n">{n + 1}</span>
             <input name="pi_qty" type="number" min="1" step="1" inputMode="numeric" value={r.qty} readOnly={r.locked} onChange={(e) => set(r.key, { qty: e.target.value })} aria-label={t(`Cantidad del producto ${n + 1}`, `Quantity of product ${n + 1}`)} />
@@ -197,7 +212,7 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
             </span>
             <input name="pi_cost" className={`r${isReal && count > 1 && !(numOf(r.cost) > 0) ? " miss" : ""}`} type="number" min="0" step="0.01" inputMode="decimal" value={r.cost} onChange={(e) => set(r.key, { cost: e.target.value })} placeholder="0" aria-label={t(`Costo por unidad del producto ${n + 1}`, `Cost per unit of product ${n + 1}`)} />
             <span className="r mono liq-lt" data-l={t("Total proveedor", "Supplier total")}>{lineCost(r) > 0 ? nf(lineCost(r)) : "—"}</span>
-            <span className={`r mono liq-lt${p.calc ? " calc" : ""}`} data-l={t("Precio venta unit.", "Unit sale price")}>{p.v > 0 ? nf(p.v) : "—"}</span>
+            <span className={`r mono liq-lt${p.calc ? " calc" : ""}`} data-l={t("Precio venta unit.", "Unit sale price")}>{one != null ? <>{nf(one)}<small className="liq-all">{t("con todo", "all-in")} {nf(p.v)}</small></> : p.v > 0 ? nf(p.v) : "—"}</span>
             {!fixed && !r.locked ? <button type="button" className="link small" onClick={() => remove(r)} aria-label={t(`Quitar el producto ${n + 1}`, `Remove product ${n + 1}`)}>{t("Quitar", "Remove")}</button> : <span />}
           </div>
         );
@@ -213,6 +228,7 @@ export function ProductRows({ lang, items, seeded, fixed, what }: {
       {seeded && <span className="attn-t small" role="status">{t("Antes solo había un total para todos los productos: SOLU lo repartió entre ellos. Revisa el costo de cada uno y corrígelo.", "There used to be only one total for all the products: SOLU spread it over them. Check the cost of each one and correct it.")}</span>}
       {removed > 0 && <span className="attn-t small" role="status">{t(`${removed === 1 ? "Quitaste 1 producto: se quita" : `Quitaste ${removed} productos: se quitan`} al guardar.`, `You removed ${removed} ${removed === 1 ? "product: it is" : "products: they are"} removed on save.`)}</span>}
       {!fixed && count > 1 && noCost > 0 && <span className="attn-t small" role="status">{t(`Falta el costo de ${noCost} ${noCost === 1 ? "producto" : "productos"}: escríbelo para que cada uno tenga su precio según lo que cuesta.`, `The cost of ${noCost} ${noCost === 1 ? "product is" : "products is"} missing: type it so each one gets its price from what it costs.`)}</span>}
+      {sv && <span className="src" id="precio-pieza-sola">{t("«Precio venta unit.» es lo que vale cada pieza sola, ya con tu Eságara: así sale en el PDF del cliente. Debajo, «con todo» le suma su parte del envío, los impuestos y el empaque.", "“Unit sale price” is what each piece is worth alone, with your Eságara already in it: that is how it comes out on the customer's PDF. Below it, “all-in” adds its part of the shipping, the taxes and the packing.")}</span>}
       {anyCalc && count > 1 && <span className="src">{t("Cada producto gana la misma Eságara sobre su costo. El envío, los impuestos y los demás costos se reparten según lo que cuesta cada producto.", "Each product earns the same Eságara over its cost. Shipping, taxes and the other costs are spread by what each product costs.")}</span>}
     </div>
   );

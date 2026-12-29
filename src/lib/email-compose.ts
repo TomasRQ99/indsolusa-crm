@@ -11,8 +11,9 @@ import type { SessionUser } from "./auth";
 import type { RfqItem } from "./rfq";
 import { journeyUrgency } from "./urgency";
 import { quotePdfName } from "./quote-pdf";
-import { asCompany, rfqMail, progressMail, earlyMail, ackMail, deliveryMail, followUpMail, negotiateMail, offerMail, offersMail, paymentMail, type Mail, type MailLang, type TemplateKey } from "./email-templates";
-import { linesTotal } from "./money";
+import { asCompany, rfqMail, progressMail, earlyMail, ackMail, deliveryMail, followUpMail, negotiateMail, offerMail, offersMail, paymentMail, type ItemRow, type Mail, type MailLang, type TemplateKey } from "./email-templates";
+import { lineAmount, linesTotal, money2 } from "./money";
+import { applySplit, quoteSnap, splitLabel } from "./price-split";
 import { itemsIn, rfqItemsIn } from "./piece-translate";
 
 export type ComposeCtx = { tpl: TemplateKey; id: string; lang?: MailLang | null; co?: CompanyKey | string | null; /** other quotes of the same Need to send in this same email */ con?: string[] };
@@ -99,7 +100,13 @@ async function composeInner(ctx: ComposeCtx, user: SessionUser, from: string): P
     // The promise SOLU writes by itself only repeats the lead time: in a list of options it is left out.
     const ownPromise = (s: string | null) => !!s && !/^(Delivery \d+ to \d+ days after receipt|Entrega en \d+ a \d+ días después de recibir)/.test(s);
     const offerOf = async (x: (typeof others)[number]) => {
-      const items = await said(lang, x.lines.map((l) => ({ qty: l.qty, code: l.code ?? "", description: cut(l.description, 600), unitPrice: Number(l.unitPrice) })));
+      const said1 = await said(lang, x.lines.map((l) => ({ qty: l.qty, code: l.code ?? "", description: cut(l.description, 600), unitPrice: Number(l.unitPrice) })));
+      // Same rows as the PDF that goes attached (owner, 2026-12-29): each product alone, then the shipping, the
+      // duties and the packing on rows of their own. The total is the same.
+      const sv = said1.length === x.lines.length ? applySplit(x.lines.map((l) => ({ qty: l.qty, unit: money2(l.unitPrice), total: lineAmount(l.qty, l.unitPrice) })), quoteSnap(x), "USD") : null;
+      const items: ItemRow[] = sv
+        ? [...said1.map((it, n) => ({ ...it, unitPrice: sv.lines[n].unit })), ...sv.extras.map((e) => ({ qty: 1, code: "", description: splitLabel(e.k, lang === "EN" ? "EN" : "ES"), unitPrice: e.amount, extra: true }))]
+        : said1;
       return {
         quoteNumber: quoteNo(x), items: items.length ? items : [{ qty: 1, code: "—", description: "—", unitPrice: 0 }], total: linesTotal(items, (l) => l.qty, (l) => l.unitPrice ?? 0),
         leadText: x.leadMinDays != null && x.leadMaxDays != null ? (lang === "EN" ? `${x.leadMinDays}–${x.leadMaxDays} days after your P.O.` : `${x.leadMinDays}–${x.leadMaxDays} días después de su orden de compra`) : null,

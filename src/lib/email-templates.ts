@@ -16,7 +16,7 @@ const co = () => COMPANIES[voice.getStore()?.key ?? DEFAULT_COMPANY];
 const sigPhone = () => voice.getStore()?.phone ?? co().phone;
 
 export type MailLang = "EN" | "ES";
-export type ItemRow = { qty: number; code: string; brand?: string | null; description: string; unitPrice?: number | null };
+export type ItemRow = { qty: number; code: string; brand?: string | null; description: string; unitPrice?: number | null; /** a row of the price split (shipping, duties, packing): one amount, no quantity or part number */ extra?: boolean };
 export type Mail = { subjects: string[]; text: string; html: string };
 export type TemplateKey = "RFQ" | "FOLLOWUP" | "NEGOTIATE" | "DELIVERY" | "OFFER" | "PAYMENT" | "ACK" | "PROGRESS" | "SELLER" | "EARLY";
 
@@ -62,9 +62,11 @@ function render(blocks: Block[], lang: MailLang): { text: string; html: string }
       const en = lang === "EN";
       const hasBrand = b.items.some((i) => i.brand);
       const hasPrice = !!b.prices && b.items.some((i) => i.unitPrice != null);
-      T.push(...b.items.map((i) => `·  ${i.qty} × ${i.code}${i.brand ? ` – ${i.brand}` : ""} – ${i.description}${hasPrice && i.unitPrice != null ? ` – ${b.prices} ${money(i.unitPrice, lang)} ${en ? "each" : "c/u"}` : ""}`), "");
+      T.push(...b.items.map((i) => (i.extra
+        ? `·  ${i.description}${hasPrice && i.unitPrice != null ? ` – ${b.prices} ${money(i.unitPrice, lang)}` : ""}`
+        : `·  ${i.qty} × ${i.code}${i.brand ? ` – ${i.brand}` : ""} – ${i.description}${hasPrice && i.unitPrice != null ? ` – ${b.prices} ${money(i.unitPrice, lang)} ${en ? "each" : "c/u"}` : ""}`)), "");
       const head = [en ? "QTY" : "CANT.", "P/N", ...(hasBrand ? [en ? "BRAND" : "MARCA"] : []), en ? "DESCRIPTION" : "DESCRIPCIÓN", ...(hasPrice ? [en ? `UNIT PRICE (${b.prices})` : `PRECIO UNIT. (${b.prices})`, `TOTAL (${b.prices})`] : [])];
-      H.push(`<table style="border-collapse:collapse;margin:0 0 14px;font-size:14px"><tr>${head.map((h) => `<th style="${head0}">${esc(h)}</th>`).join("")}</tr>${b.items.map((i) => `<tr><td style="${cell};text-align:right">${i.qty}</td><td style="${cell};font-family:Consolas,monospace">${esc(i.code)}</td>${hasBrand ? `<td style="${cell}">${esc(i.brand ?? "")}</td>` : ""}<td style="${cell}">${esc(i.description)}</td>${hasPrice ? `<td style="${cell};text-align:right">${i.unitPrice != null ? money(i.unitPrice, lang) : ""}</td><td style="${cell};text-align:right">${i.unitPrice != null ? money(i.unitPrice * i.qty, lang) : ""}</td>` : ""}</tr>`).join("")}</table>`);
+      H.push(`<table style="border-collapse:collapse;margin:0 0 14px;font-size:14px"><tr>${head.map((h) => `<th style="${head0}">${esc(h)}</th>`).join("")}</tr>${b.items.map((i) => `<tr><td style="${cell};text-align:right">${i.extra ? "" : i.qty}</td><td style="${cell};font-family:Consolas,monospace">${esc(i.code)}</td>${hasBrand ? `<td style="${cell}">${esc(i.brand ?? "")}</td>` : ""}<td style="${cell}">${esc(i.description)}</td>${hasPrice ? `<td style="${cell};text-align:right">${i.unitPrice != null && !i.extra ? money(i.unitPrice, lang) : ""}</td><td style="${cell};text-align:right">${i.unitPrice != null ? money(i.unitPrice * i.qty, lang) : ""}</td>` : ""}</tr>`).join("")}</table>`);
       continue;
     }
     if ("addresses" in b) {

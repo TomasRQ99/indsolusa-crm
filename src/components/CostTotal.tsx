@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ESAGARA_MAX_PCT, priceForEsagara, pricesKept, typedPrice, typedPriceMoves } from "@/lib/cost-lines";
+import { splitLabel, type SplitKey } from "@/lib/price-split";
 import { EXPORT_DECLARATION_OVER, EXPORT_DECLARATION_USD, exportDeclarationMissing, scaleEsagara, usualCosts } from "@/lib/liquidador";
 
 // Live result of the cost settlement sheet: adds what is typed (before saving) and shows the total cost, the
@@ -15,9 +16,16 @@ const OTHER = ["taxCost", "customsCost", "packingCost", "wireCost", "miscCost"];
 // The rows the Excel liquidador opened with an amount in (lib/liquidador.ts).
 const USUAL_ROWS = ["freightCost", "customsCost", "packingCost", "wireCost"] as const;
 
-type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number; /** what the product rows add up to at today's prices (0 = unknown), and whether one waits for its price */ rowsSale: number; waiting: boolean; /** the price typed in «Precio de venta» while that box decides (null = the Eságara decides) */ typed: number | null; /** what the product rows will add up to after saving, with unit prices to the cent (0 = not known) */ next: number };
+type Live = { cost: number; noRate: boolean; drop: boolean; pct: number | null; pctBad: boolean; rows: number | null; costed: boolean; /** products in USD, and what is typed in Aduana */ sup: number; customs: number; /** rows of the usual amounts still at 0 */ empty: number; /** what the product rows add up to at today's prices (0 = unknown), and whether one waits for its price */ rowsSale: number; waiting: boolean; /** the price typed in «Precio de venta» while that box decides (null = the Eságara decides) */ typed: number | null; /** what the product rows will add up to after saving, with unit prices to the cent (0 = not known) */ next: number; /** how the customer's document will show the price, as the product rows worked it out ("" = one all-in price) */ split: string };
 
-export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, note, askAlways, noPriceOk, savedNoPrice }: {
+type SplitShown = { products: number; extras: { k: SplitKey; amount: number }[]; total: number; unit: number | null };
+
+export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, note, askAlways, noPriceOk, savedNoPrice, splitChoice, priceTool }: {
+  /** The sheet has «Investigar el precio de mercado» in its tools panel: the box offers it beside the price. */
+  priceTool?: boolean;
+  /** The quote's sheet: whether its document shows the price split (the box to ask for one all-in price is drawn).
+   *  Absent on the Need's sheet, which only previews the split. */
+  splitChoice?: boolean;
   /** The price is already committed with the customer: the Eságara is shown as a result, not asked. */
   fixed?: boolean;
   lang: "ES" | "EN";
@@ -51,6 +59,8 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
   // Which box decides, for the server ("price" = the price box). Kept in state as well as in the hidden field:
   // React draws the field again on every change, and would put back whatever it believes the value is.
   const [by, setBy] = useState<"" | "price">("");
+  // «Un solo precio con todo incluido»: the person's choice for the customer's document (quote's sheet only).
+  const [oneLine, setOneLine] = useState(splitChoice === false);
 
   useEffect(() => {
     const form = box.current?.closest("form");
@@ -104,8 +114,8 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
       const rowsSale = Number(prod?.dataset.sale ?? 0) || 0;
       const waiting = prod?.dataset.waiting === "1";
       const after = Number(prod?.dataset.next ?? 0) || 0;
-      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, sup: sup / 100, customs: val("customsCost"), empty, rowsSale, waiting, typed, next: after };
-      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty && o.rowsSale === next.rowsSale && o.waiting === next.waiting && o.typed === next.typed && o.next === next.next ? o : next));
+      const next: Live = { cost: (sup + fre + oth - c(val("creditAmount"))) / 100, noRate: cur !== "USD" && !rate, drop: lower(sup, supplier) || lower(fre, freight) || lower(oth, other), pct: pctBad ? null : p, pctBad, rows, costed, sup: sup / 100, customs: val("customsCost"), empty, rowsSale, waiting, typed, next: after, split: prod?.dataset.split ?? "" };
+      setV((o) => (o && o.cost === next.cost && o.noRate === next.noRate && o.drop === next.drop && o.pct === next.pct && o.pctBad === next.pctBad && o.rows === next.rows && o.costed === next.costed && o.sup === next.sup && o.customs === next.customs && o.empty === next.empty && o.rowsSale === next.rowsSale && o.waiting === next.waiting && o.typed === next.typed && o.next === next.next && o.split === next.split ? o : next));
     };
     read();
     form.addEventListener("input", drive, true);
@@ -117,7 +127,7 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
     // The product rows publish their totals as attributes after they draw: read again when they change.
     const prodBox = form.querySelector(".liq-prod");
     const mo = prodBox ? new MutationObserver(read) : null;
-    if (prodBox) mo!.observe(prodBox, { attributes: true, attributeFilter: ["data-sale", "data-waiting", "data-next"] });
+    if (prodBox) mo!.observe(prodBox, { attributes: true, attributeFilter: ["data-sale", "data-waiting", "data-next", "data-split"] });
     // The rate can be filled by the market lookup without a typing event.
     const iv = window.setInterval(read, 1000);
     return () => { form.removeEventListener("input", drive, true); form.removeEventListener("input", read); form.removeEventListener("change", read); form.removeEventListener("reset", onReset); mo?.disconnect(); window.clearInterval(iv); };
@@ -155,6 +165,9 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
       ? t(`Hoy los productos suman USD ${nf(sale)}: al guardar ${n === 1 ? "el producto pasa" : `los ${n} productos pasan`} a USD ${nf(to)}${n > 1 ? how ?? ", en la misma proporción de sus precios" : ""}.`, `Today the products add up to USD ${nf(sale)}: on save the ${n === 1 ? "product becomes" : `${n} products become`} USD ${nf(to)}${n > 1 ? how ?? ", in the same proportion as their prices" : ""}.`)
       : t(`Al guardar, SOLU pone este precio en ${n === 1 ? "el producto" : `los ${n} productos${how ?? ", repartido por unidades"}`}.`, `On save, SOLU puts this price on ${n === 1 ? "the product" : `the ${n} products${how ?? ", split by units"}`}.`));
   const ask = askAlways || !!note || !!v?.drop;
+  // How the customer's document shows the price, exactly as the PDF will print it (worked out by the product rows).
+  const shownSplit: SplitShown | null = (() => { try { return v?.split ? (JSON.parse(v.split) as SplitShown) : null; } catch { return null; } })();
+  const L = lang === "EN" ? "EN" : "ES";
   // From the Excel liquidador: its usual amounts, its margin scale (a suggestion) and its export-declaration note.
   const [usualMsg, setUsualMsg] = useState<string | null>(null);
   const scale = v && v.cost > 0 ? scaleEsagara(v.cost) : null;
@@ -286,7 +299,36 @@ export function CostTotal({ lang, sale, pct, lines, threshold, fixed, saved, not
             {v.noRate && <span className="risk-t">{t("Falta la tasa de la moneda del proveedor.", "The supplier currency rate is missing.")}</span>}
           </>
         )}
+        {priceTool && <span className="src liq-mkt">{t("¿No sabes si este precio está bien para el mercado?", "Not sure this price is right for the market?")} <button type="button" className="linkish" data-sheet-tool="price">{t("Investigar el precio de mercado", "Research the market price")}</button></span>}
       </div>
+      {!fixed && v && (
+        <div className="liq-pdf" id="desglose-pdf">
+          <b>{splitChoice === undefined ? t("Así lo verá el cliente en la cotización", "How the customer will see it on the quote") : t("Así lo ve el cliente en el PDF", "How the customer sees it on the PDF")}</b>
+          {shownSplit ? (
+            <>
+              <ul>
+                <li><span>{n === 1 ? t("Producto", "Product") : t(`Productos (${n})`, `Products (${n})`)}{shownSplit.unit != null && <small>{t(`USD ${nf(shownSplit.unit)} por unidad`, `USD ${nf(shownSplit.unit)} per unit`)}</small>}</span><b className="mono">USD {nf(shownSplit.products)}</b></li>
+                {shownSplit.extras.map((x) => <li key={x.k}><span>{splitLabel(x.k, L)}</span><b className="mono">USD {nf(x.amount)}</b></li>)}
+                <li className="tot"><span>Total</span><b className="mono">USD {nf(shownSplit.total)}</b></li>
+              </ul>
+              <span className="src">{t("Cada renglón lleva la misma Eságara: el cliente ve precios, nunca nuestros costos. El giro, «Otros» y el crédito a favor no se nombran: van dentro del producto.", "Every row carries the same Eságara: the customer sees prices, never our costs. Bank wire, “Other” and the credit in our favor are not named: they go inside the product.")}</span>
+            </>
+          ) : (
+            <span className="src">{oneLine
+              ? t("Un solo precio por producto, con todo incluido. El PDF dice «El precio incluye» con los nombres de lo que cubre, sin valores.", "One price per product, everything included. The PDF says “Price includes” with the names of what it covers, without amounts.")
+              : price > 0
+                ? t("En la hoja no hay envío, impuestos, aduana ni empaque con valor: el PDF muestra un solo precio por producto. Cuando escribas alguno, sale en su propio renglón.", "The sheet has no shipping, taxes, customs or packing with an amount: the PDF shows one price per product. Once you type one, it gets a row of its own.")
+                : t("Aparece cuando haya un precio de venta.", "It shows once there is a sale price.")}</span>
+          )}
+          {splitChoice !== undefined && (
+            <label className="liq-one">
+              <input type="checkbox" name="noSplit" defaultChecked={splitChoice === false} onChange={(e) => setOneLine(e.currentTarget.checked)} />
+              <span>{t("Mostrar al cliente un solo precio con todo incluido (sin desglose)", "Show the customer one all-in price (no split)")}</span>
+            </label>
+          )}
+          {splitChoice !== undefined && <input type="hidden" name="splitAsk" value="1" />}
+        </div>
+      )}
       {ask && (
         <label className={`liq-why${v?.drop ? " on" : ""}`}>
           {v?.drop ? t("¿Por qué bajó el costo? Un costo quedó más bajo que el guardado: SOLU lo pide para guardar.", "Why did the cost go down? A cost is lower than the saved one: SOLU asks for it to save.") : t("¿Por qué cambiaron los costos? (queda con esta versión)", "Why did the costs change? (stays with this version)")}

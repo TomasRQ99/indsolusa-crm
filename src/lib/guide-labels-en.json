@@ -11,7 +11,6 @@
  "abrir caso del cliente": "+ Open customer case",
  "abrir el ciclo": "Open the cycle",
  "abrir el estudio de mercado": "Open the market study",
- "abrir la calculadora dhl": "Open the DHL calculator",
  "abrir la decision": "Open the decision",
  "abrir reclamo al transportador": "Open a claim with the carrier",
  "abrir recovery": "OPEN RECOVERY",
@@ -599,5 +598,11 @@
  "abrir ese informe": "Open that report",
  "ver lo que reciben de mi": "See what they receive about me",
  "encender el informe del equipo": "Turn the team report on",
- "apagar el informe del equipo": "Turn the team report off"
+ "apagar el informe del equipo": "Turn the team report off",
+ "abrir herramientas": "Open tools",
+ "calculadora dhl": "DHL calculator",
+ "calcular impuestos con ia": "Calculate taxes with AI",
+ "investigar el precio de mercado": "Research the market price",
+ "investigar con ia": "Research with AI",
+ "ajustar la esagara a este precio": "Set the Eságara to this price"
 }

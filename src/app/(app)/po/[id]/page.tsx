@@ -14,6 +14,7 @@ import { addDays, daysBetween } from "@/lib/domain";
 import { quoteNo } from "@/lib/quote";
 import { quoteFloor } from "@/lib/esagara-gate";
 import { buildPo, poInclude } from "@/lib/po";
+import { readSnap } from "@/lib/price-split";
 import { Popovers } from "@/components/Popovers";
 import { acceptPo, ackCondition, fixPoData, addAllocation, chooseResolution, confirmResolution, rejectPo, removeAllocation, revalidateSupply, savePoTerms, withdrawResolution } from "../actions";
 import { acceptCtx } from "@/lib/po-accept";
@@ -293,6 +294,7 @@ export default async function PoPage({ params, searchParams }: { params: Promise
                 <tbody>{po.lines.map((l) => <tr key={l.id}><td className="val">{l.qty}</td><td className="mono small">{l.code ?? "—"}</td><td>{l.description}</td><td className="n val">{i.n2(l.unitPrice)}</td><td className="n val">{i.n2(lineAmount(l.qty, l.unitPrice))}</td></tr>)}</tbody>
               </table>
             </div>
+            {readSnap(q?.splitSnap) && <p className="src" id="po-con-todo" style={{ margin: "6px 0 0" }}>{t("La cotización salió con el precio desglosado (la pieza sola, y el envío, los impuestos y el empaque en renglones aparte). SOLU guarda cada precio con todo incluido: la pieza más su parte de esos renglones. Por eso el precio unitario de esta tabla es mayor que el de la pieza sola en la PO del cliente; el total es el mismo.", "The quote went out with the price split (the piece alone, and shipping, duties and packing on rows of their own). SOLU keeps every price all-in: the piece plus its part of those rows. That is why the unit price in this table is higher than the piece-alone price on the customer's PO; the total is the same.")}</p>}
             <dl className="qv-dl" style={{ marginTop: 10 }}>
               <dt>{t("Entrega exigida", "Required delivery")}</dt><dd>{i.date(po.requiredBy)}</dd>
               <dt>Incoterm</dt><dd>{po.incoterm ?? "—"}</dd>
@@ -314,7 +316,7 @@ export default async function PoPage({ params, searchParams }: { params: Promise
                     {[...po.lines].sort((x, y) => x.position - y.position).map((ln, n) => (
                       <div key={ln.id} className="qa-row">
                         <label style={{ flex: "0 0 90px" }}>{t("Cant.", "Qty")}<input name={`qty_${n}`} type="number" min="0" defaultValue={ln.qty} /></label>
-                        <label style={{ flex: "0 0 170px" }}>{t("Precio unitario", "Unit price")} {po.currency === "COP" ? "COP" : "USD"}<input name={`price_${n}`} type="number" min="0" step={po.currency === "COP" ? "1" : "0.01"} defaultValue={po.currency === "COP" ? Number(ln.docUnitPrice ?? 0) : Number(ln.unitPrice)} /></label>
+                        <label style={{ flex: "0 0 170px" }}>{readSnap(q?.splitSnap) ? t("Precio unitario con todo incluido", "All-in unit price") : t("Precio unitario", "Unit price")} {po.currency === "COP" ? "COP" : "USD"}<input name={`price_${n}`} type="number" min="0" step={po.currency === "COP" ? "1" : "0.01"} defaultValue={po.currency === "COP" ? Number(ln.docUnitPrice ?? 0) : Number(ln.unitPrice)} /></label>
                         <span className="small" style={{ flex: "1 1 180px", alignSelf: "flex-end" }}>{ln.code ?? ""} {ln.description}</span>
                       </div>
                     ))}

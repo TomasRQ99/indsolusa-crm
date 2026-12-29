@@ -6,12 +6,15 @@ import { DUTY_APPS, DUTY_DEFAULT_TO, appLabel, dutyConfidenceLabel, dutyConfiden
 import type { DutyDefaults, DutyValues, DutyView } from "@/lib/duty-check";
 import { chooseDuty, dutyCheckState, startDutyCheck } from "@/app/(app)/deals/duty-actions";
 import { CountryPicker } from "./CountryPicker";
+import type { ToolStatus } from "@/lib/sheet-tools";
 
 // "Calcular con IA" under Impuestos on the cost sheet (owner, 2026-11-30). It lives INSIDE the sheet's form, so
 // nothing here has a `name` (it is not part of what the sheet saves) and every button is type="button". Picking an
 // option writes its amount in the sheet's "Impuestos" box; the person then saves the sheet as always.
 
-export function DutyCheck({ lang, dealId, quoteId, values, last, defaults, saveLabel, editable = true }: {
+export function DutyCheck({ lang, dealId, quoteId, values, last, defaults, saveLabel, editable = true, embedded, onStatus }: {
+  /** Inside the sheet's «Herramientas» panel: the panel already has the title. */
+  embedded?: boolean; onStatus?: (s: ToolStatus) => void;
   lang: "ES" | "EN"; dealId: string; quoteId?: string | null;
   /** The SAVED values of the sheet: what the amounts are worked out from. */
   values: DutyValues; last: DutyView | null; defaults: DutyDefaults;
@@ -101,12 +104,19 @@ export function DutyCheck({ lang, dealId, quoteId, values, last, defaults, saveL
 
   const res = check?.status === "DONE" ? check.result : null;
   const noValue = !(values.productUsd > 0);
+  // What the panel shows on this tool's closed row.
+  const statusText = running ? t("Consultando el arancel…", "Looking up the duty…")
+    : check?.status === "FAILED" ? t("La última consulta no se completó", "The last check did not finish")
+    : res && check ? (check.chosen != null && check.chosenAmount != null ? t(`Tasa elegida: USD ${nf(check.chosenAmount)}`, `Rate chosen: USD ${nf(check.chosenAmount)}`) : t(`Resultado listo: ${res.options.length} ${res.options.length === 1 ? "opción" : "opciones"}, falta elegir`, `Result ready: ${res.options.length} ${res.options.length === 1 ? "option" : "options"}, none chosen yet`))
+    : null;
+  const statusTone = running ? "run" : check?.status === "FAILED" ? "fail" : "done";
+  useEffect(() => { onStatus?.(statusText ? { tone: statusTone, text: statusText } : null); }, [statusText, statusTone]); // eslint-disable-line react-hooks/exhaustive-deps
   const mm = Math.floor(sec / 60), ss = String(sec % 60).padStart(2, "0");
 
   return (
     <div ref={box} className="duty" id="impuestos-ia">
       <div className="duty-h">
-        <b>{t("Calcular impuestos con IA", "Calculate taxes with AI")}</b>
+        {!embedded && <b>{t("Calcular impuestos con IA", "Calculate taxes with AI")}</b>}
         <span className="src">{t("La IA busca en internet el arancel de estas piezas entre los dos países y te da opciones, cada una con su tasa, en qué se basa y sus excepciones. Eliges una y su valor pasa a «Impuestos». Es un estimado: la aduana tiene la última palabra.", "The AI searches the internet for the duty on these pieces between the two countries and gives you options, each with its rate, what it is based on and its exceptions. You pick one and its amount goes into “Taxes”. It is an estimate: customs has the last word.")}</span>
       </div>
 
